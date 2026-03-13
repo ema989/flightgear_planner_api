@@ -342,6 +342,7 @@ public class NavCalculator {
         return Optional.of(route);
     }
 
+    @SuppressWarnings("null")
     private void smoothRoute(List<MapPoint> pointList) {
         if (pointList.size() < 3)
             return;
