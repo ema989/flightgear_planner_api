@@ -14,7 +14,7 @@ import com.example.flightgear_planner_api.airplane_data.interfaces.PlaneLoader;
 
 public class LocalPlaneLoader implements PlaneLoader {
 
-    private final String PLANE_FILE = "src/main/resources/com/example/flight_data/fuel_consumption.dat";
+    private final String PLANE_FILE = "src/main/resources/flight_data/fuel_consumption.dat";
 
     @Override
     @SuppressWarnings("CallToPrintStackTrace")

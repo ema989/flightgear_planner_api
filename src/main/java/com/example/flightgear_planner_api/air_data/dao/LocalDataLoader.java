@@ -70,11 +70,12 @@ import com.example.flightgear_planner_api.utilities.EarthMath;
 //TODO: add controls with exception for invalid lines.
 
 public class LocalDataLoader implements DataLoader {
-    private static final String APT_FILE = "src/main/resources/com/example/flight_data/apt.dat";
-    private static final String NAV_FILE = "src/main/resources/com/example/flight_data/nav.dat";
-    private static final String FIX_FILE = "src/main/resources/com/example/flight_data/fix.dat";
-    private static final String AWY_FILE = "src/main/resources/com/example/flight_data/awy.dat";
-    private static final String PROCEDURE_FOLDER = "src/main/resources/com/example/flight_data/procedures";
+
+    private static final String APT_FILE = "src/main/resources/flight_data/apt.dat";
+    private static final String NAV_FILE = "src/main/resources/flight_data/nav.dat";
+    private static final String FIX_FILE = "src/main/resources/flight_data/fix.dat";
+    private static final String AWY_FILE = "src/main/resources/flight_data/awy.dat";
+    private static final String PROCEDURE_FOLDER = "src/main/resources/flight_data/procedures";
 
     /*****************
      * PORTS SECTION *
