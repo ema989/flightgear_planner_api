@@ -15,6 +15,10 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
 import com.example.flightgear_planner_api.air_data.entities.AirwaySegment.AirwaySegmentType;
 import com.example.flightgear_planner_api.air_data.entities.Coordinates;
 import com.example.flightgear_planner_api.air_data.entities.Fix;
@@ -29,9 +33,11 @@ import com.example.flightgear_planner_api.air_data.enums.MapPointType;
 import com.example.flightgear_planner_api.air_data.interfaces.LandingZone;
 import com.example.flightgear_planner_api.air_data.interfaces.MapPoint;
 
+@Service
 public class NavCalculator {
 
-    private static NavCalculator instance;
+    private static final Logger log = LoggerFactory.getLogger(NavCalculator.class);
+
     private volatile boolean isInitialized = false;
 
     private static final double MIN_DISTANCE = 10d;
@@ -43,15 +49,6 @@ public class NavCalculator {
     private static final List<Type> procedureTypes = List.of(
             Type.NORMAL,
             Type.RUNWAY);
-
-    private NavCalculator() {
-    }
-
-    public static synchronized NavCalculator getInstance() {
-        if (instance == null)
-            instance = new NavCalculator();
-        return instance;
-    }
 
     public boolean isInitialized() {
         return isInitialized;
@@ -165,6 +162,8 @@ public class NavCalculator {
     public synchronized Optional<Route> generateRoute(String icaoDep, String depLnz, String sid, String sidTr,
             String icaoArr, String arrLnz, String star, String starTr, String approach, String approachTr,
             String airwayType, String pathAlgorithm) {
+        log.info("Start of route calculation from {} to {}.", icaoDep, icaoArr);
+
         Node depNode;
         Node arrNode;
 
@@ -264,8 +263,13 @@ public class NavCalculator {
 
         // No route return
 
-        if (!routeFound)
+        if (!routeFound) {
+            disconnectNode(depNode);
+            disconnectNode(arrNode);
+            resetGraph();
+            log.info("End of route calculation from {} to {} with no route found.", icaoDep, icaoArr);
             return Optional.empty();
+        }
 
         // Last operations before route return
 
@@ -339,6 +343,7 @@ public class NavCalculator {
         if (!arrivePointList.isEmpty())
             arrivePointList.forEach(point -> route.route.add(point));
 
+        log.info("End of route calculation from {} to {} with route found.", icaoDep, icaoArr);
         return Optional.of(route);
     }
 

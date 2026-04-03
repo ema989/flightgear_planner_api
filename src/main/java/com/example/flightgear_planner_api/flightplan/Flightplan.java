@@ -38,6 +38,8 @@ import com.google.gson.GsonBuilder;
 
 public class Flightplan {
 
+	private final AirDataManager dataManager;
+
 	private String name;
 	private String description;
 	private String comments;
@@ -67,8 +69,11 @@ public class Flightplan {
 			MapPointType.APPROACH_WAYPOINT,
 			MapPointType.APPROACH_TRANSITION_WAYPOINT);
 
-	public Flightplan(Route route) {
+	public Flightplan(AirDataManager dataManager, Route route) {
+		Objects.requireNonNull(dataManager, "dataManager can't be null");
 		Objects.requireNonNull(route, "route can't be null");
+
+		this.dataManager = dataManager;
 
 		this.from = route.getFrom();
 		this.fromLndZone = route.getFromLdgZone();
@@ -100,7 +105,7 @@ public class Flightplan {
 			double bearing = EarthMath.bearing(startPoint.getCoordinates(), endpoint.getCoordinates());
 			double magneticDeclination = geoMag.getDeclination(endpoint.getCoordinates().getLatitude(),
 					endpoint.getCoordinates().getLongitude());
-			Optional<String> airwayResult = AirDataManager.getInstance().getAirway(startPoint, endpoint);
+			Optional<String> airwayResult = dataManager.getAirway(startPoint, endpoint);
 			String airway;
 
 			if (airwayResult.isPresent())
@@ -340,7 +345,7 @@ public class Flightplan {
 			double magneticDeclination = geoMag.getDeclination(
 					endpoint.getCoordinates().getLatitude(),
 					endpoint.getCoordinates().getLongitude());
-			Optional<String> airwayResult = AirDataManager.getInstance().getAirway(startPoint, endpoint);
+			Optional<String> airwayResult = dataManager.getAirway(startPoint, endpoint);
 			String airway;
 			Waypoint currPoint;
 
@@ -383,10 +388,10 @@ public class Flightplan {
 					currPoint.getPoint().getMapPointType().equals(MapPointType.LANDING_ZONE_END) ||
 					currPoint.getPoint().getMapPointType().equals(MapPointType.LANDING_ZONE_HELIPAD)) {
 				if (i < 2) {
-					currAltitude = AirDataManager.getInstance().getPort(from).get().getElevation();
+					currAltitude = dataManager.getPort(from).get().getElevation();
 					currPoint.setAltitude((int) Math.round(currAltitude));
 				} else {
-					currAltitude = AirDataManager.getInstance().getPort(to).get().getElevation();
+					currAltitude = dataManager.getPort(to).get().getElevation();
 					currPoint.setAltitude((int) Math.round(currAltitude));
 				}
 				continue;

@@ -13,6 +13,8 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 
+import org.springframework.stereotype.Service;
+
 import com.example.flightgear_planner_api.air_data.entities.AirwaySegment;
 import com.example.flightgear_planner_api.air_data.entities.Coordinates;
 import com.example.flightgear_planner_api.air_data.entities.Dme;
@@ -41,9 +43,9 @@ import com.example.flightgear_planner_api.air_data.interfaces.LandingZone;
 import com.example.flightgear_planner_api.air_data.interfaces.MapPoint;
 import com.example.flightgear_planner_api.airplane_data.entities.Plane;
 
+@Service
 public final class AirDataManager {
 
-    private static AirDataManager instance;
     private volatile boolean isInitialized = false;
 
     private Map<String, Port> portMap;
@@ -53,15 +55,6 @@ public final class AirDataManager {
     private List<AirwaySegment> segmentList;
     private Map<String, Procedure> procedureMap;
     private List<Plane> planeList;
-
-    private AirDataManager() {
-    }
-
-    public static synchronized AirDataManager getInstance() {
-        if (instance == null)
-            instance = new AirDataManager();
-        return instance;
-    }
 
     /***************************
      * INITIALIZZATION SECTION *
@@ -552,6 +545,12 @@ public final class AirDataManager {
         if (icao == null)
             return false;
         return procedureMap.containsKey(icao);
+    }
+
+    public Optional<Procedure> getProcedure(String icao) {
+        if (icao == null)
+            return Optional.empty();
+        return procedureMap.containsKey(icao) ? Optional.of(procedureMap.get(icao)) : Optional.empty();
     }
 
     public List<Sid> getSidList(String icao) {

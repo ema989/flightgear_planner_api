@@ -24,6 +24,7 @@ import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 
+import org.springframework.stereotype.Repository;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -69,6 +70,7 @@ import com.example.flightgear_planner_api.utilities.EarthMath;
 
 //TODO: add controls with exception for invalid lines.
 
+@Repository
 public class LocalDataLoader implements DataLoader {
 
     private static final String APT_FILE = "src/main/resources/flight_data/apt.dat";
