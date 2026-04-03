@@ -8,12 +8,19 @@ import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.Objects;
 
+import org.springframework.beans.factory.annotation.Autowired;
+
 import com.example.flightgear_planner_api.network.metar.entities.MetarData;
+import com.example.flightgear_planner_api.network.metar.entities.MetarHttpResponse;
 import com.example.flightgear_planner_api.network.metar.interfaces.MetarMultipleRequestCallback;
 import com.example.flightgear_planner_api.network.metar.interfaces.MetarSingleRequestCallback;
-import com.google.gson.Gson;
+import com.example.flightgear_planner_api.utilities.JsonUtility;
 
 public class MetarRequest {
+
+    @Autowired
+    private static JsonUtility jsonUtility;
+
     public static MetarHttpResponse getMetarData(String icao) {
         Objects.requireNonNull(icao, "icao can't be null");
 
@@ -43,11 +50,7 @@ public class MetarRequest {
             String resBody = response.body();
 
             switch (statusCode) {
-                case 200 -> {
-                    Gson gson = new Gson();
-                    MetarData[] data = gson.fromJson(resBody, MetarData[].class);
-                    callback.onMetarReceived(data[0]);
-                }
+                case 200 -> callback.onMetarReceived(jsonUtility.fromJson(resBody, MetarData[].class)[0]);
                 case 400 -> callback.onInputValidationErrors();
             }
         } catch (IOException | InterruptedException e) {
@@ -69,11 +72,7 @@ public class MetarRequest {
             String resBody = response.body();
 
             switch (statusCode) {
-                case 200 -> {
-                    Gson gson = new Gson();
-                    MetarData[] data = gson.fromJson(resBody, MetarData[].class);
-                    callback.onMetarReceived(List.of(data));
-                }
+                case 200 -> callback.onMetarReceived(List.of(jsonUtility.fromJson(resBody, MetarData[].class)));
                 case 400 -> callback.onInputValidationErrors();
             }
         } catch (IOException | InterruptedException e) {
