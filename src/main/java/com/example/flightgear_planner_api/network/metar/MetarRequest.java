@@ -14,6 +14,21 @@ import com.example.flightgear_planner_api.network.metar.interfaces.MetarSingleRe
 import com.google.gson.Gson;
 
 public class MetarRequest {
+    public static MetarHttpResponse getMetarData(String icao) {
+        Objects.requireNonNull(icao, "icao can't be null");
+
+        try {
+            String url = "https://aviationweather.gov/api/data/metar?ids=" + icao + "&format=json";
+            HttpClient client = HttpClient.newHttpClient();
+            HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).GET().build();
+            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+            return new MetarHttpResponse(response.statusCode(), response.body());
+        } catch (IOException | InterruptedException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
 
     public static void getMetarData(String icao, MetarSingleRequestCallback callback) {
         Objects.requireNonNull(icao, "icao can't be null");
