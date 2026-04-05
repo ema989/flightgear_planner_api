@@ -174,9 +174,9 @@ public class NavCalculator {
         List<Node> path;
         Route route;
 
-        if (icaoDep == null || !dataManager.checkIfIcaoExists(icaoDep))
+        if (icaoDep == null || icaoDep.isBlank() || !dataManager.checkIfIcaoExists(icaoDep))
             throw new IllegalArgumentException("Departure icao not exists");
-        if (icaoArr == null || !dataManager.checkIfIcaoExists(icaoArr))
+        if (icaoArr == null || icaoArr.isBlank() ||!dataManager.checkIfIcaoExists(icaoArr))
             throw new IllegalArgumentException("Arrive icao not exists");
 
         depNode = new Node(dataManager.getPort(icaoDep).get(), NodeType.TEMP);
