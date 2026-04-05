@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FlightMap</title>
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="dark-mode">
+
+  <!-- ══════════════════════════════════════════════════
+       TOPBAR
+  ══════════════════════════════════════════════════ -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="logo-icon">✈</span>
+      <span class="logo-text">FLIGHTMAP</span>
+      <span class="logo-sub">NAVIGATION SYSTEM</span>
+    </div>
+    <div class="topbar-right">
+      <span class="status-indicator" id="statusIndicator">● READY</span>
+      <button class="theme-toggle" id="themeToggle" title="Toggle Light/Dark Mode">
+        <span class="theme-icon" id="themeIcon">☀</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ══════════════════════════════════════════════════
+       SIDEBAR  (il pulsante toggle è dentro la sidebar
+       così segue il transform della stessa)
+  ══════════════════════════════════════════════════ -->
+  <aside class="sidebar open" id="sidebar">
+    <button class="sidebar-toggle" id="sidebarToggle" title="Toggle Sidebar">
+      <span id="sidebarToggleIcon">◀</span>
+    </button>
+    <div class="sidebar-inner">
+
+      <!-- ROUTE SECTION -->
+      <div class="sidebar-section">
+        <div class="section-label">ROUTE PLANNING</div>
+
+        <div class="field-row">
+          <input type="text" class="field" id="depIcao" placeholder="Dep ICAO" maxlength="4" autocomplete="off" disabled />
+          <select class="field combo" id="depLzone" disabled>
+            <option value="" disabled selected>L. zone</option>
+          </select>
+        </div>
+
+        <div class="field-row">
+          <input type="text" class="field" id="arrIcao" placeholder="Arr ICAO" maxlength="4" autocomplete="off" disabled />
+          <select class="field combo" id="arrLzone" disabled>
+            <option value="" disabled selected>L. zone</option>
+          </select>
+        </div>
+
+        <select class="field combo full" id="flightType" disabled>
+          <option value="" disabled selected>Type</option>
+        </select>
+
+        <select class="field combo full" id="flightPath" disabled>
+          <option value="" disabled selected>Path</option>
+        </select>
+
+        <div class="field-row two-col">
+          <select class="field combo" id="sid" disabled>
+            <option value="" disabled selected>SID</option>
+          </select>
+          <select class="field combo" id="sidTrans" disabled>
+            <option value="" disabled selected>Trans.</option>
+          </select>
+        </div>
+
+        <div class="field-row two-col">
+          <select class="field combo" id="star" disabled>
+            <option value="" disabled selected>STAR</option>
+          </select>
+          <select class="field combo" id="starTrans" disabled>
+            <option value="" disabled selected>Trans.</option>
+          </select>
+        </div>
+
+        <div class="field-row two-col">
+          <select class="field combo" id="approach" disabled>
+            <option value="" disabled selected>App.</option>
+          </select>
+          <select class="field combo" id="appTrans" disabled>
+            <option value="" disabled selected>Trans</option>
+          </select>
+        </div>
+
+        <button class="btn btn-primary full" id="btnCalculate" disabled>CALCULATE</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- CRUISE PROFILE SECTION -->
+      <div class="sidebar-section">
+        <div class="section-label">CRUISE PROFILE</div>
+
+        <div class="field-row three-col">
+          <input type="text" class="field" id="speed" placeholder="Speed" disabled />
+          <input type="text" class="field" id="altitude" placeholder="Altitude" disabled />
+        </div>
+
+        <div class="field-row two-col">
+          <input type="text" class="field" id="clbRatio" placeholder="Clb ratio" disabled />
+          <input type="text" class="field" id="dscRatio" placeholder="Dsc ratio" disabled />
+        </div>
+
+        <button class="btn btn-secondary full" id="btnAddCruise" disabled>ADD CRUISE PROFILE</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- FUEL SECTION -->
+      <div class="sidebar-section">
+        <div class="section-label">FUEL</div>
+
+        <select class="field combo full" id="plane" disabled>
+          <option value="" disabled selected>Plane</option>
+        </select>
+
+        <button class="btn btn-secondary full" id="btnFuel" disabled>CALCULATE FUEL</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- LOG / OUTPUT SECTION -->
+      <div class="sidebar-section flex-grow">
+        <div class="section-label">LOG / OUTPUT</div>
+        <textarea class="field textarea" id="logOutput" disabled placeholder="Output will appear here..."></textarea>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ══════════════════════════════════════════════════
+       MAP
+  ══════════════════════════════════════════════════ -->
+  <div id="map"></div>
+
+  <!-- ══════════════════════════════════════════════════
+       MAP TYPE SELECTOR (bottom-right)
+  ══════════════════════════════════════════════════ -->
+  <div class="map-type-selector" id="mapTypeSelector">
+    <label class="selector-label">MAP TYPE</label>
+    <select id="mapTypeSelect">
+      <option value="osm">OpenStreetMap</option>
+      <option value="topo">Topo</option>
+      <option value="satellite">Satellite</option>
+      <option value="dark">Dark</option>
+    </select>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════
+       ALERT DIALOG
+  ══════════════════════════════════════════════════ -->
+  <div class="dialog-backdrop" id="dialogBackdrop" aria-hidden="true">
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="dialogMessage">
+      <div class="dialog-icon">&#9888;</div>
+      <div class="dialog-title" id="dialogTitle">NOTICE</div>
+      <div class="dialog-message" id="dialogMessage"></div>
+      <button class="btn btn-primary dialog-ok" id="dialogOk">OK</button>
+    </div>
+  </div>
+
+  <!-- ICAO tooltip (shared, moved by JS) -->
+  <div class="icao-tooltip" id="icaoTooltip" aria-live="polite"></div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,599 @@
+/* ═══════════════════════════════════════════════════════════════
+   CSS VARIABLES — DARK MODE (default)
+═══════════════════════════════════════════════════════════════ */
+:root {
+  --bg-base:          #0a0c10;
+  --bg-surface:       #111520;
+  --bg-panel:         #161b28;
+  --bg-input:         #0d1018;
+  --border:           #1e2a3a;
+  --border-bright:    #2a3a52;
+
+  --accent-amber:     #e8a020;
+  --accent-amber-dim: #9a6a10;
+  --accent-cyan:      #00c8e0;
+  --accent-cyan-dim:  #005a68;
+  --accent-green:     #22dd88;
+  --accent-red:       #e04040;
+
+  --text-primary:     #d0dce8;
+  --text-secondary:   #6a7f94;
+  --text-accent:      #e8a020;
+  --text-muted:       #3a4a5a;
+
+  --topbar-h:         48px;
+  --sidebar-w:        300px;
+  --toggle-w:         24px;
+
+  --font-mono:   'Share Tech Mono', 'Courier New', monospace;
+  --font-ui:     'Exo 2', sans-serif;
+
+  --radius:      4px;
+  --radius-lg:   8px;
+  --shadow:      0 4px 24px rgba(0,0,0,0.5);
+  --shadow-glow: 0 0 12px rgba(0,200,224,0.15);
+
+  --transition:  0.22s ease;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   LIGHT MODE OVERRIDES
+═══════════════════════════════════════════════════════════════ */
+body.light-mode {
+  --bg-base:          #e8edf4;
+  --bg-surface:       #f2f5fa;
+  --bg-panel:         #ffffff;
+  --bg-input:         #f7f9fc;
+  --border:           #c8d4e0;
+  --border-bright:    #a0b4c8;
+
+  --accent-amber:     #c07010;
+  --accent-amber-dim: #e8c880;
+  --accent-cyan:      #0080a0;
+  --accent-cyan-dim:  #a0d8e8;
+
+  --text-primary:     #1a2a3a;
+  --text-secondary:   #4a6070;
+  --text-accent:      #c07010;
+  --text-muted:       #9ab0c0;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  transition: background var(--transition), color var(--transition);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   TOPBAR
+═══════════════════════════════════════════════════════════════ */
+.topbar {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: var(--topbar-h);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+
+.topbar-left {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.logo-icon {
+  font-size: 20px;
+  color: var(--accent-amber);
+  filter: drop-shadow(0 0 6px var(--accent-amber));
+}
+
+.logo-text {
+  font-family: var(--font-mono);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: var(--accent-amber);
+}
+
+.logo-sub {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--text-secondary);
+  display: none;
+}
+
+@media (min-width: 600px) { .logo-sub { display: inline; } }
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.status-indicator {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--accent-green);
+  filter: drop-shadow(0 0 4px var(--accent-green));
+  animation: blink 3s infinite;
+}
+
+@keyframes blink {
+  0%, 90%, 100% { opacity: 1; }
+  95% { opacity: 0.3; }
+}
+
+.theme-toggle {
+  width: 34px; height: 34px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-bright);
+  background: var(--bg-input);
+  color: var(--accent-cyan);
+  font-size: 16px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all var(--transition);
+}
+
+.theme-toggle:hover {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 8px var(--accent-cyan-dim);
+  background: var(--bg-surface);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SIDEBAR TOGGLE
+   Il pulsante è figlio della sidebar: eredita il transform
+   e segue la sidebar automaticamente in apertura/chiusura.
+   È posizionato in assoluto sul bordo destro, centrato in
+   altezza rispetto alla sidebar stessa.
+═══════════════════════════════════════════════════════════════ */
+.sidebar-toggle {
+  position: absolute;
+  top: 50%;
+  right: -22px;                         /* fuori dal bordo destro della sidebar */
+  transform: translateY(-50%);          /* centra verticalmente */
+  z-index: 900;
+  width: 22px;
+  height: 48px;
+  border: 1px solid var(--border-bright);
+  border-left: none;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--bg-panel);
+  color: var(--accent-cyan);
+  font-size: 11px;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0;
+  transition: background var(--transition), box-shadow var(--transition);
+}
+
+.sidebar-toggle:hover {
+  background: var(--bg-surface);
+  box-shadow: 2px 0 8px rgba(0,200,224,0.15);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SIDEBAR
+═══════════════════════════════════════════════════════════════ */
+.sidebar {
+  position: fixed;
+  top: var(--topbar-h);
+  left: 0;
+  width: var(--sidebar-w);
+  bottom: 0;
+  z-index: 800;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border);
+  overflow: visible;                    /* permette al toggle di sporgere */
+  display: flex;
+  flex-direction: column;
+  transition: transform var(--transition);
+  transform: translateX(0);
+}
+
+.sidebar.closed {
+  transform: translateX(calc(-1 * var(--sidebar-w)));
+}
+
+.sidebar-inner {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px 12px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-bright) transparent;
+}
+
+.sidebar-inner::-webkit-scrollbar { width: 4px; }
+.sidebar-inner::-webkit-scrollbar-track { background: transparent; }
+.sidebar-inner::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 2px; }
+
+.sidebar-section {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sidebar-section.flex-grow {
+  flex: 1;
+  min-height: 120px;
+}
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--accent-cyan);
+  margin-bottom: 4px;
+  padding-left: 2px;
+  border-left: 2px solid var(--accent-cyan);
+  padding-left: 6px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FORM FIELDS
+═══════════════════════════════════════════════════════════════ */
+.field-row {
+  display: flex;
+  gap: 6px;
+}
+
+.field-row.two-col .field { flex: 1; }
+.field-row.three-col .field { flex: 1; }
+
+.field {
+  width: 100%;
+  padding: 7px 9px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-primary);
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  outline: none;
+  transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.field::placeholder {
+  color: var(--text-muted);
+  font-style: normal;
+}
+
+.field:focus {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 0 2px var(--accent-cyan-dim);
+  background: var(--bg-surface);
+}
+
+.field:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.field.full { width: 100%; }
+
+select.field {
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236a7f94'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  padding-right: 24px;
+}
+
+.textarea {
+  resize: vertical;
+  min-height: 100px;
+  flex: 1;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════════════════════════════ */
+.btn {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: all var(--transition);
+  text-transform: uppercase;
+}
+
+.btn.full { width: 100%; }
+
+.btn-primary {
+  background: var(--accent-amber);
+  color: #000;
+  border-color: var(--accent-amber);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: #ffb83a;
+  box-shadow: 0 0 14px rgba(232,160,32,0.4);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--accent-cyan);
+  border-color: var(--accent-cyan);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--accent-cyan-dim);
+  box-shadow: 0 0 10px rgba(0,200,224,0.2);
+}
+
+.btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   DIVIDER
+═══════════════════════════════════════════════════════════════ */
+.divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--border-bright), transparent);
+  margin: 10px 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MAP
+═══════════════════════════════════════════════════════════════ */
+#map {
+  position: fixed;
+  top: var(--topbar-h);
+  left: var(--sidebar-w);
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  transition: left var(--transition);
+}
+
+body.sidebar-closed #map {
+  left: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MAP TYPE SELECTOR
+═══════════════════════════════════════════════════════════════ */
+.map-type-selector {
+  position: fixed;
+  bottom: 24px;
+  right: 16px;
+  z-index: 500;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.selector-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  color: var(--text-secondary);
+}
+
+.map-type-selector select {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 6px 28px 6px 10px;
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius);
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%236a7f94'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  transition: border-color var(--transition);
+  box-shadow: var(--shadow);
+}
+
+.map-type-selector select:hover {
+  border-color: var(--accent-cyan);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   LEAFLET OVERRIDES
+═══════════════════════════════════════════════════════════════ */
+.leaflet-control-zoom {
+  border: 1px solid var(--border-bright) !important;
+  border-radius: var(--radius) !important;
+  box-shadow: var(--shadow) !important;
+  overflow: hidden;
+}
+
+.leaflet-control-zoom a {
+  background: var(--bg-panel) !important;
+  color: var(--text-primary) !important;
+  border-bottom: 1px solid var(--border) !important;
+  font-family: var(--font-mono) !important;
+  width: 30px !important;
+  height: 30px !important;
+  line-height: 30px !important;
+  transition: background var(--transition) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background: var(--bg-surface) !important;
+  color: var(--accent-cyan) !important;
+}
+
+.leaflet-control-attribution {
+  background: var(--bg-panel) !important;
+  color: var(--text-muted) !important;
+  font-size: 9px !important;
+  font-family: var(--font-mono) !important;
+  padding: 2px 6px !important;
+}
+
+.leaflet-control-attribution a { color: var(--accent-amber-dim) !important; }
+
+.leaflet-popup-content-wrapper {
+  background: var(--bg-panel) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-bright) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 12px !important;
+}
+
+.leaflet-popup-tip {
+  background: var(--bg-panel) !important;
+}
+
+.leaflet-popup-close-button {
+  color: var(--text-secondary) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════════════════ */
+@media (max-width: 640px) {
+  :root { --sidebar-w: 260px; }
+}
+
+@media (max-width: 420px) {
+  :root { --sidebar-w: 240px; }
+  .logo-text { font-size: 13px; }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ICAO FIELD — stato errore
+═══════════════════════════════════════════════════════════════ */
+.field.icao-error {
+  border-color: var(--accent-red) !important;
+  box-shadow: 0 0 0 2px rgba(224, 64, 64, 0.3) !important;
+  animation: icaoErrorPulse 0.35s ease;
+}
+
+@keyframes icaoErrorPulse {
+  0%   { box-shadow: 0 0 0 0   rgba(224, 64, 64, 0.6); }
+  60%  { box-shadow: 0 0 0 6px rgba(224, 64, 64, 0.1); }
+  100% { box-shadow: 0 0 0 2px rgba(224, 64, 64, 0.3); }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ICAO TOOLTIP
+   Inserita subito dopo il campo input nel DOM (afterend),
+   quindi e' in-flow nella sidebar e si posiziona sotto il campo.
+═══════════════════════════════════════════════════════════════ */
+.icao-tooltip {
+  display: block;
+  margin-top: 4px;
+  padding: 5px 9px;
+  background: var(--bg-panel);
+  border: 1px solid var(--accent-red);
+  border-radius: var(--radius);
+  color: var(--accent-red);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  white-space: normal;
+  animation: icaoTooltipIn 0.18s ease forwards;
+  position: relative;
+}
+
+.icao-tooltip::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 12px;
+  width: 8px; height: 8px;
+  background: var(--bg-panel);
+  border-left: 1px solid var(--accent-red);
+  border-top:  1px solid var(--accent-red);
+  transform: rotate(45deg);
+}
+
+@keyframes icaoTooltipIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0);    }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   DIALOG MODALE
+═══════════════════════════════════════════════════════════════ */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: dialogFadeIn 0.18s ease forwards;
+}
+
+@keyframes dialogFadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.dialog-box {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 24px 64px rgba(0,0,0,0.65), 0 0 0 1px var(--border);
+  padding: 32px 28px 24px;
+  min-width: 280px;
+  max-width: min(460px, 88vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  animation: dialogSlideIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+@keyframes dialogSlideIn {
+  from { transform: scale(0.88) translateY(12px); opacity: 0; }
+  to   { transform: scale(1)    translateY(0);    opacity: 1; }
+}
+
+.dialog-message {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--text-primary);
+  text-align: center;
+  line-height: 1.65;
+  max-width: 380px;
+}
+
+.dialog-ok {
+  min-width: 100px;
+  margin-top: 4px;
+}
