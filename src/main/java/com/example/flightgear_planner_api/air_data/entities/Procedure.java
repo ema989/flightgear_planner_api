@@ -56,9 +56,6 @@ public class Procedure {
             Objects.requireNonNull(runways, "runways can't be null");
             Objects.requireNonNull(waypointList, "waypointList can't be null");
 
-            if (runways.isEmpty())
-                throw new IllegalArgumentException("runways can't be empty");
-
             this.name = name;
             this.runways = runways;
             this.waypointList = waypointList;
@@ -126,9 +123,6 @@ public class Procedure {
             Objects.requireNonNull(name, "name can't be null");
             Objects.requireNonNull(runways, "runways can't be null");
             Objects.requireNonNull(waypointList, "waypointList can't be null");
-
-            if (runways.isEmpty())
-                throw new IllegalArgumentException("runways can't be empty");
 
             this.name = name;
             this.runways = runways;

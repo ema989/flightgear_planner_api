@@ -1087,10 +1087,13 @@ public class LocalDataLoader implements DataLoader {
 
         String sidName = sidElement.getAttribute("Name");
         String[] splittedRunways = sidElement.getAttribute("Runways").split(",");
-        List<String> runways = List.of(splittedRunways);
+        List<String> runways = List.of();
 
         NodeList sidChildList = sidElement.getChildNodes();
         Node currentNode;
+
+        if (splittedRunways.length >= 1 && !splittedRunways[0].isBlank())
+            runways = List.of(splittedRunways);
 
         for (int i = 0; i < sidChildList.getLength(); i++) {
             currentNode = sidChildList.item(i);
@@ -1142,10 +1145,13 @@ public class LocalDataLoader implements DataLoader {
 
         String starName = starElement.getAttribute("Name");
         String[] splittedRunways = starElement.getAttribute("Runways").split(",");
-        List<String> runways = List.of(splittedRunways);
+        List<String> runways = List.of();
 
         NodeList starChildList = starElement.getChildNodes();
         Node currentNode;
+
+        if (splittedRunways.length >= 1 && !splittedRunways[0].isBlank())
+            runways = List.of(splittedRunways);
 
         for (int i = 0; i < starChildList.getLength(); i++) {
             currentNode = starChildList.item(i);
