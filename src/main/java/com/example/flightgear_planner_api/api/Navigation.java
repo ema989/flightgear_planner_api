@@ -16,6 +16,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
@@ -41,8 +42,8 @@ public class Navigation {
         return ResponseEntity.ok(segTypeList);
     }
 
-    @GetMapping(value = "/nav", consumes = { "application/json" })
-    public ResponseEntity<Route> getMethodName(@RequestBody PathSearchRequestDTO request) {
+    @PostMapping(value = "/nav", consumes = { "application/json" })
+    public ResponseEntity<Route> getRoute(@RequestBody PathSearchRequestDTO request) {
         log.info("[PATH SEARCH REQUEST] {}", request.toString());
 
         Optional<Route> route = navCalculator.generateRoute(request.icaoDep, request.depLnz,
