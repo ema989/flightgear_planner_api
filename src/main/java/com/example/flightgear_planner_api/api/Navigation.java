@@ -4,6 +4,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.flightgear_planner_api.air_data.entities.AirwaySegment.AirwaySegmentType;
 import com.example.flightgear_planner_api.dto.PathSearchRequestDTO;
+import com.example.flightgear_planner_api.flightplan.Flightplan;
+import com.example.flightgear_planner_api.utilities.AirDataManager;
 import com.example.flightgear_planner_api.utilities.NavCalculator;
 import com.example.flightgear_planner_api.utilities.NavCalculator.PathAlgorithm;
 import com.example.flightgear_planner_api.utilities.NavCalculator.Route;
@@ -25,9 +27,11 @@ public class Navigation {
     private static final Logger log = LoggerFactory.getLogger(Navigation.class);
 
     private final NavCalculator navCalculator;
+    private final AirDataManager dataManager;
 
-    public Navigation(NavCalculator navCalculator) {
+    public Navigation(NavCalculator navCalculator, AirDataManager dataManager) {
         this.navCalculator = Objects.requireNonNull(navCalculator, "navCalculator can't be null");
+        this.dataManager = Objects.requireNonNull(dataManager, "dataManager can't be null");
     }
 
     @GetMapping("/nav/algo")
@@ -43,7 +47,7 @@ public class Navigation {
     }
 
     @PostMapping(value = "/nav", consumes = { "application/json" })
-    public ResponseEntity<Route> getRoute(@RequestBody PathSearchRequestDTO request) {
+    public ResponseEntity<Flightplan> getRoute(@RequestBody PathSearchRequestDTO request) {
         log.info("[PATH SEARCH REQUEST] {}", request.toString());
 
         Optional<Route> route = navCalculator.generateRoute(request.icaoDep, request.depLnz,
@@ -54,7 +58,9 @@ public class Navigation {
         if (route.isEmpty())
             return ResponseEntity.notFound().build();
 
-        return ResponseEntity.ok(route.get());
+        Flightplan plan = new Flightplan(dataManager, route.get());
+
+        return ResponseEntity.ok(plan);
     }
 
 }

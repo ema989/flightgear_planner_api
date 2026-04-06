@@ -955,114 +955,468 @@ function setApproachListener() {
 }
 
 function printRoute(data) {
-  const waypointArray = data.route;
+  const waypointArray = data.waypointList;
   const coordsArray = new Array();
+  var point;
   var pointType = null;
   var coords = null;
   var icon = null;
   var text = null;
 
+  // text = `${wp.id} (${pointType})`;
+
   for (const wp of waypointArray) {
-    pointType = wp.mapPointType;
+    point = wp.point;
+    pointType = wp.point.mapPointType;
     coords = [wp.coordinates.latitude, wp.coordinates.longitude];
 
     switch (pointType) {
       case "CUSTOM_POINT":
         icon = iconWaypoint();
-        text = `${wp.id} (${pointType})`;
+        text = `<div>
+                <h1>${point.id} (${pointType})</h1>
+                <hr>
+                <p>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
         break;
       case "FIX":
         icon = iconFix();
-        text = `${wp.id} (${pointType})`;
+        text = `<div>
+                <h1>${point.id} (${pointType})</h1>
+                <hr>
+                <p>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                By airway: ${wp.airway}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
         break;
       case "LANDING_ZONE_START":
         icon = iconRunwayWaypoint();
-        text = `${wp.id} (${pointType})`;
+        text = `<div>
+                <h1>${point.id} (${pointType})</h1>
+                <hr>
+                <p>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
         break;
       case "LANDING_ZONE_END":
         icon = iconRunwayWaypoint();
-        text = `${wp.id} (${pointType})`;
+        text = `<div>
+                <h1>${point.id} (${pointType})</h1>
+                <hr>
+                <p>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
         break;
       case "LANDING_ZONE_HELIPAD":
         icon = iconRunwayWaypoint();
-        text = `${wp.id} (${pointType})`;
+        text = `<div>
+                <h1>${point.id} (${pointType})</h1>
+                <hr>
+                <p>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
         break;
       case "INTERSECTION":
         icon = iconIntersection();
-        text = `${wp.id} (${pointType})`;
+        text = `<div>
+                <h1>${point.id} (${point.mapPointType})</h1>
+                </div>`;
         break;
       case "NAV_AID":
-        switch (wp.navAidType) {
+        switch (wp.point.navAidType) {
           case "LDA":
             icon = iconLda();
+            text = `<div>
+                <h1>${point.id} (${point.navAidType})</h1>
+                <hr>
+                <p>
+                Name: ${point.name}<br>
+                Frequency: ${point.frequency}<br>
+                Range: ${point.range}
+                <hr>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                By airway: ${wp.airway}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
             break;
           case "SDF":
             icon = iconSdf();
+            text = `<div>
+                <h1>${point.id} (${point.navAidType})</h1>
+                <hr>
+                <p>
+                Name: ${point.name}<br>
+                Frequency: ${point.frequency}<br>
+                Range: ${point.range}
+                <hr>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                By airway: ${wp.airway}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
             break;
           case "DME":
             icon = iconDme();
+            text = `<div>
+                <h1>${point.id} (${point.navAidType})</h1>
+                <hr>
+                <p>
+                Name: ${point.name}<br>
+                Frequency: ${point.frequency}<br>
+                Range: ${point.range}
+                <hr>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                By airway: ${wp.airway}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
             break;
           case "NDB":
             icon = iconNdb();
+            text = `<div>
+                <h1>${point.id} (${point.navAidType})</h1>
+                <hr>
+                <p>
+                Name: ${point.name}<br>
+                Frequency: ${point.frequency}<br>
+                Range: ${point.range}
+                <hr>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                By airway: ${wp.airway}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
             break;
           case "NDB_DME":
             icon = iconNdbDme();
             break;
           case "VOR":
             icon = iconVor();
+            text = `<div>
+                <h1>${point.id} (${point.navAidType})</h1>
+                <hr>
+                <p>
+                Name: ${point.name}<br>
+                Frequency: ${point.frequency}<br>
+                Range: ${point.range}<br>
+                Mag. variation: ${point.magneticVariation}
+                <hr>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                By airway: ${wp.airway}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
             break;
           case "VOR_DME":
             icon = iconVorDme();
+            text = `<div>
+                <h1>${point.id} (${point.navAidType})</h1>
+                <hr>
+                <p>
+                Name: ${point.name}<br>
+                Frequency: ${point.frequency}<br>
+                Range: ${point.range}<br>
+                Mag. variation: ${point.magneticVariation}
+                <hr>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                By airway: ${wp.airway}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
             break;
           case "VORTAC":
             icon = iconVortac();
+            text = `<div>
+                <h1>${point.id} (${point.navAidType})</h1>
+                <hr>
+                <p>
+                Name: ${point.name}<br>
+                Frequency: ${point.frequency}<br>
+                Range: ${point.range}<br>
+                Mag. variation: ${point.magneticVariation}
+                <hr>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                By airway: ${wp.airway}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
             break;
           default:
             icon = iconWaypoint();
         }
-        text = `${wp.id} (${wp.navAidType})`;
         break;
       case "PORT":
+        let radioArr = point.radioStationList;
+        let landRnwArr = point.landRnwList;
+        let waterRnwArr = point.waterRnwlist;
+        let helipadArr = point.helipadList;
+
+        let radioText = '';
+        let rnwText = '';
+        let waterText = '';
+        let heliText = '';
+
+        if (radioArr != null && radioArr.length > 0) {
+          radioText += '<hr>Radios:'
+          for (let i = 0; i < radioArr.length; i++)
+            radioText += `<br>&nbsp;${radioArr[i].denomination}: ${radioArr[i].frequency}`;
+        }
+
+        if (landRnwArr != null && landRnwArr.length > 0) {
+          for (let i = 0; i < landRnwArr.length; i++) {
+            let navAidArr = landRnwArr[i].navAidList;
+            rnwText += `<hr>Designation: ${landRnwArr[i].designation}`;
+            if (navAidArr != null) {
+              rnwText += '<br>&nbsp;Nav aids:';
+              for (let j = 0; j < navAidArr.length; j++) {
+                if (navAidArr[j].navAidType === 'ILS_CAT_I' || navAidArr[j].navAidType === 'ILS_CAT_II' || navAidArr[j].navAidType === 'ILS_CAT_III') {
+                  rnwText += `<br>&nbsp;&nbsp;Type: ${navAidArr[j].navAidType}`;
+                  rnwText += `<br>&nbsp;&nbsp;&nbsp;Frequency: ${navAidArr[j].frequency}`;
+                  rnwText += `<br>&nbsp;&nbsp;&nbsp;Bearing: ${navAidArr[j].bearing.toFixed(0)}`;
+                  rnwText += `<br>&nbsp;&nbsp;&nbsp;Range: ${navAidArr[j].range}`;
+                }
+              }
+            }
+          }
+        }
+
+        if (waterRnwArr != null && waterRnwArr.length > 0) {
+          for (let i = 0; i < waterRnwArr.length; i++) {
+            waterText += `<hr>Designation: ${waterRnwArr[i].designation}`;
+            waterText += `<br>&nbsp;Perimeter buoys: ${waterRnwArr[i].perimeterBuoys}`;
+          }
+        }
+
+        if (helipadArr != null && helipadArr.length > 0) {
+          for (let i = 0; i < helipadArr.length; i++) {
+            heliText += `<hr>Designation: ${helipadArr[i].designation}`;
+            heliText += `<br>&nbsp;True heading: ${helipadArr[i].trueHeading}`;
+          }
+        }
+
+        text = `<div>
+                <h1>${point.id} (${point.portType})</h1>
+                <hr>
+                Name: ${point.name}<br>
+                Elevation: ${point.elevation}`;
+        text += radioText;
+        text += rnwText;
+        text += waterText;
+        text += heliText;
+        text += '</div>';
         icon = iconAirport();
-        text = `${wp.id} (${pointType})`;
         break;
       case "SID_WAYPOINT":
         icon = iconSidWaypoint();
-        text = `${wp.id} (${pointType})`;
+        text = `<div>
+                <h1>${point.id} (${pointType})</h1>
+                <hr>
+                <p>
+                Altitude restriction: ${wp.altitudeRestriction}<br>
+                Restriction type: ${wp.restrictionType}
+                <hr>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
         break;
       case "SID_TRANSITION_WAYPOINT":
         icon = iconSidWaypoint();
-        text = `${wp.id} (${pointType})`;
+        text = `<div>
+                <h1>${point.id} (${pointType})</h1>
+                <hr>
+                <p>
+                Altitude restriction: ${wp.altitudeRestriction}<br>
+                Restriction type: ${wp.restrictionType}
+                <hr>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
         break;
       case "SID_RUNWAY_TRANSITION":
         icon = iconSidWaypoint();
-        text = `${wp.id} (${pointType})`;
+        text = `<div>
+                <h1>${point.id} (${pointType})</h1>
+                <hr>
+                <p>
+                Altitude restriction: ${wp.altitudeRestriction}<br>
+                Restriction type: ${wp.restrictionType}
+                <hr>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
         break;
       case "STAR_WAYPOINT":
         icon = iconStarWaypoint();
-        text = `${wp.id} (${pointType})`;
+        text = `<div>
+                <h1>${point.id} (${pointType})</h1>
+                <hr>
+                <p>
+                Altitude restriction: ${wp.altitudeRestriction}<br>
+                Restriction type: ${wp.restrictionType}
+                <hr>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
         break;
       case "STAR_TRANSITION_WAYPOINT":
         icon = iconStarWaypoint();
-        text = `${wp.id} (${pointType})`;
+        text = `<div>
+                <h1>${point.id} (${pointType})</h1>
+                <hr>
+                <p>
+                Altitude restriction: ${wp.altitudeRestriction}<br>
+                Restriction type: ${wp.restrictionType}
+                <hr>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
         break;
       case "STAR_RUNWAY_TRANSITION":
         icon = iconStarWaypoint();
-        text = `${wp.id} (${pointType})`;
+        text = `<div>
+                <h1>${point.id} (${pointType})</h1>
+                <hr>
+                <p>
+                Altitude restriction: ${wp.altitudeRestriction}<br>
+                Restriction type: ${wp.restrictionType}
+                <hr>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
         break;
       case "APPROACH_WAYPOINT":
         icon = iconApproachWaypoint();
-        text = `${wp.id} (${pointType})`;
+        text = `<div>
+                <h1>${point.id} (${pointType})</h1>
+                <hr>
+                <p>
+                Altitude restriction: ${wp.altitudeRestriction}<br>
+                Restriction type: ${wp.restrictionType}
+                <hr>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
         break;
       case "APPROACH_TRANSITION_WAYPOINT":
         icon = iconApproachWaypoint();
-        text = `${wp.id} (${pointType})`;
+        text = `<div>
+                <h1>${point.id} (${pointType})</h1>
+                <hr>
+                <p>
+                Altitude restriction: ${wp.altitudeRestriction}<br>
+                Restriction type: ${wp.restrictionType}
+                <hr>
+                Altitude: ${wp.altitude}<br>
+                Bearing: ${wp.bearing}<br>
+                Distance: ${wp.distance.toFixed(2)}<br>
+                Mag. declination: ${wp.magneticDeclination}<br>
+                Latitude: ${coords[0]}<br>
+                Longitude: ${coords[1]}
+                </p>
+                </div>`;
         break;
       default:
         icon = iconWaypoint();
-        text = `${wp.id} (${pointType})`;
+        text = `<div>
+                <h1>${point.id} (${point.mapPointType})</h1>
+                </div>`;
     }
-    addCustomMarker(coords[0], coords[1], icon, [30,30], text);
+    addCustomMarker(coords[0], coords[1], icon, [30, 30], text);
     coordsArray.push(coords);
   }
   addPolyline(coordsArray);

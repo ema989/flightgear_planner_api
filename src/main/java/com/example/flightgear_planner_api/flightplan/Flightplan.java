@@ -1,7 +1,6 @@
 package com.example.flightgear_planner_api.flightplan;
 
 import java.io.StringWriter;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
@@ -30,11 +29,8 @@ import com.example.flightgear_planner_api.air_data.enums.MapPointType;
 import com.example.flightgear_planner_api.air_data.interfaces.MapPoint;
 import com.example.flightgear_planner_api.utilities.AirDataManager;
 import com.example.flightgear_planner_api.utilities.EarthMath;
-import com.example.flightgear_planner_api.utilities.MapUtilities;
 import com.example.flightgear_planner_api.utilities.NavCalculator.Route;
 import com.example.flightgear_planner_api.utilities.TSAGeoMag;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 
 public class Flightplan {
 
@@ -480,18 +476,6 @@ public class Flightplan {
 
 	public double getEstimatedTime_h() {
 		return getClimbTime_h() + getCruiseTime_h() + getDescendTime_h();
-	}
-
-	public String getRouteJson() {
-		List<RouteData> dataList = new ArrayList<>(waypointList.size());
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
-
-		waypointList.forEach(wp -> {
-			dataList.add(new RouteData(wp.getPoint().getCoordinates(),
-					MapUtilities.generateMarkerText(wp.getPoint()), MapUtilities.getFinalType(wp.getPoint())));
-		});
-
-		return gson.toJson(dataList);
 	}
 
 	@SuppressWarnings("unused")
