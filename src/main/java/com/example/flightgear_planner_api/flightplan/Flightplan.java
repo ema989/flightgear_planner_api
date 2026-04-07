@@ -55,6 +55,10 @@ public class Flightplan {
 	private int cruiseSpeedTas;
 	private int climbRatio;
 	private int descendRatio;
+	private double cruiseLength = Double.NaN;
+	private double climbTime = Double.NaN;
+	private double cruiseTime = Double.NaN;
+	private double descendTime = Double.NaN;
 	private final List<MapPointType> procedureTypeCheckArray = Arrays.asList(
 			MapPointType.SID_WAYPOINT,
 			MapPointType.SID_TRANSITION_WAYPOINT,
@@ -359,11 +363,8 @@ public class Flightplan {
 		setAltitudeConstraints();
 	}
 
-	public boolean setCruiseProfile(int cruiseAltitudeFt, int cruiseSpeedTas, int climbRatio, int descendRatio) {
-		Objects.requireNonNull(cruiseAltitudeFt, "cruiseAltitudeFt can't be null");
-		Objects.requireNonNull(cruiseSpeedTas, "cruiseSpeedTas can't be null");
+	public void setCruiseProfile(int cruiseAltitudeFt, int cruiseSpeedTas, int climbRatio, int descendRatio) {
 
-		this.isCruiseProfileSet = true;
 		this.cruiseAltitudeFt = cruiseAltitudeFt;
 		this.cruiseSpeedTas = cruiseSpeedTas;
 		this.climbRatio = climbRatio;
@@ -374,71 +375,80 @@ public class Flightplan {
 		double time_in_min;
 		double currAltitude = Double.NaN;
 
-		// Climb
-		for (int i = 0; i < waypointList.size(); i++) {
-			currPoint = waypointList.get(i);
-
-			// LandingZone
-			if (currPoint.getPoint().getMapPointType().equals(MapPointType.PORT) ||
-					currPoint.getPoint().getMapPointType().equals(MapPointType.LANDING_ZONE_START) ||
-					currPoint.getPoint().getMapPointType().equals(MapPointType.LANDING_ZONE_END) ||
-					currPoint.getPoint().getMapPointType().equals(MapPointType.LANDING_ZONE_HELIPAD)) {
-				if (i < 2) {
-					currAltitude = dataManager.getPort(from).get().getElevation();
-					currPoint.setAltitude((int) Math.round(currAltitude));
-				} else {
-					currAltitude = dataManager.getPort(to).get().getElevation();
-					currPoint.setAltitude((int) Math.round(currAltitude));
-				}
-				continue;
-			}
-
+		if (climbRatio > 0) {
 			// Climb
-			if (currAltitude < cruiseAltitudeFt) {
-				time_in_min = switch (currPoint.getPoint().getMapPointType()) {
-					case SID_RUNWAY_TRANSITION -> (currPoint.getDistance() / (cruiseSpeedTas * 0.45)) * 60;
-					case SID_TRANSITION_WAYPOINT -> (currPoint.getDistance() / (cruiseSpeedTas * 0.65)) * 60;
-					case SID_WAYPOINT -> (currPoint.getDistance() / (cruiseSpeedTas * 0.60)) * 60;
-					default -> (currPoint.getDistance() / (cruiseSpeedTas * 0.75)) * 60;
-				};
-				currAltitude = currAltitude + climbRatio * time_in_min;
-				if (currAltitude >= cruiseAltitudeFt)
-					currAltitude = cruiseAltitudeFt;
+			for (int i = 0; i < waypointList.size(); i++) {
+				currPoint = waypointList.get(i);
+
+				// LandingZone
+				if (currPoint.getPoint().getMapPointType().equals(MapPointType.PORT) ||
+						currPoint.getPoint().getMapPointType().equals(MapPointType.LANDING_ZONE_START) ||
+						currPoint.getPoint().getMapPointType().equals(MapPointType.LANDING_ZONE_END) ||
+						currPoint.getPoint().getMapPointType().equals(MapPointType.LANDING_ZONE_HELIPAD)) {
+					if (i < 2) {
+						currAltitude = dataManager.getPort(from).get().getElevation();
+						currPoint.setAltitude((int) Math.round(currAltitude));
+					} else {
+						currAltitude = dataManager.getPort(to).get().getElevation();
+						currPoint.setAltitude((int) Math.round(currAltitude));
+					}
+					continue;
+				}
+
+				// Climb and cruise
+				if (currAltitude < cruiseAltitudeFt) {
+					time_in_min = switch (currPoint.getPoint().getMapPointType()) {
+						case SID_RUNWAY_TRANSITION -> (currPoint.getDistance() / (cruiseSpeedTas * 0.45)) * 60;
+						case SID_TRANSITION_WAYPOINT -> (currPoint.getDistance() / (cruiseSpeedTas * 0.65)) * 60;
+						case SID_WAYPOINT -> (currPoint.getDistance() / (cruiseSpeedTas * 0.60)) * 60;
+						default -> (currPoint.getDistance() / (cruiseSpeedTas * 0.75)) * 60;
+					};
+					currAltitude = currAltitude + climbRatio * time_in_min;
+					if (currAltitude >= cruiseAltitudeFt)
+						currAltitude = cruiseAltitudeFt;
+				}
+				currPoint.setAltitude((int) Math.round(currAltitude));
 			}
-			currPoint.setAltitude((int) Math.round(currAltitude));
+		} else
+			waypointList.forEach(point -> point.setAltitude(cruiseAltitudeFt));
+
+		if (descendRatio > 0) {
+			// Descend
+			for (int i = waypointList.size() - 1; i >= 1; i--) {
+				currPoint = waypointList.get(i);
+				prevPoint = waypointList.get(i - 1);
+				currAltitude = currPoint.getAltitude();
+
+				if (prevPoint.getPoint().getMapPointType().equals(MapPointType.LANDING_ZONE_START))
+					continue;
+
+				time_in_min = switch (currPoint.getPoint().getMapPointType()) {
+					case STAR_TRANSITION_WAYPOINT -> (currPoint.getDistance() / (cruiseSpeedTas * 0.75)) * 60;
+					case STAR_WAYPOINT -> (currPoint.getDistance() / (cruiseSpeedTas * 0.65)) * 60;
+					case STAR_RUNWAY_TRANSITION -> (currPoint.getDistance() / (cruiseSpeedTas * 0.65)) * 60;
+					case APPROACH_TRANSITION_WAYPOINT -> (currPoint.getDistance() / (cruiseSpeedTas * 0.55)) * 60;
+					case APPROACH_WAYPOINT -> (currPoint.getDistance() / (cruiseSpeedTas * 0.55)) * 60;
+					default -> (currPoint.getDistance() / (cruiseSpeedTas * 0.85)) * 60;
+				};
+				currAltitude = currAltitude + descendRatio * time_in_min;
+				if (currAltitude > prevPoint.getAltitude() || currAltitude > cruiseAltitudeFt)
+					break;
+				prevPoint.setAltitude((int) Math.round(currAltitude));
+			}
 		}
 
-		// Descend
-		for (int i = waypointList.size() - 1; i >= 1; i--) {
-			currPoint = waypointList.get(i);
-			prevPoint = waypointList.get(i - 1);
-			currAltitude = currPoint.getAltitude();
-
-			if (prevPoint.getPoint().getMapPointType().equals(MapPointType.LANDING_ZONE_START))
-				continue;
-
-			time_in_min = switch (currPoint.getPoint().getMapPointType()) {
-				case STAR_TRANSITION_WAYPOINT -> (currPoint.getDistance() / (cruiseSpeedTas * 0.75)) * 60;
-				case STAR_WAYPOINT -> (currPoint.getDistance() / (cruiseSpeedTas * 0.65)) * 60;
-				case STAR_RUNWAY_TRANSITION -> (currPoint.getDistance() / (cruiseSpeedTas * 0.65)) * 60;
-				case APPROACH_TRANSITION_WAYPOINT -> (currPoint.getDistance() / (cruiseSpeedTas * 0.55)) * 60;
-				case APPROACH_WAYPOINT -> (currPoint.getDistance() / (cruiseSpeedTas * 0.55)) * 60;
-				default -> (currPoint.getDistance() / (cruiseSpeedTas * 0.85)) * 60;
-			};
-			currAltitude = currAltitude + descendRatio * time_in_min;
-			if (currAltitude > prevPoint.getAltitude() || currAltitude > cruiseAltitudeFt)
-				break;
-			prevPoint.setAltitude((int) Math.round(currAltitude));
-		}
-
-		return true;
+		this.isCruiseProfileSet = true;
+		this.cruiseLength = calculateCruiseLength();
+		this.climbTime = calculateClimbTime_h();
+		this.cruiseTime = calculateCruiseTime_h();
+		this.descendTime = calculateDescendTime_h();
 	}
 
 	/*******************************************
 	 * FLIGHTPLAN EXTRACT DATA METHODS SECTION *
 	 *******************************************/
 
-	public double getCruiseLength() {
+	private double calculateCruiseLength() {
 		double distance = 0d;
 
 		if (waypointList == null || waypointList.isEmpty())
@@ -450,32 +460,39 @@ public class Flightplan {
 		return distance;
 	}
 
-	public double getClimbTime_h() {
-		if (!isCruiseProfileSet)
-			return Double.NaN;
-		return (double) cruiseAltitudeFt / (double) climbRatio / 60d;
+	private double calculateClimbTime_h() {
+		return climbRatio == 0d ? 0d : (double) cruiseAltitudeFt / (double) climbRatio / 60d;
 	}
 
-	public double getCruiseTime_h() {
+	private double calculateCruiseTime_h() {
 		if (!isCruiseProfileSet)
 			return Double.NaN;
 
-		double climbLength = (double) cruiseSpeedTas * getClimbTime_h();
-		double descendLength = (double) cruiseSpeedTas * getDescendTime_h();
-		double cruiseLength = getCruiseLength() - climbLength - descendLength;
+		double climbLength = (double) cruiseSpeedTas * calculateClimbTime_h();
+		double descendLength = (double) cruiseSpeedTas * calculateDescendTime_h();
+		double cruiseLength = calculateCruiseLength() - climbLength - descendLength;
 
 		return cruiseLength / cruiseSpeedTas;
 	}
 
-	public double getDescendTime_h() {
-		if (!isCruiseProfileSet)
-			return Double.NaN;
-
-		return (double) cruiseAltitudeFt / (double) descendRatio / 60d;
+	private double calculateDescendTime_h() {
+		return descendRatio == 0 ? 0 : ((double) cruiseAltitudeFt / (double) descendRatio / 60d);
 	}
 
-	public double getEstimatedTime_h() {
-		return getClimbTime_h() + getCruiseTime_h() + getDescendTime_h();
+	public double getCruiseLength() {
+		return cruiseLength;
+	}
+
+	public double getClimbTime_h() {
+		return climbTime;
+	}
+
+	public double getCruiseTime_h() {
+		return cruiseTime;
+	}
+
+	public double getDescendTime_h() {
+		return descendTime;
 	}
 
 	@SuppressWarnings("unused")
