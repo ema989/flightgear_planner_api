@@ -6,6 +6,7 @@ import com.example.flightgear_planner_api.air_data.entities.AirwaySegment.Airway
 import com.example.flightgear_planner_api.dto.PathSearchRequestDTO;
 import com.example.flightgear_planner_api.flightplan.Flightplan;
 import com.example.flightgear_planner_api.utilities.AirDataManager;
+import com.example.flightgear_planner_api.utilities.FlightUtilities;
 import com.example.flightgear_planner_api.utilities.NavCalculator;
 import com.example.flightgear_planner_api.utilities.NavCalculator.PathAlgorithm;
 import com.example.flightgear_planner_api.utilities.NavCalculator.Route;
@@ -20,6 +21,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 public class Navigation {
@@ -47,7 +49,9 @@ public class Navigation {
     }
 
     @PostMapping(value = "/nav", consumes = { "application/json" })
-    public ResponseEntity<Flightplan> getRoute(@RequestBody PathSearchRequestDTO request) {
+    public ResponseEntity<Flightplan> getRoute(@RequestBody PathSearchRequestDTO request,
+            @RequestParam Optional<String> speed, @RequestParam Optional<String> altitude,
+            @RequestParam Optional<String> clbRatio, @RequestParam Optional<String> dscRatio) {
         log.info("[PATH SEARCH REQUEST] {}", request.toString());
 
         Optional<Route> route = navCalculator.generateRoute(request.icaoDep, request.depLnz,
@@ -60,7 +64,57 @@ public class Navigation {
 
         Flightplan plan = new Flightplan(dataManager, route.get());
 
+        if (speed.isPresent() && altitude.isPresent()) {
+            int[] parseResult = parseProfileData(altitude.get().toUpperCase(), speed.get().toUpperCase(),
+                    clbRatio.isPresent() ? clbRatio.get().toUpperCase() : null,
+                    dscRatio.isPresent() ? dscRatio.get().toUpperCase() : null);
+
+            if (parseResult.length == 0)
+                return ResponseEntity.badRequest().build();
+            plan.setCruiseProfile(parseResult[0], parseResult[1], parseResult[2], parseResult[3]);
+        }
+
         return ResponseEntity.ok(plan);
+    }
+
+    private int[] parseProfileData(String cruiseAltitude, String cruiseSpeed, String climbRatio,
+            String descendRatio) {
+        long emptyStrings;
+        int tasSpeed = 0;
+        int ftAltitude = 0;
+        int ftClimb = 0;
+        int ftDescend = 0;
+
+        emptyStrings = List.of(cruiseSpeed, cruiseAltitude, climbRatio, descendRatio)
+                .stream()
+                .filter(String::isBlank)
+                .count();
+
+        if (emptyStrings == 4)
+            return new int[] {};
+
+        if (!cruiseAltitude.matches("^(?:[1-9][0-9]{2,}|FL[0-9]+)$"))
+            return new int[] {};
+        ftAltitude = FlightUtilities.parseAltitudeFt(cruiseAltitude);
+
+        if (!(cruiseSpeed.matches("^[1-9][0-9]+$") || cruiseSpeed.matches("^[0-9].[0-9]+$")))
+            return new int[] {};
+        if (cruiseSpeed.matches("^[1-9][0-9]+$"))
+            tasSpeed = FlightUtilities.parseTasSpeed(cruiseSpeed);
+        else
+            tasSpeed = FlightUtilities.parseMachToTasSpeed(cruiseSpeed, ftAltitude);
+
+        if (climbRatio.matches("^[1-9][0-9]{2,}$"))
+            ftClimb = Integer.parseInt(climbRatio);
+        else if (!climbRatio.isBlank())
+            return new int[] {};
+
+        if (descendRatio.matches("^[1-9][0-9]{2,}$"))
+            ftDescend = Integer.parseInt(descendRatio);
+        else if (!descendRatio.isBlank())
+            return new int[] {};
+
+        return new int[] { ftAltitude, tasSpeed, ftClimb, ftDescend };
     }
 
 }
