@@ -6,6 +6,14 @@
 'use strict';
 
 // ══════════════════════════════════════════════════════════════
+//  Global data
+// ══════════════════════════════════════════════════════════════
+
+const globalData = {
+  flightplan: null
+}
+
+// ══════════════════════════════════════════════════════════════
 //  CONFIGURAZIONE
 // ══════════════════════════════════════════════════════════════
 
@@ -607,9 +615,36 @@ async function initUI() {
     const arr = (getSidebarValue('arrIcao') || '').trim();
     if (!dep || !arr) { log('Inserire Dep e Arr ICAO'); return; }
     log('Calculate: ' + dep + ' -> ' + arr);
-    // TODO: implementare chiamata API rotta
 
-    const request = {
+    const requestObj = getRutePlanningData();
+
+    try {
+      const response = await fetch(API_BASE + "/nav", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(requestObj)
+      });
+
+      if (!response.ok) {
+        console.warn(response.status)
+        showDialog("Route not found.");
+        return;
+      }
+
+      const data = await response.json();
+      console.info(data);
+      globalData.flightplan = data;
+      printRoute(data);
+      setFields(['speed', 'altitude', 'clbRatio', 'dscRatio', 'btnAddCruise'], true);
+    } catch (err) {
+      console.error(err);
+    }
+  });
+
+  function getRutePlanningData() {
+    return {
       icaoDep: getSidebarValue('depIcao'),
       depLnz: getSidebarValue('depLzone'),
       sid: getSidebarValue('sid'),
@@ -623,44 +658,71 @@ async function initUI() {
       airwayType: getSidebarValue('flightType'),
       pathAlgorithm: getSidebarValue('flightPath')
     }
+  }
+
+  // ── ADD CRUISE PROFILE ────────────────────────────────────
+  document.getElementById('btnAddCruise').addEventListener('click', async function () {
+    log('Cruise profile: spd=' + getSidebarValue('speed')
+      + ' alt=' + getSidebarValue('altitude')
+      + ' clb=' + getSidebarValue('clbRatio')
+      + ' dsc=' + getSidebarValue('dscRatio'));
+
+    const requestObj = getRutePlanningData();
+    const speed = document.getElementById('speed').value;
+    const altitude = document.getElementById('altitude').value;
+    const clbRatio = document.getElementById('clbRatio').value;
+    const dscRatio = document.getElementById('dscRatio').value;
+
+    console.info("Speed -> " + speed);
+    console.info("Altitude -> " + altitude);
+    console.info("Clb -> " + clbRatio);
+    console.info("Dsc -> " + dscRatio);
 
     try {
-      const response = await fetch(API_BASE + "/nav", {
+      const response = await fetch(API_BASE + `/nav?speed=${speed}&altitude=${altitude}&clbRatio=${clbRatio}&dscRatio=${dscRatio}`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify(request)
+        body: JSON.stringify(requestObj)
       });
 
       if (!response.ok) {
         console.warn(response.status)
+        showDialog("Cruise profile data not valid.");
         return;
       }
 
       const data = await response.json();
       console.info(data);
+      globalData.flightplan = data;
       printRoute(data);
+      setFields(['plane', 'btnFuel', 'logOutput'], true);
     } catch (err) {
       console.error(err);
     }
   });
 
-  // ── ADD CRUISE PROFILE ────────────────────────────────────
-  document.getElementById('btnAddCruise').addEventListener('click', function () {
-    log('Cruise profile: spd=' + getSidebarValue('speed')
-      + ' alt=' + getSidebarValue('altitude')
-      + ' clb=' + getSidebarValue('clbRatio')
-      + ' dsc=' + getSidebarValue('dscRatio'));
-    // TODO
-  });
-
   // ── CALCULATE FUEL ────────────────────────────────────────
-  document.getElementById('btnFuel').addEventListener('click', function () {
+  document.getElementById('btnFuel').addEventListener('click', async function () {
     const plane = getSidebarValue('plane');
     if (!plane) { log('Selezionare il tipo di aeromobile'); return; }
     log('Calcolo carburante per: ' + plane);
-    // TODO
+
+    const model = document.getElementById('plane').value;
+    const clbTime = globalData.flightplan.climbTime_h;
+    const crTime = globalData.flightplan.cruiseTime_h;
+    const dscTime = globalData.flightplan.descendTime_h;
+
+    try {
+      const response = await fetch(API_BASE + `/plane/fuel?model=` + encodeURIComponent(model) + `&clbTime=${clbTime}&crTime=${crTime}&dscTime=${dscTime}`);
+      if (response.ok) {
+        const data = await response.json();
+        console.info(data);
+      }
+    } catch (err) {
+      console.warn('[checkIcaoExistence] Errore di rete:', err.message);
+    }
   });
 
   // ── ESC chiude sidebar ────────────────────────────────────
@@ -1422,6 +1484,19 @@ function printRoute(data) {
   addPolyline(coordsArray);
 }
 
+async function setPlaneComboBox() {
+  try {
+    const response = await fetch(API_BASE + '/plane');
+    if (response.ok) {
+      const data = await response.json();
+      console.info(data);
+      populatePlane(data);
+    }
+  } catch (err) {
+    console.warn('[checkIcaoExistence] Errore di rete:', err.message);
+  }
+}
+
 // ══════════════════════════════════════════════════════════════
 //  BOOTSTRAP
 // ══════════════════════════════════════════════════════════════
@@ -1430,6 +1505,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   await initUI();
   await setFlightTypeComboBox();
   await setFlightPathComboBox();
+  await setPlaneComboBox();
   setFields(['depIcao', 'arrIcao'], true);
   setDepartureIcaoListener();
   setArriveIcaoListener();
