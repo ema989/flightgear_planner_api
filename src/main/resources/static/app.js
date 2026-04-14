@@ -14,6 +14,62 @@ const globalData = {
 }
 
 // ══════════════════════════════════════════════════════════════
+//  MESSAGGI — status bar e log
+// ══════════════════════════════════════════════════════════════
+
+const MSG = {
+  // Status bar
+  STATUS_READY: 'READY',
+  STATUS_CHECKING_ICAO: 'CHECKING ICAO...',
+  STATUS_ICAO_OK: 'ICAO OK',
+  STATUS_ICAO_ERROR: 'ICAO NOT FOUND',
+  STATUS_CALCULATING: 'CALCULATING ROUTE...',
+  STATUS_ROUTE_OK: 'ROUTE READY',
+  STATUS_ROUTE_ERROR: 'ROUTE NOT FOUND',
+  STATUS_CRUISE_CALC: 'APPLYING CRUISE PROFILE...',
+  STATUS_CRUISE_OK: 'CRUISE PROFILE APPLIED',
+  STATUS_CRUISE_ERROR: 'CRUISE PROFILE ERROR',
+  STATUS_FUEL_CALC: 'CALCULATING FUEL...',
+  STATUS_FUEL_OK: 'FUEL CALCULATED',
+  STATUS_FUEL_ERROR: 'FUEL CALCULATION ERROR',
+  STATUS_NET_ERROR: 'NETWORK ERROR',
+
+  // Log — inizializzazione
+  LOG_INIT: 'FlightMap Navigation System inizializzato.',
+  LOG_COMBO_LOAD_OK: (name) => `Combo "${name}" caricata.`,
+  LOG_COMBO_LOAD_FAIL: (name) => `Impossibile caricare la combo "${name}".`,
+
+  // Log — ICAO
+  LOG_ICAO_CHECKING: (icao) => `Verifica ICAO: ${icao}...`,
+  LOG_ICAO_VALID: (icao) => `ICAO ${icao} verificato.`,
+  LOG_ICAO_INVALID: (icao) => `ICAO ${icao} non trovato nel database.`,
+  LOG_ICAO_NET_ERROR: (icao) => `Errore di rete durante la verifica di ${icao}.`,
+  LOG_LNDZONE_LOAD_OK: (icao) => `Landing zones caricate per ${icao}.`,
+  LOG_LNDZONE_LOAD_FAIL: (icao) => `Nessuna landing zone trovata per ${icao}.`,
+
+  // Log — rotta
+  LOG_CALC_START: (dep, arr) => `Calcolo rotta: ${dep} → ${arr}`,
+  LOG_CALC_OK: (dep, arr, dist) => `Rotta ${dep} → ${arr} calcolata. Distanza totale: ${dist} nm.`,
+  LOG_CALC_ERROR: 'Rotta non trovata.',
+  LOG_CALC_NET_ERROR: 'Errore di rete durante il calcolo della rotta.',
+
+  // Log — cruise profile
+  LOG_CRUISE_START: (spd, alt, clb, dsc) =>
+    `Cruise profile: speed=${spd} alt=${alt}`
+    + (clb ? ` clb=${clb}` : '')
+    + (dsc ? ` dsc=${dsc}` : ''),
+  LOG_CRUISE_OK: 'Cruise profile applicato.',
+  LOG_CRUISE_ERROR: 'Dati del cruise profile non validi.',
+  LOG_CRUISE_NET_ERROR: 'Errore di rete durante l\'applicazione del cruise profile.',
+
+  // Log — fuel
+  LOG_FUEL_START: (plane) => `Calcolo carburante per: ${plane}`,
+  LOG_FUEL_OK: (plane, fuel) => `Carburante calcolato per ${plane}: ${fuel} kg.`,
+  LOG_FUEL_NO_PLANE: 'Selezionare il tipo di aeromobile.',
+  LOG_FUEL_NET_ERROR: 'Errore di rete durante il calcolo del carburante.',
+};
+
+// ══════════════════════════════════════════════════════════════
 //  CONFIGURAZIONE
 // ══════════════════════════════════════════════════════════════
 
@@ -55,6 +111,20 @@ const layers = {
 };
 
 // ══════════════════════════════════════════════════════════════
+//  STATO VALIDAZIONE ICAO
+//  Flag booleani che tracciano se dep e arr sono stati
+//  verificati con successo sull'endpoint /ports/{icao}.
+//  btnCalculate è abilitato SOLO se entrambi sono true.
+// ══════════════════════════════════════════════════════════════
+
+let _depIcaoValid = false;
+let _arrIcaoValid = false;
+
+function _updateCalculateButton() {
+  setField('btnCalculate', _depIcaoValid && _arrIcaoValid);
+}
+
+// ══════════════════════════════════════════════════════════════
 //  INIZIALIZZAZIONE MAPPA
 // ══════════════════════════════════════════════════════════════
 
@@ -91,21 +161,6 @@ function setTileLayer(type) {
 //  MAPPA — FUNZIONI PUBBLICHE
 // ══════════════════════════════════════════════════════════════
 
-// ──────────────────────────────────────────────────────────────
-//  resetMap(options)
-//
-//  Pulisce la mappa e la prepara per il successivo utilizzo.
-//  Tutte le opzioni sono facoltative.
-//
-//  options: {
-//    markers:   bool       rimuove i marker            (default true)
-//    polylines: bool       rimuove le polyline          (default true)
-//    circles:   bool       rimuove le aree circolari    (default true)
-//    view:      bool       ripristina centro e zoom     (default true)
-//    center:    [lat, lng] centro custom                (default MAP_DEFAULT_CENTER)
-//    zoom:      number     zoom custom                  (default MAP_DEFAULT_ZOOM)
-//  }
-// ──────────────────────────────────────────────────────────────
 function resetMap(options) {
   const opts = Object.assign(
     {
@@ -120,10 +175,6 @@ function resetMap(options) {
   if (opts.view) map.setView(opts.center, opts.zoom);
 }
 
-// ──────────────────────────────────────────────────────────────
-//  addStandardMarker(lat, lng, color, popupContent)
-//  color: stringa colore CSS  —  returns: Leaflet marker
-// ──────────────────────────────────────────────────────────────
 function addStandardMarker(lat, lng, color, popupContent) {
   color = color || '#e8a020';
   const icon = L.divIcon({
@@ -139,11 +190,6 @@ function addStandardMarker(lat, lng, color, popupContent) {
   return marker;
 }
 
-// ──────────────────────────────────────────────────────────────
-//  addCustomMarker(lat, lng, iconHtmlOrUrl, size, popupContent)
-//  iconHtmlOrUrl: SVG/HTML inline oppure URL immagine
-//  size: [width, height] px  —  returns: Leaflet marker
-// ──────────────────────────────────────────────────────────────
 function addCustomMarker(lat, lng, iconHtmlOrUrl, size, popupContent) {
   size = size || [32, 32];
   const icon = iconHtmlOrUrl.trim().charAt(0) === '<'
@@ -151,28 +197,20 @@ function addCustomMarker(lat, lng, iconHtmlOrUrl, size, popupContent) {
       className: '',
       html: iconHtmlOrUrl,
       iconSize: size,
-      iconAnchor: [size[0] / 2, size[1]],
-      popupAnchor: [0, -size[1]],
+      iconAnchor: [size[0] / 2, size[1] / 2],   // ← centro dell'icona
+      popupAnchor: [0, -size[1] / 2],            // ← popup parte dal bordo superiore
     })
     : L.icon({
       iconUrl: iconHtmlOrUrl,
       iconSize: size,
-      iconAnchor: [size[0] / 2, size[1]],
-      popupAnchor: [0, -size[1]],
+      iconAnchor: [size[0] / 2, size[1] / 2],   // ← centro dell'icona
+      popupAnchor: [0, -size[1] / 2],            // ← popup parte dal bordo superiore
     });
   const marker = L.marker([lat, lng], { icon }).addTo(layers.markers);
   if (popupContent) marker.bindPopup(popupContent);
   return marker;
 }
 
-// ──────────────────────────────────────────────────────────────
-//  addMarkerList(defs[])
-//
-//  Aggiunge una lista di marker e adegua zoom/centro su tutti.
-//  Ogni def: { lat, lng, type:'standard'|'custom',
-//              color, iconHtml, iconUrl, size, popup }
-//  returns: array di Leaflet marker
-// ──────────────────────────────────────────────────────────────
 function addMarkerList(defs) {
   if (!Array.isArray(defs) || defs.length === 0) return [];
   const refs = defs.map(function (d) {
@@ -184,12 +222,6 @@ function addMarkerList(defs) {
   return refs;
 }
 
-// ──────────────────────────────────────────────────────────────
-//  addPolyline(coordsList, options)
-//  coordsList: array di [lat, lng]
-//  Gestisce il wrap-around al meridiano +/-180.
-//  returns: array di Leaflet polyline
-// ──────────────────────────────────────────────────────────────
 function addPolyline(coordsList, options) {
   if (!Array.isArray(coordsList) || coordsList.length < 2) return [];
   const opts = Object.assign(
@@ -222,10 +254,6 @@ function _splitAtAntimeridian(coords) {
   return segments;
 }
 
-// ──────────────────────────────────────────────────────────────
-//  addCircleArea(lat, lng, radiusMeters, color, opacity)
-//  returns: Leaflet circle
-// ──────────────────────────────────────────────────────────────
 function addCircleArea(lat, lng, radiusMeters, color, opacity) {
   color = color || '#00c8e0';
   opacity = opacity !== undefined ? opacity : 0.25;
@@ -236,10 +264,6 @@ function addCircleArea(lat, lng, radiusMeters, color, opacity) {
   }).addTo(layers.circles);
 }
 
-// ──────────────────────────────────────────────────────────────
-//  clearMarkers / clearPolylines / clearCircles / clearAll
-//  removeMapObject(leafletRef)
-// ──────────────────────────────────────────────────────────────
 function clearMarkers() { layers.markers.clearLayers(); }
 function clearPolylines() { layers.polylines.clearLayers(); }
 function clearCircles() { layers.circles.clearLayers(); }
@@ -254,13 +278,6 @@ function removeMapObject(ref) {
 
 // ══════════════════════════════════════════════════════════════
 //  DIALOG
-//
-//  showDialog(message)
-//
-//  Mostra una dialog modale centrata sullo schermo.
-//  Il resto della pagina e' bloccato dall'overlay semitrasparente.
-//  L'utente chiude premendo OK (o Invio / Escape).
-//  message puo' contenere HTML.
 // ══════════════════════════════════════════════════════════════
 
 function showDialog(message) {
@@ -291,11 +308,6 @@ function showDialog(message) {
 
 // ══════════════════════════════════════════════════════════════
 //  SIDEBAR — enable / disable granulare
-//
-//  setField(id, enabled)       singolo elemento
-//  setFields(ids[], enabled)   lista di elementi
-//  setAllFields(enabled)       tutti gli elementi
-//  isFieldEnabled(id)          true se abilitato
 // ══════════════════════════════════════════════════════════════
 
 const SIDEBAR_FIELDS = [
@@ -332,26 +344,6 @@ function clearSidebarValue(id) { setSidebarValue(id, ''); }
 
 // ══════════════════════════════════════════════════════════════
 //  COMBO BOX — popolamento
-//
-//  Tutte le funzioni accettano items come:
-//    array di stringhe:       ['IFR', 'VFR', 'SVFR']
-//    array di {value, label}: [{value:'I', label:'IFR'}, ...]
-//
-//  Combo CON annullamento (L.zone, SID, Trans., STAR, App.):
-//    populateClearableCombo(id, items)
-//    Aggiunge "- Clear -" dopo il placeholder; se selezionata
-//    riporta la combobox al prompt originale.
-//
-//  Combo SENZA annullamento (Type, Path, Plane):
-//    populateCombo(id, items)
-//
-//  Scorciatoie gia' mappate sull'ID corretto:
-//    populateDepLzone   populateArrLzone
-//    populateType       populatePath
-//    populateSid        populateSidTrans
-//    populateStar       populateStarTrans
-//    populateApproach   populateAppTrans
-//    populatePlane
 // ══════════════════════════════════════════════════════════════
 
 function _normalizeItems(items) {
@@ -404,7 +396,6 @@ function populateClearableCombo(id, items) {
   }
 }
 
-// Scorciatoie
 const populateDepLzone = function (i) { populateClearableCombo('depLzone', i); };
 const populateArrLzone = function (i) { populateClearableCombo('arrLzone', i); };
 const populateType = function (i) { populateCombo('flightType', i); };
@@ -419,10 +410,6 @@ const populatePlane = function (i) { populateCombo('plane', i); };
 
 // ══════════════════════════════════════════════════════════════
 //  API — chiamate al backend Spring Boot
-//
-//  apiFetch(endpoint, options)
-//  Wrapper generico. Restituisce { status, ok, data }.
-//  data: oggetto JS gia' parsato dal JSON (o testo grezzo).
 // ══════════════════════════════════════════════════════════════
 
 async function apiFetch(endpoint, options) {
@@ -451,25 +438,15 @@ async function apiFetch(endpoint, options) {
 // ══════════════════════════════════════════════════════════════
 //  CAMPO ICAO
 //
-//  initIcaoField(id, onComplete)
+//  La verifica avviene tramite GET /ports/{icao}.
+//  - HTTP 200  → ICAO valido
+//  - HTTP 404  → ICAO non trovato → bordo rosso + tooltip
+//  - altri errori / rete → nessun errore mostrato (fail silente)
 //
-//  Gestisce un campo di testo ICAO:
-//  - Max 4 caratteri (A-Z 0-9), sempre in maiuscolo.
-//  - Caratteri non validi rimossi silenziosamente.
-//  - Al 4 carattere chiama checkIcaoExistence(icao, el):
-//      se l'ICAO non esiste nel DB il campo diventa rosso
-//      e appare una tooltip di errore sotto il campo.
-//  - Alla cancellazione di qualsiasi carattere (da 4 a <4):
-//      bordo rosso e tooltip spariscono immediatamente.
-//  - onComplete: callback opzionale chiamata al 4 carattere
-//      con la stringa ICAO valida come argomento.
-//
-//  checkIcaoExistence(icao, elOrId)
-//  Puo' essere chiamata manualmente passando ICAO e
-//  l'elemento DOM o il suo ID.
-//  Endpoint: GET /ports/existence?ICAO=XXXX
-//    HTTP 200  -> ICAO valido, nessun errore mostrato
-//    altro     -> ICAO non trovato, bordo rosso + tooltip
+//  btnCalculate si abilita SOLO quando ENTRAMBI i campi ICAO
+//  sono stati verificati con esito positivo.
+//  Se un campo torna sotto i 4 caratteri il flag viene azzerato
+//  e btnCalculate si disabilita immediatamente.
 // ══════════════════════════════════════════════════════════════
 
 function initIcaoField(id, onComplete) {
@@ -480,22 +457,26 @@ function initIcaoField(id, onComplete) {
     const raw = el.value;
     const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
+    // Correzione caratteri non validi
     if (el.value !== clean) {
       const pos = Math.max(0, el.selectionStart - (raw.length - clean.length));
       el.value = clean;
       try { el.setSelectionRange(pos, pos); } catch (_) { }
     }
 
-    // Qualsiasi cancellazione sotto i 4 caratteri: azzera errore
+    // Sotto i 4 caratteri: azzera errore e flag, disabilita Calculate
     if (clean.length < 4) {
       _clearIcaoError(el);
+
       if (id === 'depIcao') {
+        _depIcaoValid = false;
         setFields(['depLzone', 'sid', 'sidTrans'], false);
         populateDepLzone([]);
         populateSid([]);
         populateSidTrans([]);
       }
       if (id === 'arrIcao') {
+        _arrIcaoValid = false;
         setFields(['arrLzone', 'star', 'starTrans', 'approach', 'appTrans'], false);
         populateArrLzone([]);
         populateStar([]);
@@ -503,9 +484,13 @@ function initIcaoField(id, onComplete) {
         populateApproach([]);
         populateAppTrans([]);
       }
+
+      // Disabilita Calculate se uno dei due flag è falso
+      _updateCalculateButton();
+      return;
     }
 
-    // Al 4 carattere: verifica e callback
+    // Al 4° carattere: verifica esistenza poi callback
     if (clean.length === 4) {
       checkIcaoExistence(clean, el);
       if (typeof onComplete === 'function') onComplete(clean);
@@ -513,21 +498,67 @@ function initIcaoField(id, onComplete) {
   });
 }
 
+// ── checkIcaoExistence ────────────────────────────────────────
+//  GET /ports/{icao}
+//  404  → errore ICAO non trovato
+//  200  → ICAO valido
+//  altro / rete → fail silente (non blocca l'utente)
+// ─────────────────────────────────────────────────────────────
 async function checkIcaoExistence(icao, elOrId) {
   const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
   if (!el) return;
+
+  const isDep = (el.id === 'depIcao');
+
+  log(MSG.LOG_ICAO_CHECKING(icao));
+  setStatus(MSG.STATUS_CHECKING_ICAO);
+
   try {
     const response = await fetch(
-      API_BASE + '/ports/existence?ICAO=' + encodeURIComponent(icao)
+      API_BASE + '/ports?ICAO=' + encodeURIComponent(icao)
     );
-    if (!response.ok) {
+
+    if (response.status === 404) {
       _setIcaoError(el, 'Codice ICAO "' + icao + '" non trovato nel database.');
-    } else {
+      if (isDep) { _depIcaoValid = false; } else { _arrIcaoValid = false; }
+      log(MSG.LOG_ICAO_INVALID(icao));
+      setStatus(MSG.STATUS_ICAO_ERROR);
+
+    } else if (response.ok) {
       _clearIcaoError(el);
+      log(MSG.LOG_ICAO_VALID(icao));
+      setStatus(MSG.STATUS_ICAO_OK);
+
+      if (isDep) {
+        _depIcaoValid = true;
+        const lndZoneArray = await fetchLandingZonesByIcao(icao);
+        if (lndZoneArray.length > 0) {
+          populateDepLzone(lndZoneArray);
+          setField('depLzone', true);
+          log(MSG.LOG_LNDZONE_LOAD_OK(icao));
+        } else {
+          log(MSG.LOG_LNDZONE_LOAD_FAIL(icao));
+        }
+      } else {
+        _arrIcaoValid = true;
+        const lndZoneArray = await fetchLandingZonesByIcao(icao);
+        if (lndZoneArray.length > 0) {
+          populateArrLzone(lndZoneArray);
+          setField('arrLzone', true);
+          log(MSG.LOG_LNDZONE_LOAD_OK(icao));
+        } else {
+          log(MSG.LOG_LNDZONE_LOAD_FAIL(icao));
+        }
+      }
     }
+
   } catch (err) {
     console.warn('[checkIcaoExistence] Errore di rete:', err.message);
+    log(MSG.LOG_ICAO_NET_ERROR(icao));
+    setStatus(MSG.STATUS_NET_ERROR);
   }
+
+  _updateCalculateButton();
 }
 
 function _setIcaoError(el, message) {
@@ -540,13 +571,29 @@ function _clearIcaoError(el) {
   _hideIcaoTooltip(el);
 }
 
+// ── Tooltip ICAO ──────────────────────────────────────────────
+//  Il tooltip viene inserito come figlio del .field-row
+//  genitore del campo, dopo l'ultimo elemento del row.
+//  In questo modo scorre sotto la riga intera senza
+//  modificare le dimensioni dei campi di input.
+// ─────────────────────────────────────────────────────────────
 function _showIcaoTooltip(el, message) {
   _hideIcaoTooltip(el);
+
   const tip = document.createElement('div');
   tip.className = 'icao-tooltip';
   tip.id = 'tooltip_' + el.id;
   tip.textContent = message;
-  el.insertAdjacentElement('afterend', tip);
+
+  // Inserito come ultimo figlio del .field-row:
+  // position:absolute lo porta sotto la riga senza
+  // influenzare il layout flex dei campi affiancati.
+  const row = el.closest('.field-row');
+  if (row) {
+    row.appendChild(tip);
+  } else {
+    el.insertAdjacentElement('afterend', tip);
+  }
 }
 
 function _hideIcaoTooltip(el) {
@@ -577,7 +624,7 @@ function setStatus(text) {
 //  UI EVENTS
 // ══════════════════════════════════════════════════════════════
 
-async function initUI() {
+function initUI() {
 
   // ── ICAO FIELDS ───────────────────────────────────────────
   initIcaoField('depIcao');
@@ -609,27 +656,75 @@ async function initUI() {
     setTileLayer(e.target.value);
   });
 
-  // ── CALCULATE ────────────────────────────────────────────
+  // ── VALIDATORI CAMPI CRUISE PROFILE ──────────────────────
+  function isValidSpeed(v) {
+    if (!v || !v.trim()) return false;
+    return /^\d+(\.\d+)?$/.test(v.trim()) && parseFloat(v) > 0;
+  }
+
+  function isValidAltitude(v) {
+    if (!v || !v.trim()) return false;
+    var s = v.trim().toUpperCase();
+    if (/^FL(\d+)$/.test(s)) return parseInt(s.slice(2), 10) > 0;
+    return /^\d+$/.test(s) && parseInt(s, 10) > 0;
+  }
+
+  function isValidRatio(v) {
+    if (!v || !v.trim()) return false;
+    return /^\d+$/.test(v.trim()) && parseInt(v, 10) > 0;
+  }
+
+  function updateCruiseButtonState() {
+    var speedOk = isValidSpeed(getSidebarValue('speed'));
+    var altOk = isValidAltitude(getSidebarValue('altitude'));
+    setField('btnAddCruise', speedOk && altOk);
+  }
+
+  function _attachCruiseFieldValidator(id, fn) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', function () {
+      var v = el.value;
+      if (v === '' || fn(v)) {
+        el.classList.remove('icao-error');
+      } else {
+        el.classList.add('icao-error');
+      }
+      updateCruiseButtonState();
+    });
+  }
+
+  _attachCruiseFieldValidator('speed', isValidSpeed);
+  _attachCruiseFieldValidator('altitude', isValidAltitude);
+  _attachCruiseFieldValidator('clbRatio', isValidRatio);
+  _attachCruiseFieldValidator('dscRatio', isValidRatio);
+
+  // ── CALCULATE ─────────────────────────────────────────────
   document.getElementById('btnCalculate').addEventListener('click', async function () {
     const dep = (getSidebarValue('depIcao') || '').trim();
     const arr = (getSidebarValue('arrIcao') || '').trim();
-    if (!dep || !arr) { log('Inserire Dep e Arr ICAO'); return; }
-    log('Calculate: ' + dep + ' -> ' + arr);
+    if (!dep || !arr) {
+      log(MSG.LOG_CALC_ERROR);
+      return;
+    }
+
+    log(MSG.LOG_CALC_START(dep, arr));
+    setStatus(MSG.STATUS_CALCULATING);
 
     const requestObj = getRutePlanningData();
 
     try {
-      const response = await fetch(API_BASE + "/nav", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+      const response = await fetch(API_BASE + '/nav', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(requestObj)
       });
 
       if (!response.ok) {
-        console.warn(response.status)
-        showDialog("Route not found.");
+        console.warn(response.status);
+        log(MSG.LOG_CALC_ERROR);
+        setStatus(MSG.STATUS_ROUTE_ERROR);
+        showDialog('Route not found.');
         return;
       }
 
@@ -637,9 +732,18 @@ async function initUI() {
       console.info(data);
       globalData.flightplan = data;
       printRoute(data);
-      setFields(['speed', 'altitude', 'clbRatio', 'dscRatio', 'btnAddCruise'], true);
+
+      const dist = data.totalDistance != null ? data.totalDistance.toFixed(1) : '—';
+      log(MSG.LOG_CALC_OK(dep, arr, dist));
+      setStatus(MSG.STATUS_ROUTE_OK);
+
+      setFields(['speed', 'altitude', 'clbRatio', 'dscRatio'], true);
+      setField('btnAddCruise', false);
+
     } catch (err) {
       console.error(err);
+      log(MSG.LOG_CALC_NET_ERROR);
+      setStatus(MSG.STATUS_NET_ERROR);
     }
   });
 
@@ -657,39 +761,54 @@ async function initUI() {
       approachTr: getSidebarValue('appTrans'),
       airwayType: getSidebarValue('flightType'),
       pathAlgorithm: getSidebarValue('flightPath')
-    }
+    };
   }
 
   // ── ADD CRUISE PROFILE ────────────────────────────────────
   document.getElementById('btnAddCruise').addEventListener('click', async function () {
-    log('Cruise profile: spd=' + getSidebarValue('speed')
-      + ' alt=' + getSidebarValue('altitude')
-      + ' clb=' + getSidebarValue('clbRatio')
-      + ' dsc=' + getSidebarValue('dscRatio'));
+    const speed = getSidebarValue('speed');
+    const altitude = getSidebarValue('altitude');
+    const clbRatio = getSidebarValue('clbRatio');
+    const dscRatio = getSidebarValue('dscRatio');
+
+    if (!isValidSpeed(speed)) {
+      showDialog('Speed non valida. Inserire un numero positivo (es. 250 o 450.5).');
+      return;
+    }
+    if (!isValidAltitude(altitude)) {
+      showDialog('Altitude non valida. Inserire un intero positivo o un livello di volo (es. FL350).');
+      return;
+    }
+    if (clbRatio && !isValidRatio(clbRatio)) {
+      showDialog('Clb ratio non valido. Inserire un intero positivo.');
+      return;
+    }
+    if (dscRatio && !isValidRatio(dscRatio)) {
+      showDialog('Dsc ratio non valido. Inserire un intero positivo.');
+      return;
+    }
+
+    log(MSG.LOG_CRUISE_START(speed, altitude, clbRatio, dscRatio));
+    setStatus(MSG.STATUS_CRUISE_CALC);
 
     const requestObj = getRutePlanningData();
-    const speed = document.getElementById('speed').value;
-    const altitude = document.getElementById('altitude').value;
-    const clbRatio = document.getElementById('clbRatio').value;
-    const dscRatio = document.getElementById('dscRatio').value;
-
-    console.info("Speed -> " + speed);
-    console.info("Altitude -> " + altitude);
-    console.info("Clb -> " + clbRatio);
-    console.info("Dsc -> " + dscRatio);
 
     try {
-      const response = await fetch(API_BASE + `/nav?speed=${speed}&altitude=${altitude}&clbRatio=${clbRatio}&dscRatio=${dscRatio}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
+      const response = await fetch(
+        API_BASE + '/nav?speed=' + encodeURIComponent(speed)
+        + '&altitude=' + encodeURIComponent(altitude)
+        + '&clbRatio=' + encodeURIComponent(clbRatio || '')
+        + '&dscRatio=' + encodeURIComponent(dscRatio || ''), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(requestObj)
       });
 
       if (!response.ok) {
-        console.warn(response.status)
-        showDialog("Cruise profile data not valid.");
+        console.warn(response.status);
+        log(MSG.LOG_CRUISE_ERROR);
+        setStatus(MSG.STATUS_CRUISE_ERROR);
+        showDialog('Cruise profile data not valid.');
         return;
       }
 
@@ -697,17 +816,28 @@ async function initUI() {
       console.info(data);
       globalData.flightplan = data;
       printRoute(data);
+
+      log(MSG.LOG_CRUISE_OK);
+      setStatus(MSG.STATUS_CRUISE_OK);
       setFields(['plane', 'btnFuel', 'logOutput'], true);
+
     } catch (err) {
       console.error(err);
+      log(MSG.LOG_CRUISE_NET_ERROR);
+      setStatus(MSG.STATUS_NET_ERROR);
     }
   });
 
   // ── CALCULATE FUEL ────────────────────────────────────────
   document.getElementById('btnFuel').addEventListener('click', async function () {
     const plane = getSidebarValue('plane');
-    if (!plane) { log('Selezionare il tipo di aeromobile'); return; }
-    log('Calcolo carburante per: ' + plane);
+    if (!plane) {
+      log(MSG.LOG_FUEL_NO_PLANE);
+      return;
+    }
+
+    log(MSG.LOG_FUEL_START(plane));
+    setStatus(MSG.STATUS_FUEL_CALC);
 
     const model = document.getElementById('plane').value;
     const clbTime = globalData.flightplan.climbTime_h;
@@ -715,62 +845,66 @@ async function initUI() {
     const dscTime = globalData.flightplan.descendTime_h;
 
     try {
-      const response = await fetch(API_BASE + `/plane/fuel?model=` + encodeURIComponent(model) + `&clbTime=${clbTime}&crTime=${crTime}&dscTime=${dscTime}`);
+      const response = await fetch(
+        API_BASE + '/plane/fuel?model=' + encodeURIComponent(model)
+        + '&clbTime=' + clbTime
+        + '&crTime=' + crTime
+        + '&dscTime=' + dscTime
+      );
+
       if (response.ok) {
         const data = await response.json();
         console.info(data);
+        const fuel = data.totalFuel != null ? data.totalFuel.toFixed(1) : '—';
+        log(MSG.LOG_FUEL_OK(plane, fuel));
+        setStatus(MSG.STATUS_FUEL_OK);
+      } else {
+        log(MSG.LOG_FUEL_NET_ERROR);
+        setStatus(MSG.STATUS_FUEL_ERROR);
       }
-    } catch (err) {
-      console.warn('[checkIcaoExistence] Errore di rete:', err.message);
-    }
-  });
 
-  // ── ESC chiude sidebar ────────────────────────────────────
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && sidebar.classList.contains('open')) {
-      sidebarToggle.click();
+    } catch (err) {
+      console.warn('[btnFuel] Errore di rete:', err.message);
+      log(MSG.LOG_FUEL_NET_ERROR);
+      setStatus(MSG.STATUS_NET_ERROR);
     }
   });
 }
 
+
 // ══════════════════════════════════════════════════════════════
-//  AGGIUNTE DA SISTEMARE
+//  FETCH & POPULATE
 // ══════════════════════════════════════════════════════════════
 
 async function fetchFlightType() {
   try {
     const response = await fetch(API_BASE + '/nav/seg');
-
-    if (!response.ok)
-      return [];
-    const array = await response.json();
-    return array;
-  }
-  catch (err) {
+    if (!response.ok) return [];
+    return await response.json();
+  } catch (err) {
     console.warn('[fetchFlightType] Errore di rete:', err.message);
     return [];
   }
 }
 
 async function setFlightTypeComboBox() {
-  var array = await fetchFlightType();
-  if (array.length === 0)
+  const array = await fetchFlightType();
+  if (array.length === 0) {
+    log(MSG.LOG_COMBO_LOAD_FAIL('Flight Type'));
     return;
+  }
   populateType(array);
   document.getElementById('flightType').selectedIndex = 1;
   setField('flightType', true);
+  log(MSG.LOG_COMBO_LOAD_OK('Flight Type'));
 }
 
 async function fetchFlightPath() {
   try {
     const response = await fetch(API_BASE + '/nav/algo');
-
-    if (!response.ok)
-      return [];
-    const array = await response.json();
-    return array;
-  }
-  catch (err) {
+    if (!response.ok) return [];
+    return await response.json();
+  } catch (err) {
     console.warn('[fetchFlightPath] Errore di rete:', err.message);
     return [];
   }
@@ -778,66 +912,33 @@ async function fetchFlightPath() {
 
 async function setFlightPathComboBox() {
   const array = await fetchFlightPath();
-  if (array.length == 0)
+  if (array.length === 0) {
+    log(MSG.LOG_COMBO_LOAD_FAIL('Flight Path'));
     return;
+  }
   populatePath(array);
   document.getElementById('flightPath').selectedIndex = 1;
   setField('flightPath', true);
+  log(MSG.LOG_COMBO_LOAD_OK('Flight Path'));
 }
 
 async function fetchLandingZonesByIcao(icao) {
   try {
-    const response = await fetch(API_BASE + `/ports/${encodeURIComponent(icao)}/lndzone`);
-
-    if (!response.ok)
-      return [];
+    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/lndzone');
+    if (!response.ok) return [];
     return await response.json();
-  }
-  catch (err) {
+  } catch (err) {
     console.warn('[fetchLandingZonesByIcao] Errore di rete:', err.message);
     return [];
   }
 }
 
-function setDepartureIcaoListener() {
-  const el = document.getElementById('depIcao');
-
-  el.addEventListener('input', async () => {
-    if (el.value.length < 4 && !(await checkIcaoExistence(el.value)))
-      return;
-
-    const lndZoneArray = await fetchLandingZonesByIcao(el.value);
-    if (lndZoneArray.length === 0)
-      return;
-    populateDepLzone(lndZoneArray);
-    setField('depLzone', true);
-  });
-}
-
-function setArriveIcaoListener() {
-  const el = document.getElementById('arrIcao');
-
-  el.addEventListener('input', async () => {
-    if (el.value.length < 4 && !(await checkIcaoExistence(el.value)))
-      return;
-
-    const lndZoneArray = await fetchLandingZonesByIcao(el.value);
-    if (lndZoneArray === 0)
-      return;
-    populateArrLzone(lndZoneArray);
-    setField('arrLzone', true);
-  });
-}
-
 async function fetchSidDenominations(icao, rnw) {
   try {
-    const response = await fetch(API_BASE + `/ports/${encodeURIComponent(icao)}/procedures/sid/names?rnw=${rnw}`);
-
-    if (!response.ok)
-      return [];
+    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/procedures/sid/names?rnw=' + rnw);
+    if (!response.ok) return [];
     return await response.json();
-  }
-  catch (err) {
+  } catch (err) {
     console.warn('[fetchSidDenominations] Errore di rete:', err.message);
     return [];
   }
@@ -846,7 +947,6 @@ async function fetchSidDenominations(icao, rnw) {
 function setDepartureLandingZoneListener() {
   const el = document.getElementById('depLzone');
   const icaoEl = document.getElementById('depIcao');
-
   el.addEventListener('change', async () => {
     if (el.value === '__clear__') {
       populateSid([]);
@@ -854,24 +954,20 @@ function setDepartureLandingZoneListener() {
       setFields(['sid', 'sidTrans'], false);
       return;
     }
-
     const sidArray = await fetchSidDenominations(icaoEl.value, el.value);
-    if (sidArray.length === 0)
-      return;
+    if (sidArray.length === 0) return;
     populateSid(sidArray);
     setField('sid', true);
   });
 }
 
+
 async function fetchSidTransitionDenominations(icao, sid) {
   try {
-    const response = await fetch(API_BASE + `/ports/${encodeURIComponent(icao)}/procedures/sid/transNames?sid=${sid}`);
-
-    if (!response.ok)
-      return [];
+    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/procedures/sid/transNames?sid=' + sid);
+    if (!response.ok) return [];
     return await response.json();
-  }
-  catch (err) {
+  } catch (err) {
     console.warn('[fetchSidTransitionDenominations] Errore di rete:', err.message);
     return [];
   }
@@ -880,31 +976,26 @@ async function fetchSidTransitionDenominations(icao, sid) {
 function setSidListener() {
   const el = document.getElementById('sid');
   const icaoEl = document.getElementById('depIcao');
-
   el.addEventListener('change', async () => {
     if (el.value === '__clear__') {
       populateSidTrans([]);
       setField('sidTrans', false);
       return;
     }
-
     const sidTrArray = await fetchSidTransitionDenominations(icaoEl.value, el.value);
-    if (sidTrArray.length === 0)
-      return;
+    if (sidTrArray.length === 0) return;
     populateSidTrans(sidTrArray);
     setField('sidTrans', true);
   });
 }
 
+
 async function fetchStarDenominations(icao, rnw) {
   try {
-    const response = await fetch(API_BASE + `/ports/${encodeURIComponent(icao)}/procedures/star/names?rnw=${rnw}`);
-
-    if (!response.ok)
-      return [];
+    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/procedures/star/names?rnw=' + rnw);
+    if (!response.ok) return [];
     return await response.json();
-  }
-  catch (err) {
+  } catch (err) {
     console.warn('[fetchStarDenominations] Errore di rete:', err.message);
     return [];
   }
@@ -912,22 +1003,19 @@ async function fetchStarDenominations(icao, rnw) {
 
 async function fetchApproachDenominations(icao) {
   try {
-    const response = await fetch(API_BASE + `/ports/${encodeURIComponent(icao)}/procedures/approach/names`);
-
-    if (!response.ok)
-      return [];
+    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/procedures/approach/names');
+    if (!response.ok) return [];
     return await response.json();
-  }
-  catch (err) {
-    console.warn('[fetchStarDenominations] Errore di rete:', err.message);
+  } catch (err) {
+    console.warn('[fetchApproachDenominations] Errore di rete:', err.message);
     return [];
   }
 }
 
+
 function setArriveLandingZoneListener() {
   const el = document.getElementById('arrLzone');
   const icaoEl = document.getElementById('arrIcao');
-
   el.addEventListener('change', async () => {
     if (el.value === '__clear__') {
       populateStar([]);
@@ -935,15 +1023,13 @@ function setArriveLandingZoneListener() {
       setFields(['star', 'starTrans', 'approach', 'appTrans'], false);
       return;
     }
-
     const starArray = await fetchStarDenominations(icaoEl.value, el.value);
-    if (starArray.length != 0) {
+    if (starArray.length !== 0) {
       populateStar(starArray);
       setField('star', true);
     }
-
     const appArray = await fetchApproachDenominations(icaoEl.value);
-    if (appArray.length != 0) {
+    if (appArray.length !== 0) {
       populateApproach(appArray);
       setField('approach', true);
     }
@@ -952,69 +1038,61 @@ function setArriveLandingZoneListener() {
 
 async function fetchStarTransitionDenominations(icao, star) {
   try {
-    const response = await fetch(API_BASE + `/ports/${encodeURIComponent(icao)}/procedures/star/transNames?star=${star}`);
-
-    if (!response.ok)
-      return [];
+    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/procedures/star/transNames?star=' + star);
+    if (!response.ok) return [];
     return await response.json();
-  }
-  catch (err) {
+  } catch (err) {
     console.warn('[fetchStarTransitionDenominations] Errore di rete:', err.message);
     return [];
   }
 }
 
+
 function setStarListener() {
   const el = document.getElementById('star');
   const icaoEl = document.getElementById('arrIcao');
-
   el.addEventListener('change', async () => {
     if (el.value === '__clear__') {
       populateStarTrans([]);
       setField('starTrans', false);
       return;
     }
-
     const starTrArray = await fetchStarTransitionDenominations(icaoEl.value, el.value);
-    if (starTrArray.length === 0)
-      return;
+    if (starTrArray.length === 0) return;
     populateStarTrans(starTrArray);
     setField('starTrans', true);
   });
 }
 
+
 async function fetchApproachTransitionDenominations(icao, app) {
   try {
-    const response = await fetch(API_BASE + `/ports/${encodeURIComponent(icao)}/procedures/approach/transNames?approach=${app}`);
-
-    if (!response.ok)
-      return [];
+    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/procedures/approach/transNames?approach=' + app);
+    if (!response.ok) return [];
     return await response.json();
-  }
-  catch (err) {
-    console.warn('[fetchStarTransitionDenominations] Errore di rete:', err.message);
+  } catch (err) {
+    console.warn('[fetchApproachTransitionDenominations] Errore di rete:', err.message);
     return [];
   }
 }
 
+
 function setApproachListener() {
   const el = document.getElementById('approach');
   const icaoEl = document.getElementById('arrIcao');
-
   el.addEventListener('change', async () => {
     if (el.value === '__clear__') {
       populateAppTrans([]);
       setField('appTrans', false);
       return;
     }
-
-    const appTrArray = await fetchStarTransitionDenominations(icaoEl.value, el.value);
-    if (appTrArray.length === 0)
-      return;
+    const appTrArray = await fetchApproachTransitionDenominations(icaoEl.value, el.value);
+    if (appTrArray.length === 0) return;
     populateAppTrans(appTrArray);
     setField('appTrans', true);
   });
 }
+
 
 function printRoute(data) {
   const waypointArray = data.waypointList;
@@ -1025,8 +1103,6 @@ function printRoute(data) {
   var icon = null;
   var text = null;
 
-  // text = `${wp.id} (${pointType})`;
-
   for (const wp of waypointArray) {
     point = wp.point;
     pointType = wp.point.mapPointType;
@@ -1035,239 +1111,75 @@ function printRoute(data) {
     switch (pointType) {
       case "CUSTOM_POINT":
         icon = iconWaypoint();
-        text = `<div>
-                <h1>${point.id} (${pointType})</h1>
-                <hr>
-                <p>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
+        text = `<div><h1>${point.id} (${pointType})</h1><hr><p>Altitude: ${wp.altitude}<br>Bearing: ${wp.bearing}<br>Distance: ${wp.distance.toFixed(2)}<br>Mag. declination: ${wp.magneticDeclination}<br>Latitude: ${coords[0]}<br>Longitude: ${coords[1]}</p></div>`;
         break;
+
       case "FIX":
         icon = iconFix();
-        text = `<div>
-                <h1>${point.id} (${pointType})</h1>
-                <hr>
-                <p>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                By airway: ${wp.airway}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
+        text = `<div><h1>${point.id} (${pointType})</h1><hr><p>Altitude: ${wp.altitude}<br>Bearing: ${wp.bearing}<br>Distance: ${wp.distance.toFixed(2)}<br>Mag. declination: ${wp.magneticDeclination}<br>By airway: ${wp.airway}<br>Latitude: ${coords[0]}<br>Longitude: ${coords[1]}</p></div>`;
         break;
+
       case "LANDING_ZONE_START":
-        icon = iconRunwayWaypoint();
-        text = `<div>
-                <h1>${point.id} (${pointType})</h1>
-                <hr>
-                <p>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
+        icon = iconRunwayStart();
+        text = `<div><h1>${point.id} (${pointType})</h1><hr><p>Altitude: ${wp.altitude}<br>Bearing: ${wp.bearing}<br>Distance: ${wp.distance.toFixed(2)}<br>Mag. declination: ${wp.magneticDeclination}<br>Latitude: ${coords[0]}<br>Longitude: ${coords[1]}</p></div>`;
         break;
+
       case "LANDING_ZONE_END":
-        icon = iconRunwayWaypoint();
-        text = `<div>
-                <h1>${point.id} (${pointType})</h1>
-                <hr>
-                <p>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
+        icon = iconRunwayEnd();
+        text = `<div><h1>${point.id} (${pointType})</h1><hr><p>Altitude: ${wp.altitude}<br>Bearing: ${wp.bearing}<br>Distance: ${wp.distance.toFixed(2)}<br>Mag. declination: ${wp.magneticDeclination}<br>Latitude: ${coords[0]}<br>Longitude: ${coords[1]}</p></div>`;
         break;
+
       case "LANDING_ZONE_HELIPAD":
-        icon = iconRunwayWaypoint();
-        text = `<div>
-                <h1>${point.id} (${pointType})</h1>
-                <hr>
-                <p>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
+        icon = iconHelipad();
+        text = `<div><h1>${point.id} (${pointType})</h1><hr><p>Altitude: ${wp.altitude}<br>Bearing: ${wp.bearing}<br>Distance: ${wp.distance.toFixed(2)}<br>Mag. declination: ${wp.magneticDeclination}<br>Latitude: ${coords[0]}<br>Longitude: ${coords[1]}</p></div>`;
         break;
+
       case "INTERSECTION":
         icon = iconIntersection();
-        text = `<div>
-                <h1>${point.id} (${point.mapPointType})</h1>
-                </div>`;
+        text = `<div><h1>${point.id} (${point.mapPointType})</h1></div>`;
         break;
+
       case "NAV_AID":
         switch (wp.point.navAidType) {
           case "LDA":
             icon = iconLda();
-            text = `<div>
-                <h1>${point.id} (${point.navAidType})</h1>
-                <hr>
-                <p>
-                Name: ${point.name}<br>
-                Frequency: ${point.frequency}<br>
-                Range: ${point.range}
-                <hr>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                By airway: ${wp.airway}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
+            text = `<div><h1>${point.id} (${point.navAidType})</h1><hr><p>Name: ${point.name}<br>Frequency: ${point.frequency}<br>Range: ${point.range}<hr>Altitude: ${wp.altitude}<br>Bearing: ${wp.bearing}<br>Distance: ${wp.distance.toFixed(2)}<br>Mag. declination: ${wp.magneticDeclination}<br>By airway: ${wp.airway}<br>Latitude: ${coords[0]}<br>Longitude: ${coords[1]}</p></div>`;
             break;
           case "SDF":
             icon = iconSdf();
-            text = `<div>
-                <h1>${point.id} (${point.navAidType})</h1>
-                <hr>
-                <p>
-                Name: ${point.name}<br>
-                Frequency: ${point.frequency}<br>
-                Range: ${point.range}
-                <hr>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                By airway: ${wp.airway}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
+            text = `<div><h1>${point.id} (${point.navAidType})</h1><hr><p>Name: ${point.name}<br>Frequency: ${point.frequency}<br>Range: ${point.range}<hr>Altitude: ${wp.altitude}<br>Bearing: ${wp.bearing}<br>Distance: ${wp.distance.toFixed(2)}<br>Mag. declination: ${wp.magneticDeclination}<br>By airway: ${wp.airway}<br>Latitude: ${coords[0]}<br>Longitude: ${coords[1]}</p></div>`;
             break;
           case "DME":
             icon = iconDme();
-            text = `<div>
-                <h1>${point.id} (${point.navAidType})</h1>
-                <hr>
-                <p>
-                Name: ${point.name}<br>
-                Frequency: ${point.frequency}<br>
-                Range: ${point.range}
-                <hr>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                By airway: ${wp.airway}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
+            text = `<div><h1>${point.id} (${point.navAidType})</h1><hr><p>Name: ${point.name}<br>Frequency: ${point.frequency}<br>Range: ${point.range}<hr>Altitude: ${wp.altitude}<br>Bearing: ${wp.bearing}<br>Distance: ${wp.distance.toFixed(2)}<br>Mag. declination: ${wp.magneticDeclination}<br>By airway: ${wp.airway}<br>Latitude: ${coords[0]}<br>Longitude: ${coords[1]}</p></div>`;
             break;
           case "NDB":
             icon = iconNdb();
-            text = `<div>
-                <h1>${point.id} (${point.navAidType})</h1>
-                <hr>
-                <p>
-                Name: ${point.name}<br>
-                Frequency: ${point.frequency}<br>
-                Range: ${point.range}
-                <hr>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                By airway: ${wp.airway}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
+            text = `<div><h1>${point.id} (${point.navAidType})</h1><hr><p>Name: ${point.name}<br>Frequency: ${point.frequency}<br>Range: ${point.range}<hr>Altitude: ${wp.altitude}<br>Bearing: ${wp.bearing}<br>Distance: ${wp.distance.toFixed(2)}<br>Mag. declination: ${wp.magneticDeclination}<br>By airway: ${wp.airway}<br>Latitude: ${coords[0]}<br>Longitude: ${coords[1]}</p></div>`;
             break;
           case "NDB_DME":
             icon = iconNdbDme();
+            text = `<div><h1>${point.id} (${point.navAidType})</h1><hr><p>Name: ${point.name}<br>Frequency: ${point.frequency}<br>Range: ${point.range}<hr>Altitude: ${wp.altitude}<br>Bearing: ${wp.bearing}<br>Distance: ${wp.distance.toFixed(2)}<br>Mag. declination: ${wp.magneticDeclination}<br>By airway: ${wp.airway}<br>Latitude: ${coords[0]}<br>Longitude: ${coords[1]}</p></div>`;
             break;
           case "VOR":
             icon = iconVor();
-            text = `<div>
-                <h1>${point.id} (${point.navAidType})</h1>
-                <hr>
-                <p>
-                Name: ${point.name}<br>
-                Frequency: ${point.frequency}<br>
-                Range: ${point.range}<br>
-                Mag. variation: ${point.magneticVariation}
-                <hr>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                By airway: ${wp.airway}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
+            text = `<div><h1>${point.id} (${point.navAidType})</h1><hr><p>Name: ${point.name}<br>Frequency: ${point.frequency}<br>Range: ${point.range}<br>Mag. variation: ${point.magneticVariation}<hr>Altitude: ${wp.altitude}<br>Bearing: ${wp.bearing}<br>Distance: ${wp.distance.toFixed(2)}<br>Mag. declination: ${wp.magneticDeclination}<br>By airway: ${wp.airway}<br>Latitude: ${coords[0]}<br>Longitude: ${coords[1]}</p></div>`;
             break;
           case "VOR_DME":
-            icon = iconVorDme();
-            text = `<div>
-                <h1>${point.id} (${point.navAidType})</h1>
-                <hr>
-                <p>
-                Name: ${point.name}<br>
-                Frequency: ${point.frequency}<br>
-                Range: ${point.range}<br>
-                Mag. variation: ${point.magneticVariation}
-                <hr>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                By airway: ${wp.airway}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
+            icon = iconVorNdb();
+            text = `<div><h1>${point.id} (${point.navAidType})</h1><hr><p>Name: ${point.name}<br>Frequency: ${point.frequency}<br>Range: ${point.range}<br>Mag. variation: ${point.magneticVariation}<hr>Altitude: ${wp.altitude}<br>Bearing: ${wp.bearing}<br>Distance: ${wp.distance.toFixed(2)}<br>Mag. declination: ${wp.magneticDeclination}<br>By airway: ${wp.airway}<br>Latitude: ${coords[0]}<br>Longitude: ${coords[1]}</p></div>`;
             break;
           case "VORTAC":
             icon = iconVortac();
-            text = `<div>
-                <h1>${point.id} (${point.navAidType})</h1>
-                <hr>
-                <p>
-                Name: ${point.name}<br>
-                Frequency: ${point.frequency}<br>
-                Range: ${point.range}<br>
-                Mag. variation: ${point.magneticVariation}
-                <hr>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                By airway: ${wp.airway}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
+            text = `<div><h1>${point.id} (${point.navAidType})</h1><hr><p>Name: ${point.name}<br>Frequency: ${point.frequency}<br>Range: ${point.range}<br>Mag. variation: ${point.magneticVariation}<hr>Altitude: ${wp.altitude}<br>Bearing: ${wp.bearing}<br>Distance: ${wp.distance.toFixed(2)}<br>Mag. declination: ${wp.magneticDeclination}<br>By airway: ${wp.airway}<br>Latitude: ${coords[0]}<br>Longitude: ${coords[1]}</p></div>`;
             break;
           default:
             icon = iconWaypoint();
+            text = `<div><h1>${point.id}</h1></div>`;
         }
         break;
-      case "PORT":
+
+      case "PORT": {
         let radioArr = point.radioStationList;
         let landRnwArr = point.landRnwList;
         let waterRnwArr = point.waterRnwlist;
@@ -1279,7 +1191,7 @@ function printRoute(data) {
         let heliText = '';
 
         if (radioArr != null && radioArr.length > 0) {
-          radioText += '<hr>Radios:'
+          radioText += '<hr>Radios:';
           for (let i = 0; i < radioArr.length; i++)
             radioText += `<br>&nbsp;${radioArr[i].denomination}: ${radioArr[i].frequency}`;
         }
@@ -1316,171 +1228,40 @@ function printRoute(data) {
           }
         }
 
-        text = `<div>
-                <h1>${point.id} (${point.portType})</h1>
-                <hr>
-                Name: ${point.name}<br>
-                Elevation: ${point.elevation}`;
-        text += radioText;
-        text += rnwText;
-        text += waterText;
-        text += heliText;
-        text += '</div>';
+        text = `<div><h1>${point.id} (${point.portType})</h1><hr>Name: ${point.name}<br>Elevation: ${point.elevation}${radioText}${rnwText}${waterText}${heliText}</div>`;
         icon = iconAirport();
         break;
+      }
+
       case "SID_WAYPOINT":
-        icon = iconSidWaypoint();
-        text = `<div>
-                <h1>${point.id} (${pointType})</h1>
-                <hr>
-                <p>
-                Altitude restriction: ${wp.altitudeRestriction}<br>
-                Restriction type: ${wp.restrictionType}
-                <hr>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
-        break;
       case "SID_TRANSITION_WAYPOINT":
-        icon = iconSidWaypoint();
-        text = `<div>
-                <h1>${point.id} (${pointType})</h1>
-                <hr>
-                <p>
-                Altitude restriction: ${wp.altitudeRestriction}<br>
-                Restriction type: ${wp.restrictionType}
-                <hr>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
-        break;
       case "SID_RUNWAY_TRANSITION":
         icon = iconSidWaypoint();
-        text = `<div>
-                <h1>${point.id} (${pointType})</h1>
-                <hr>
-                <p>
-                Altitude restriction: ${wp.altitudeRestriction}<br>
-                Restriction type: ${wp.restrictionType}
-                <hr>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
+        text = `<div><h1>${point.id} (${pointType})</h1><hr><p>Altitude restriction: ${wp.altitudeRestriction}<br>Restriction type: ${wp.restrictionType}<hr>Altitude: ${wp.altitude}<br>Bearing: ${wp.bearing}<br>Distance: ${wp.distance.toFixed(2)}<br>Mag. declination: ${wp.magneticDeclination}<br>Latitude: ${coords[0]}<br>Longitude: ${coords[1]}</p></div>`;
         break;
+
       case "STAR_WAYPOINT":
-        icon = iconStarWaypoint();
-        text = `<div>
-                <h1>${point.id} (${pointType})</h1>
-                <hr>
-                <p>
-                Altitude restriction: ${wp.altitudeRestriction}<br>
-                Restriction type: ${wp.restrictionType}
-                <hr>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
-        break;
       case "STAR_TRANSITION_WAYPOINT":
-        icon = iconStarWaypoint();
-        text = `<div>
-                <h1>${point.id} (${pointType})</h1>
-                <hr>
-                <p>
-                Altitude restriction: ${wp.altitudeRestriction}<br>
-                Restriction type: ${wp.restrictionType}
-                <hr>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
-        break;
       case "STAR_RUNWAY_TRANSITION":
         icon = iconStarWaypoint();
-        text = `<div>
-                <h1>${point.id} (${pointType})</h1>
-                <hr>
-                <p>
-                Altitude restriction: ${wp.altitudeRestriction}<br>
-                Restriction type: ${wp.restrictionType}
-                <hr>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
+        text = `<div><h1>${point.id} (${pointType})</h1><hr><p>Altitude restriction: ${wp.altitudeRestriction}<br>Restriction type: ${wp.restrictionType}<hr>Altitude: ${wp.altitude}<br>Bearing: ${wp.bearing}<br>Distance: ${wp.distance.toFixed(2)}<br>Mag. declination: ${wp.magneticDeclination}<br>Latitude: ${coords[0]}<br>Longitude: ${coords[1]}</p></div>`;
         break;
+
       case "APPROACH_WAYPOINT":
-        icon = iconApproachWaypoint();
-        text = `<div>
-                <h1>${point.id} (${pointType})</h1>
-                <hr>
-                <p>
-                Altitude restriction: ${wp.altitudeRestriction}<br>
-                Restriction type: ${wp.restrictionType}
-                <hr>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
-        break;
       case "APPROACH_TRANSITION_WAYPOINT":
         icon = iconApproachWaypoint();
-        text = `<div>
-                <h1>${point.id} (${pointType})</h1>
-                <hr>
-                <p>
-                Altitude restriction: ${wp.altitudeRestriction}<br>
-                Restriction type: ${wp.restrictionType}
-                <hr>
-                Altitude: ${wp.altitude}<br>
-                Bearing: ${wp.bearing}<br>
-                Distance: ${wp.distance.toFixed(2)}<br>
-                Mag. declination: ${wp.magneticDeclination}<br>
-                Latitude: ${coords[0]}<br>
-                Longitude: ${coords[1]}
-                </p>
-                </div>`;
+        text = `<div><h1>${point.id} (${pointType})</h1><hr><p>Altitude restriction: ${wp.altitudeRestriction}<br>Restriction type: ${wp.restrictionType}<hr>Altitude: ${wp.altitude}<br>Bearing: ${wp.bearing}<br>Distance: ${wp.distance.toFixed(2)}<br>Mag. declination: ${wp.magneticDeclination}<br>Latitude: ${coords[0]}<br>Longitude: ${coords[1]}</p></div>`;
         break;
+
       default:
         icon = iconWaypoint();
-        text = `<div>
-                <h1>${point.id} (${point.mapPointType})</h1>
-                </div>`;
+        text = `<div><h1>${point.id} (${point.mapPointType})</h1></div>`;
     }
+
     addCustomMarker(coords[0], coords[1], icon, [30, 30], text);
     coordsArray.push(coords);
   }
+
   addPolyline(coordsArray);
 }
 
@@ -1489,11 +1270,14 @@ async function setPlaneComboBox() {
     const response = await fetch(API_BASE + '/plane');
     if (response.ok) {
       const data = await response.json();
-      console.info(data);
       populatePlane(data);
+      log(MSG.LOG_COMBO_LOAD_OK('Plane'));
+    } else {
+      log(MSG.LOG_COMBO_LOAD_FAIL('Plane'));
     }
   } catch (err) {
-    console.warn('[checkIcaoExistence] Errore di rete:', err.message);
+    console.warn('[setPlaneComboBox] Errore di rete:', err.message);
+    log(MSG.LOG_COMBO_LOAD_FAIL('Plane'));
   }
 }
 
@@ -1502,23 +1286,21 @@ async function setPlaneComboBox() {
 // ══════════════════════════════════════════════════════════════
 document.addEventListener('DOMContentLoaded', async function () {
   initMap();
-  await initUI();
+  initUI();
   await setFlightTypeComboBox();
   await setFlightPathComboBox();
   await setPlaneComboBox();
   setFields(['depIcao', 'arrIcao'], true);
-  setDepartureIcaoListener();
-  setArriveIcaoListener();
-  setDepartureLandingZoneListener();
   setDepartureLandingZoneListener();
   setSidListener();
   setArriveLandingZoneListener();
   setStarListener();
   setApproachListener();
 
-  setField('btnCalculate', true);
+  setField('btnCalculate', false);
 
-  log('FlightMap Navigation System inizializzato.');
+  setStatus(MSG.STATUS_READY);
+  log(MSG.LOG_INIT);
 });
 
 // ══════════════════════════════════════════════════════════════
@@ -1653,10 +1435,10 @@ function iconVor(color) {
 }
 
 // ──────────────────────────────────────────────────────────────
-//  VOR-NDB
+//  VOR-NDB  (VOR co-located with NDB)
 //  Esagono VOR + cerchio interno (NDB).
 // ──────────────────────────────────────────────────────────────
-function iconVorDme(color) {
+function iconVorNdb(color) {
   color = color || '#534AB7';
   return _svgWrap(
     '<polygon points="0,-13 11,-6.5 11,6.5 0,13 -11,6.5 -11,-6.5"'
@@ -1734,10 +1516,58 @@ function iconWaypoint(color) {
 }
 
 // ──────────────────────────────────────────────────────────────
-//  WAYPOINT PISTA / HELIPAD
+//  RUNWAY START
+//  Rettangolo con freccia verso l'alto: indica la soglia
+//  di inizio pista (threshold).
+// ──────────────────────────────────────────────────────────────
+function iconRunwayStart(color) {
+  color = color || '#185FA5';
+  return _svgWrap(
+    // rettangolo esterno
+    '<rect x="-11" y="-11" width="22" height="22" rx="3"'
+    + ' fill="none" stroke="' + color + '" stroke-width="1.8"/>'
+    // stelo verticale della freccia
+    + '<line x1="0" y1="8" x2="0" y2="-4"'
+    + ' stroke="' + color + '" stroke-width="2.2" stroke-linecap="round"/>'
+    // punta sinistra
+    + '<line x1="0" y1="-4" x2="-5" y2="2"'
+    + ' stroke="' + color + '" stroke-width="2.2" stroke-linecap="round"/>'
+    // punta destra
+    + '<line x1="0" y1="-4" x2="5" y2="2"'
+    + ' stroke="' + color + '" stroke-width="2.2" stroke-linecap="round"/>',
+    28
+  );
+}
+
+// ──────────────────────────────────────────────────────────────
+//  RUNWAY END
+//  Rettangolo con freccia verso il basso: indica la fine
+//  della pista (stopway / displaced threshold).
+// ──────────────────────────────────────────────────────────────
+function iconRunwayEnd(color) {
+  color = color || '#185FA5';
+  return _svgWrap(
+    // rettangolo esterno
+    '<rect x="-11" y="-11" width="22" height="22" rx="3"'
+    + ' fill="none" stroke="' + color + '" stroke-width="1.8"/>'
+    // stelo verticale della freccia
+    + '<line x1="0" y1="-8" x2="0" y2="4"'
+    + ' stroke="' + color + '" stroke-width="2.2" stroke-linecap="round"/>'
+    // punta sinistra
+    + '<line x1="0" y1="4" x2="-5" y2="-2"'
+    + ' stroke="' + color + '" stroke-width="2.2" stroke-linecap="round"/>'
+    // punta destra
+    + '<line x1="0" y1="4" x2="5" y2="-2"'
+    + ' stroke="' + color + '" stroke-width="2.2" stroke-linecap="round"/>',
+    28
+  );
+}
+
+// ──────────────────────────────────────────────────────────────
+//  HELIPAD
 //  Rettangolo con lettera H interna, blu.
 // ──────────────────────────────────────────────────────────────
-function iconRunwayWaypoint(color) {
+function iconHelipad(color) {
   color = color || '#185FA5';
   return _svgWrap(
     '<rect x="-11" y="-11" width="22" height="22" rx="3"'

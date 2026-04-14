@@ -256,6 +256,7 @@ html, body {
 .field-row {
   display: flex;
   gap: 6px;
+  position: relative;   /* ← ancora di posizionamento per il tooltip assoluto */
 }
 
 .field-row.two-col .field { flex: 1; }
@@ -511,8 +512,12 @@ body.sidebar-closed #map {
    quindi e' in-flow nella sidebar e si posiziona sotto il campo.
 ═══════════════════════════════════════════════════════════════ */
 .icao-tooltip {
-  display: block;
-  margin-top: 4px;
+  position: absolute;
+  top: calc(100% + 4px);   /* subito sotto il .field-row */
+  left: 0;
+  right: 0;                /* larghezza identica al .field-row */
+  z-index: 200;            /* sovrapposto agli elementi sottostanti */
+
   padding: 5px 9px;
   background: var(--bg-panel);
   border: 1px solid var(--accent-red);
@@ -524,7 +529,6 @@ body.sidebar-closed #map {
   line-height: 1.4;
   white-space: normal;
   animation: icaoTooltipIn 0.18s ease forwards;
-  position: relative;
 }
 
 .icao-tooltip::before {
@@ -532,7 +536,8 @@ body.sidebar-closed #map {
   position: absolute;
   top: -5px;
   left: 12px;
-  width: 8px; height: 8px;
+  width: 8px;
+  height: 8px;
   background: var(--bg-panel);
   border-left: 1px solid var(--accent-red);
   border-top:  1px solid var(--accent-red);
@@ -541,7 +546,7 @@ body.sidebar-closed #map {
 
 @keyframes icaoTooltipIn {
   from { opacity: 0; transform: translateY(-4px); }
-  to   { opacity: 1; transform: translateY(0);    }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* ═══════════════════════════════════════════════════════════════
