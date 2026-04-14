@@ -3,6 +3,7 @@ package com.example.flightgear_planner_api.api;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.flightgear_planner_api.air_data.entities.AirwaySegment.AirwaySegmentType;
+import com.example.flightgear_planner_api.dto.FlightplanDTO;
 import com.example.flightgear_planner_api.dto.PathSearchRequestDTO;
 import com.example.flightgear_planner_api.flightplan.Flightplan;
 import com.example.flightgear_planner_api.utilities.AirDataManager;
@@ -15,8 +16,12 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
+import javax.xml.parsers.ParserConfigurationException;
+import javax.xml.transform.TransformerException;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -49,32 +54,37 @@ public class Navigation {
     }
 
     @PostMapping(value = "/nav", consumes = { "application/json" })
-    public ResponseEntity<Flightplan> getRoute(@RequestBody PathSearchRequestDTO request,
+    public ResponseEntity<FlightplanDTO> getRoute(@RequestBody PathSearchRequestDTO request,
             @RequestParam Optional<String> speed, @RequestParam Optional<String> altitude,
             @RequestParam Optional<String> clbRatio, @RequestParam Optional<String> dscRatio) {
         log.info("[PATH SEARCH REQUEST] {}", request.toString());
 
-        Optional<Route> route = navCalculator.generateRoute(request.icaoDep, request.depLnz,
-                request.sid, request.sidTr, request.icaoArr, request.arrLnz, request.star,
-                request.starTr, request.approach, request.approachTr, request.airwayType,
-                request.pathAlgorithm);
+        try {
+            Optional<Route> route = navCalculator.generateRoute(request.icaoDep(), request.depLnz(),
+                    request.sid(), request.sidTr(), request.icaoArr(), request.arrLnz(), request.star(),
+                    request.starTr(),
+                    request.approach(), request.approachTr(), request.airwayType(), request.pathAlgorithm());
 
-        if (route.isEmpty())
-            return ResponseEntity.notFound().build();
+            if (route.isEmpty())
+                return ResponseEntity.notFound().build();
 
-        Flightplan plan = new Flightplan(dataManager, route.get());
+            Flightplan plan = new Flightplan(dataManager, route.get());
 
-        if (speed.isPresent() && altitude.isPresent()) {
-            int[] parseResult = parseProfileData(altitude.get().toUpperCase(), speed.get().toUpperCase(),
-                    clbRatio.isPresent() ? clbRatio.get().toUpperCase() : null,
-                    dscRatio.isPresent() ? dscRatio.get().toUpperCase() : null);
+            if (speed.isPresent() && altitude.isPresent()) {
+                int[] parseResult = parseProfileData(altitude.get().toUpperCase(), speed.get().toUpperCase(),
+                        clbRatio.isPresent() ? clbRatio.get().toUpperCase() : null,
+                        dscRatio.isPresent() ? dscRatio.get().toUpperCase() : null);
 
-            if (parseResult.length == 0)
-                return ResponseEntity.badRequest().build();
-            plan.setCruiseProfile(parseResult[0], parseResult[1], parseResult[2], parseResult[3]);
+                if (parseResult.length == 0)
+                    return ResponseEntity.badRequest().build();
+                plan.setCruiseProfile(parseResult[0], parseResult[1], parseResult[2], parseResult[3]);
+            }
+            return ResponseEntity.ok(plan.toDTO());
+        } catch (ParserConfigurationException | TransformerException e) {
+            log.error(e.toString());
         }
 
-        return ResponseEntity.ok(plan);
+        return ResponseEntity.status(500).build();
     }
 
     private int[] parseProfileData(String cruiseAltitude, String cruiseSpeed, String climbRatio,
