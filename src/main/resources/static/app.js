@@ -1095,7 +1095,7 @@ function setApproachListener() {
 
 
 function printRoute(data) {
-  const waypointArray = data.waypointList;
+  const waypointArray = data.waypoints;
   const coordsArray = new Array();
   var point;
   var pointType = null;
@@ -1106,7 +1106,7 @@ function printRoute(data) {
   for (const wp of waypointArray) {
     point = wp.point;
     pointType = wp.point.mapPointType;
-    coords = [wp.coordinates.latitude, wp.coordinates.longitude];
+    coords = [point.coordinates.latitude, point.coordinates.longitude];
 
     switch (pointType) {
       case "CUSTOM_POINT":
