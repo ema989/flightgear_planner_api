@@ -15,6 +15,7 @@ import com.example.flightgear_planner_api.air_data.entities.NavAid;
 import com.example.flightgear_planner_api.air_data.entities.Procedure.ProcedureWaypoint.AltitudeRestriction;
 import com.example.flightgear_planner_api.air_data.enums.MapPointType;
 import com.example.flightgear_planner_api.air_data.interfaces.MapPoint;
+import com.example.flightgear_planner_api.dto.WaypointDTO;
 
 public class Waypoint {
 
@@ -119,6 +120,17 @@ public class Waypoint {
 
     protected void setMagneticDeclination(int magneticDeclination) {
         this.magneticDeclination = magneticDeclination;
+    }
+
+    public WaypointDTO toDTO() {
+        return new WaypointDTO(point,
+                distance,
+                bearing,
+                altitude == 0 ? null : altitude,
+                altitudeRestriction == 0 ? null : altitudeRestriction,
+                restrictionType == null ? null : restrictionType,
+                magneticDeclination,
+                airway == null || airway.isBlank() ? null : airway);
     }
 
     protected Optional<Element> getWaypointAsXmlElement(Document doc) {

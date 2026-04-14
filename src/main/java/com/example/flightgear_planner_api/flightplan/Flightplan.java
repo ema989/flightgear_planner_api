@@ -1,7 +1,9 @@
 package com.example.flightgear_planner_api.flightplan;
 
 import java.io.StringWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
@@ -21,12 +23,13 @@ import javax.xml.transform.stream.StreamResult;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
-import com.example.flightgear_planner_api.air_data.entities.Coordinates;
 import com.example.flightgear_planner_api.air_data.entities.NavAid;
 import com.example.flightgear_planner_api.air_data.entities.NavAid.NavAidType;
 import com.example.flightgear_planner_api.air_data.entities.Procedure.ProcedureWaypoint;
 import com.example.flightgear_planner_api.air_data.enums.MapPointType;
 import com.example.flightgear_planner_api.air_data.interfaces.MapPoint;
+import com.example.flightgear_planner_api.dto.FlightplanDTO;
+import com.example.flightgear_planner_api.dto.WaypointDTO;
 import com.example.flightgear_planner_api.utilities.AirDataManager;
 import com.example.flightgear_planner_api.utilities.EarthMath;
 import com.example.flightgear_planner_api.utilities.NavCalculator.Route;
@@ -51,14 +54,14 @@ public class Flightplan {
 	private final String approachTransition;
 	private final LinkedList<Waypoint> waypointList;
 	private volatile boolean isCruiseProfileSet = false;
-	private int cruiseAltitudeFt;
-	private int cruiseSpeedTas;
-	private int climbRatio;
-	private int descendRatio;
-	private double cruiseLength = Double.NaN;
-	private double climbTime = Double.NaN;
-	private double cruiseTime = Double.NaN;
-	private double descendTime = Double.NaN;
+	private int cruiseAltitudeFt = 0;
+	private int cruiseSpeedTas = 0;
+	private int climbRatio = 0;
+	private int descendRatio = 0;
+	private double cruiseLength = 0d;
+	private double climbTime = 0d;
+	private double cruiseTime = 0d;
+	private double descendTime = 0d;
 	private final List<MapPointType> procedureTypeCheckArray = Arrays.asList(
 			MapPointType.SID_WAYPOINT,
 			MapPointType.SID_TRANSITION_WAYPOINT,
@@ -466,7 +469,7 @@ public class Flightplan {
 
 	private double calculateCruiseTime_h() {
 		if (!isCruiseProfileSet)
-			return Double.NaN;
+			return 0d;
 
 		double climbLength = (double) cruiseSpeedTas * calculateClimbTime_h();
 		double descendLength = (double) cruiseSpeedTas * calculateDescendTime_h();
@@ -495,25 +498,31 @@ public class Flightplan {
 		return descendTime;
 	}
 
-	@SuppressWarnings("unused")
-	private class RouteData {
+	public FlightplanDTO toDTO() throws ParserConfigurationException, TransformerException {
+		double length = calculateCruiseLength();
+		double estTime = calculateCruiseTime_h();
+		List<WaypointDTO> wpList = waypointList.stream().map(Waypoint::toDTO).toList();
+		String base54Xml = Base64.getEncoder().encodeToString(getXml().getBytes(StandardCharsets.UTF_8));
 
-		public Double[] coordinates = new Double[2];
-
-		public String content;
-		public String type;
-
-		public RouteData(Coordinates coordinates, String content, String type) {
-			Objects.requireNonNull(coordinates, "coordinates can't be null");
-			Objects.requireNonNull(content, "content can't be null");
-			Objects.requireNonNull(type, "type can't be null");
-
-			this.coordinates[0] = coordinates.getLatitude();
-			this.coordinates[1] = coordinates.getLongitude();
-			this.content = content;
-			this.type = type;
-		}
-
+		return new FlightplanDTO(
+				from,
+				fromLndZone == null || fromLndZone.isBlank() ? null : fromLndZone,
+				to,
+				toLndZone == null || toLndZone.isBlank() ? null : toLndZone,
+				sid == null || sid.isBlank() ? null : sid,
+				sidTransition == null || sidTransition.isBlank() ? null : sidTransition,
+				star == null || star.isBlank() ? null : star,
+				starTransition == null || starTransition.isBlank() ? null : starTransition,
+				approach == null || approach.isBlank() ? null : approach,
+				approachTransition == null || approachTransition.isBlank() ? null : approachTransition,
+				cruiseAltitudeFt == 0 ? null : cruiseAltitudeFt,
+				cruiseSpeedTas == 0 ? null : cruiseSpeedTas,
+				climbRatio == 0 ? null : climbRatio,
+				descendRatio == 0 ? null : descendRatio,
+				length == 0 ? null : length,
+				estTime == 0 ? null : estTime,
+				wpList,
+				base54Xml == null || base54Xml.isBlank() ? null : base54Xml);
 	}
 
 	/******************************
