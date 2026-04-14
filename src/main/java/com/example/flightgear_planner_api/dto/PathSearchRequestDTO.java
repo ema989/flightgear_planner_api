@@ -1,23 +1,22 @@
 package com.example.flightgear_planner_api.dto;
 
-public class PathSearchRequestDTO {
-
-    public String icaoDep;
-    public String depLnz;
-    public String sid;
-    public String sidTr;
-    public String icaoArr;
-    public String arrLnz;
-    public String star;
-    public String starTr;
-    public String approach;
-    public String approachTr;
-    public String airwayType;
-    public String pathAlgorithm;
+public record PathSearchRequestDTO(
+        String icaoDep,
+        String depLnz,
+        String sid,
+        String sidTr,
+        String icaoArr,
+        String arrLnz,
+        String star,
+        String starTr,
+        String approach,
+        String approachTr,
+        String airwayType,
+        String pathAlgorithm) {
 
     @Override
     public String toString() {
-        return "PathSearchDTO [icaoDep=" + icaoDep + ", depLnz=" + depLnz + ", sid=" + sid + ", sidTr=" + sidTr
+        return "PathSearchRequestDTO [icaoDep=" + icaoDep + ", depLnz=" + depLnz + ", sid=" + sid + ", sidTr=" + sidTr
                 + ", icaoArr=" + icaoArr + ", arrLnz=" + arrLnz + ", star=" + star + ", starTr=" + starTr
                 + ", approach=" + approach + ", approachTr=" + approachTr + ", airwayType=" + airwayType
                 + ", pathAlgorithm=" + pathAlgorithm + "]";
