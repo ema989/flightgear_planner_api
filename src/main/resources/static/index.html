@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,10 +11,12 @@
   <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap"
+    rel="stylesheet" />
 
   <link rel="stylesheet" href="style.css" />
 </head>
+
 <body class="dark-mode">
 
   <!-- ══════════════════════════════════════════════════
@@ -48,14 +51,16 @@
         <div class="section-label">ROUTE PLANNING</div>
 
         <div class="field-row">
-          <input type="text" class="field" id="depIcao" placeholder="Dep ICAO" maxlength="4" autocomplete="off" disabled />
+          <input type="text" class="field" id="depIcao" placeholder="Dep ICAO" maxlength="4" autocomplete="off"
+            disabled />
           <select class="field combo" id="depLzone" disabled>
             <option value="" disabled selected>L. zone</option>
           </select>
         </div>
 
         <div class="field-row">
-          <input type="text" class="field" id="arrIcao" placeholder="Arr ICAO" maxlength="4" autocomplete="off" disabled />
+          <input type="text" class="field" id="arrIcao" placeholder="Arr ICAO" maxlength="4" autocomplete="off"
+            disabled />
           <select class="field combo" id="arrLzone" disabled>
             <option value="" disabled selected>L. zone</option>
           </select>
@@ -96,7 +101,11 @@
           </select>
         </div>
 
-        <button class="btn btn-primary full" id="btnCalculate" disabled>CALCULATE</button>
+        <div class="field-row two-col">
+          <button class="btn btn-primary full" id="btnCalculate" disabled>CALCULATE</button>
+          <button class="btn btn-secondary full" id="btnSaveXml" disabled title="Save flight plan as XML">SAVE
+            XML</button>
+        </div>
       </div>
 
       <div class="divider"></div>
@@ -136,7 +145,7 @@
       <!-- LOG / OUTPUT SECTION -->
       <div class="sidebar-section flex-grow">
         <div class="section-label">LOG / OUTPUT</div>
-        <textarea class="field textarea" id="logOutput" disabled placeholder="Output will appear here..."></textarea>
+        <div class="field textarea log-output" id="logOutput" aria-live="polite" aria-label="Log output"></div>
       </div>
 
     </div>
@@ -164,7 +173,8 @@
        ALERT DIALOG
   ══════════════════════════════════════════════════ -->
   <div class="dialog-backdrop" id="dialogBackdrop" aria-hidden="true">
-    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="dialogMessage">
+    <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="dialogTitle"
+      aria-describedby="dialogMessage">
       <div class="dialog-icon">&#9888;</div>
       <div class="dialog-title" id="dialogTitle">NOTICE</div>
       <div class="dialog-message" id="dialogMessage"></div>
@@ -179,4 +189,5 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="app.js"></script>
 </body>
+
 </html>

@@ -97,6 +97,26 @@ const TILE_LAYERS = {
 const MAP_DEFAULT_CENTER = [45.0, 12.0];
 const MAP_DEFAULT_ZOOM = 6;
 
+// ── COMBOBOX — navigazione frecce ────────────────────────────
+// Le <select> native gestiscono già ↑/↓ con il focus.
+// Questo blocco assicura che un click su una combo le dia
+// immediatamente il focus per la navigazione da tastiera.
+function initComboKeyNav() {
+  document.querySelectorAll('select.field').forEach(function (sel) {
+    sel.addEventListener('mousedown', function () {
+      // Il focus viene dato automaticamente dal browser;
+      // questo handler è un hook per future estensioni.
+    });
+    // Previene lo scroll della sidebar quando si usano le frecce
+    // mentre una combo ha il focus.
+    sel.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.stopPropagation();
+      }
+    });
+  });
+}
+
 // ══════════════════════════════════════════════════════════════
 //  STATO MAPPA
 // ══════════════════════════════════════════════════════════════
@@ -317,11 +337,11 @@ const SIDEBAR_FIELDS = [
   'sid', 'sidTrans',
   'star', 'starTrans',
   'approach', 'appTrans',
-  'btnCalculate',
+  'btnCalculate', 'btnSaveXml',
   'speed', 'altitude', 'clbRatio', 'dscRatio',
   'btnAddCruise',
   'plane', 'btnFuel',
-  'logOutput',
+
 ];
 
 function setField(id, enabled) {
@@ -602,6 +622,48 @@ function _hideIcaoTooltip(el) {
 }
 
 // ══════════════════════════════════════════════════════════════
+//  SALVATAGGIO XML
+// ══════════════════════════════════════════════════════════════
+
+function buildXmlContent() {
+  if (globalData.flightplan == null)
+    return;
+  return atob(globalData.flightplan.xmlBase64Flightplan);
+}
+
+function saveFlightPlanXml() {
+  const dep = (getSidebarValue('depIcao') || 'DEP').trim();
+  const arr = (getSidebarValue('arrIcao') || 'ARR').trim();
+  const filename = 'flightplan_' + dep + '_' + arr + '.xml';
+
+  let xmlContent;
+  try {
+    xmlContent = buildXmlContent();
+    console.info("XML:\n" + xmlContent);
+  } catch (err) {
+    console.error('[saveFlightPlanXml] Errore nella generazione XML:', err);
+    showDialog('Impossibile generare il file XML.');
+    return;
+  }
+
+  const blob = new Blob([xmlContent], { type: 'application/xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.style.display = 'none';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+
+  // Libera la memoria dopo un breve ritardo
+  setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+
+  log('Piano di volo salvato come: ' + filename);
+}
+
+// ══════════════════════════════════════════════════════════════
 //  UTILITY
 // ══════════════════════════════════════════════════════════════
 
@@ -609,7 +671,12 @@ function log(msg) {
   const el = document.getElementById('logOutput');
   if (el) {
     const ts = new Date().toTimeString().slice(0, 8);
-    el.value += '[' + ts + '] ' + msg + '\n';
+    // Crea una riga come nodo di testo puro: niente innerHTML,
+    // niente spell-check, niente sottolineature del browser.
+    const line = document.createElement('div');
+    line.className = 'log-line';
+    line.textContent = '[' + ts + '] ' + msg;
+    el.appendChild(line);
     el.scrollTop = el.scrollHeight;
   }
   console.log('[FlightMap]', msg);
@@ -701,6 +768,8 @@ function initUI() {
 
   // ── CALCULATE ─────────────────────────────────────────────
   document.getElementById('btnCalculate').addEventListener('click', async function () {
+    resetMap();
+
     const dep = (getSidebarValue('depIcao') || '').trim();
     const arr = (getSidebarValue('arrIcao') || '').trim();
     if (!dep || !arr) {
@@ -733,10 +802,10 @@ function initUI() {
       globalData.flightplan = data;
       printRoute(data);
 
-      const dist = data.totalDistance != null ? data.totalDistance.toFixed(1) : '—';
+      const dist = data.length != null ? data.length.toFixed(1) : '—';
       log(MSG.LOG_CALC_OK(dep, arr, dist));
       setStatus(MSG.STATUS_ROUTE_OK);
-
+      setField('btnSaveXml', true);
       setFields(['speed', 'altitude', 'clbRatio', 'dscRatio'], true);
       setField('btnAddCruise', false);
 
@@ -763,6 +832,15 @@ function initUI() {
       pathAlgorithm: getSidebarValue('flightPath')
     };
   }
+
+  // ── SAVE XML ─────────────────────────────────────────────────
+  document.getElementById('btnSaveXml').addEventListener('click', function () {
+    if (!globalData.flightplan) {
+      log('Nessun piano di volo da salvare.');
+      return;
+    }
+    saveFlightPlanXml();
+  });
 
   // ── ADD CRUISE PROFILE ────────────────────────────────────
   document.getElementById('btnAddCruise').addEventListener('click', async function () {
@@ -1093,7 +1171,6 @@ function setApproachListener() {
   });
 }
 
-
 function printRoute(data) {
   const waypointArray = data.waypoints;
   const coordsArray = new Array();
@@ -1287,6 +1364,7 @@ async function setPlaneComboBox() {
 document.addEventListener('DOMContentLoaded', async function () {
   initMap();
   initUI();
+  initComboKeyNav();
   await setFlightTypeComboBox();
   await setFlightPathComboBox();
   await setPlaneComboBox();
