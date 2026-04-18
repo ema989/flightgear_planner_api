@@ -14,11 +14,6 @@ public record FlightplanDTO(
 		String approach,
 		String approachTransition,
 
-		Integer cruiseAltitudeFt,
-		Integer cruiseSpeedTas,
-		Integer climbRatio,
-		Integer descendRatio,
-
 		Double length,
 		Double estTime,
 
