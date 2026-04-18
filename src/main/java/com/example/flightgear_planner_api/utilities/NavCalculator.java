@@ -159,7 +159,7 @@ public class NavCalculator {
      * SERACH TOUTE SECTION *
      ************************/
 
-    public synchronized Optional<Route> generateRoute(String icaoDep, String depLnz, String sid, String sidTr,
+    public synchronized List<MapPoint> generateRoute(String icaoDep, String depLnz, String sid, String sidTr,
             String icaoArr, String arrLnz, String star, String starTr, String approach, String approachTr,
             String airwayType, String pathAlgorithm) {
         log.info("Start of route calculation from {} to {}.", icaoDep, icaoArr);
@@ -172,11 +172,11 @@ public class NavCalculator {
 
         boolean routeFound = false;
         List<Node> path;
-        Route route;
+        List<MapPoint> route;
 
         if (icaoDep == null || icaoDep.isBlank() || !dataManager.checkIfIcaoExists(icaoDep))
             throw new IllegalArgumentException("Departure icao not exists");
-        if (icaoArr == null || icaoArr.isBlank() ||!dataManager.checkIfIcaoExists(icaoArr))
+        if (icaoArr == null || icaoArr.isBlank() || !dataManager.checkIfIcaoExists(icaoArr))
             throw new IllegalArgumentException("Arrive icao not exists");
 
         depNode = new Node(dataManager.getPort(icaoDep).get(), NodeType.TEMP);
@@ -268,7 +268,7 @@ public class NavCalculator {
             disconnectNode(arrNode);
             resetGraph();
             log.info("End of route calculation from {} to {} with no route found.", icaoDep, icaoArr);
-            return Optional.empty();
+            return List.of();
         }
 
         // Last operations before route return
@@ -282,8 +282,8 @@ public class NavCalculator {
 
         // Fix list
 
-        smoothRoute(departurePointList);
-        smoothRoute(arrivePointList);
+        // smoothRoute(departurePointList);
+        // smoothRoute(arrivePointList);
 
         // Remove duplicates
 
@@ -325,26 +325,26 @@ public class NavCalculator {
 
         // Route data object creation
 
-        route = new Route();
-        route.from = icaoDep;
-        route.to = icaoArr;
-        route.fromLdgZone = depLnz;
-        route.toLdgZone = arrLnz;
-        route.sid = sid;
-        route.sidTransition = sidTr;
-        route.star = star;
-        route.starTransition = starTr;
-        route.approach = approach;
-        route.approachTransition = approachTr;
-        route.route = new ArrayList<>();
+        route = new ArrayList<>();
         if (!departurePointList.isEmpty())
-            departurePointList.forEach(point -> route.route.add(point));
-        path.forEach(node -> route.route.add(node.point));
+            departurePointList.forEach(point -> route.add(point));
+        path.forEach(node -> route.add(node.point));
         if (!arrivePointList.isEmpty())
-            arrivePointList.forEach(point -> route.route.add(point));
+            arrivePointList.forEach(point -> route.add(point));
+
+        // Remove duplicates
+        List<MapPoint> filteredRoute = new ArrayList<>();
+        Coordinates lastCoords = null;
+
+        for (MapPoint currPoint : route) {
+            Coordinates currCoords = currPoint.getCoordinates();
+            if (lastCoords == null || !lastCoords.equals(currCoords))
+                filteredRoute.add(currPoint);
+            lastCoords = currCoords;
+        }
 
         log.info("End of route calculation from {} to {} with route found.", icaoDep, icaoArr);
-        return Optional.of(route);
+        return filteredRoute;
     }
 
     @SuppressWarnings("null")
@@ -767,73 +767,6 @@ public class NavCalculator {
     public enum PathAlgorithm {
         A_STAR,
         DIJKSTRA
-    }
-
-    /************************
-     * EXCHANGE DATA OBJECT *
-     ************************/
-
-    public class Route {
-
-        private String from;
-        private String to;
-        private String fromLdgZone;
-        private String toLdgZone;
-        private String sid;
-        private String sidTransition;
-        private String star;
-        private String starTransition;
-        private String approach;
-        private String approachTransition;
-        private List<MapPoint> route;
-
-        private Route() {
-        }
-
-        public String getFrom() {
-            return from;
-        }
-
-        public String getTo() {
-            return to;
-        }
-
-        public String getFromLdgZone() {
-            return fromLdgZone;
-        }
-
-        public String getToLdgZone() {
-            return toLdgZone;
-        }
-
-        public String getSid() {
-            return sid;
-        }
-
-        public String getSidTransition() {
-            return sidTransition;
-        }
-
-        public String getStar() {
-            return star;
-        }
-
-        public String getStarTransition() {
-            return starTransition;
-        }
-
-        public String getApproach() {
-            return approach;
-        }
-
-        public String getApproachTransition() {
-            return approachTransition;
-        }
-
-        public List<MapPoint> getRoute() {
-            return route;
-        }
-
     }
 
     /**********************
