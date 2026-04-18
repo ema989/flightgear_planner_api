@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 
 import com.example.flightgear_planner_api.air_data.entities.AirwaySegment.AirwaySegmentType;
 import com.example.flightgear_planner_api.air_data.entities.Coordinates;
+import com.example.flightgear_planner_api.air_data.entities.CustomMapPoint;
 import com.example.flightgear_planner_api.air_data.entities.Fix;
 import com.example.flightgear_planner_api.air_data.entities.Helipad;
 import com.example.flightgear_planner_api.air_data.entities.Intersection;
@@ -380,43 +381,11 @@ public class NavCalculator {
                     nextPoint.getCoordinates(),
                     3);
             fixedList.add(prevPoint);
-            newCoors.getFirst().forEach(coords -> fixedList.add(new MapPoint() {
-
-                @Override
-                public String getId() {
-                    return "(SMOOTH)";
-                }
-
-                @Override
-                public Coordinates getCoordinates() {
-                    return coords;
-                }
-
-                @Override
-                public MapPointType getMapPointType() {
-                    return MapPointType.CUSTOM_POINT;
-                }
-
-            }));
+            newCoors.getFirst().forEach(
+                    coords -> fixedList.add(new CustomMapPoint("(SMOOTH)", coords, MapPointType.CUSTOM_POINT)));
             fixedList.add(currPoint);
-            newCoors.getLast().forEach(coords -> fixedList.add(new MapPoint() {
-
-                @Override
-                public String getId() {
-                    return "(SMOOTH)";
-                }
-
-                @Override
-                public Coordinates getCoordinates() {
-                    return coords;
-                }
-
-                @Override
-                public MapPointType getMapPointType() {
-                    return MapPointType.CUSTOM_POINT;
-                }
-
-            }));
+            newCoors.getLast().forEach(
+                    coords -> fixedList.add(new CustomMapPoint(("SMOOTH"), coords, MapPointType.CUSTOM_POINT)));
         }
         pointList.clear();
         pointList.addAll(fixedList.stream().distinct().toList());
@@ -451,104 +420,24 @@ public class NavCalculator {
             case HELIPAD -> {
                 Helipad helipad = (Helipad) lnz;
                 lnzPoints = new ArrayList<>(1);
-                lnzPoints.add(new MapPoint() {
-                    @Override
-                    public String getId() {
-                        return designation;
-                    }
-
-                    @Override
-                    public Coordinates getCoordinates() {
-                        return helipad.getCoordinates();
-                    }
-
-                    @Override
-                    public MapPointType getMapPointType() {
-                        return MapPointType.LANDING_ZONE_HELIPAD;
-                    }
-                });
+                lnzPoints.add(
+                        new CustomMapPoint(designation, helipad.getCoordinates(), MapPointType.LANDING_ZONE_HELIPAD));
             }
             case LAND_RUNWAY -> {
                 LandRunway lndRunway = (LandRunway) lnz;
                 lnzPoints = new ArrayList<>(2);
-                lnzPoints.add(new MapPoint() {
-
-                    @Override
-                    public String getId() {
-                        return designation + "-1";
-                    }
-
-                    @Override
-                    public Coordinates getCoordinates() {
-                        return lndRunway.getStartCoordinates();
-                    }
-
-                    @Override
-                    public MapPointType getMapPointType() {
-                        return MapPointType.LANDING_ZONE_START;
-                    }
-
-                });
-                lnzPoints.add(new MapPoint() {
-
-                    @Override
-                    public String getId() {
-                        return designation + "-2";
-                    }
-
-                    @Override
-                    public Coordinates getCoordinates() {
-                        return lndRunway.getEndCoordinates();
-                    }
-
-                    @Override
-                    public MapPointType getMapPointType() {
-                        return MapPointType.LANDING_ZONE_END;
-                    }
-
-                });
+                lnzPoints.add(new CustomMapPoint(designation + "-1", lndRunway.getStartCoordinates(),
+                        MapPointType.LANDING_ZONE_START));
+                lnzPoints.add(new CustomMapPoint(designation + "-2", lndRunway.getEndCoordinates(),
+                        MapPointType.LANDING_ZONE_END));
             }
-            case WATER_RUNWAY ->
-
-            {
+            case WATER_RUNWAY -> {
                 WaterRunway wtrRunway = (WaterRunway) lnz;
                 lnzPoints = new ArrayList<>(2);
-                lnzPoints.add(new MapPoint() {
-
-                    @Override
-                    public String getId() {
-                        return designation + "-1";
-                    }
-
-                    @Override
-                    public Coordinates getCoordinates() {
-                        return wtrRunway.getStartCoordinates();
-                    }
-
-                    @Override
-                    public MapPointType getMapPointType() {
-                        return MapPointType.LANDING_ZONE_START;
-                    }
-
-                });
-                lnzPoints.add(new MapPoint() {
-
-                    @Override
-                    public String getId() {
-                        return designation + "-2";
-                    }
-
-                    @Override
-                    public Coordinates getCoordinates() {
-                        return wtrRunway.getEndCoordinates();
-                    }
-
-                    @Override
-                    public MapPointType getMapPointType() {
-                        return MapPointType.LANDING_ZONE_END;
-                    }
-
-                });
+                lnzPoints.add(new CustomMapPoint(designation + "-1", wtrRunway.getStartCoordinates(),
+                        MapPointType.LANDING_ZONE_START));
+                lnzPoints.add(new CustomMapPoint(designation + "-2", wtrRunway.getEndCoordinates(),
+                        MapPointType.LANDING_ZONE_END));
             }
             default -> {
                 return null;
