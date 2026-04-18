@@ -496,10 +496,6 @@ public class Flightplan {
                     flightplan.approach == null || flightplan.approach.isBlank() ? null : flightplan.approach,
                     flightplan.approachTransition == null || flightplan.approachTransition.isBlank() ? null
                             : flightplan.approachTransition,
-                    cruiseAltitudeFt == 0 ? null : cruiseAltitudeFt,
-                    cruiseSpeedTas == 0 ? null : cruiseSpeedTas,
-                    climbRatio == 0 ? null : climbRatio,
-                    descendRatio == 0 ? null : descendRatio,
                     length == 0 ? null : length,
                     estTime == 0 ? null : estTime,
                     wpList,
