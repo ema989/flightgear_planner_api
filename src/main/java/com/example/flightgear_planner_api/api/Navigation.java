@@ -3,6 +3,7 @@ package com.example.flightgear_planner_api.api;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.flightgear_planner_api.air_data.entities.AirwaySegment.AirwaySegmentType;
+import com.example.flightgear_planner_api.air_data.interfaces.MapPoint;
 import com.example.flightgear_planner_api.dto.FlightplanDTO;
 import com.example.flightgear_planner_api.dto.PathSearchRequestDTO;
 import com.example.flightgear_planner_api.flightplan.Flightplan;
@@ -10,7 +11,6 @@ import com.example.flightgear_planner_api.utilities.AirDataManager;
 import com.example.flightgear_planner_api.utilities.FlightUtilities;
 import com.example.flightgear_planner_api.utilities.NavCalculator;
 import com.example.flightgear_planner_api.utilities.NavCalculator.PathAlgorithm;
-import com.example.flightgear_planner_api.utilities.NavCalculator.Route;
 
 import java.util.List;
 import java.util.Objects;
@@ -60,7 +60,7 @@ public class Navigation {
         log.info("[PATH SEARCH REQUEST] {}", request.toString());
 
         try {
-            Optional<Route> route = navCalculator.generateRoute(request.icaoDep(), request.depLnz(),
+            List<MapPoint> route = navCalculator.generateRoute(request.icaoDep(), request.depLnz(),
                     request.sid(), request.sidTr(), request.icaoArr(), request.arrLnz(), request.star(),
                     request.starTr(),
                     request.approach(), request.approachTr(), request.airwayType(), request.pathAlgorithm());
@@ -68,7 +68,11 @@ public class Navigation {
             if (route.isEmpty())
                 return ResponseEntity.notFound().build();
 
-            Flightplan plan = new Flightplan(dataManager, route.get());
+            Flightplan flightplan = new Flightplan.Builder()
+                    .from(request.icaoDep())
+                    .to(request.icaoArr())
+                    .mapPoints(dataManager, route)
+                    .build();
 
             if (speed.isPresent() && altitude.isPresent()) {
                 int[] parseResult = parseProfileData(altitude.get().toUpperCase(), speed.get().toUpperCase(),
@@ -77,9 +81,11 @@ public class Navigation {
 
                 if (parseResult.length == 0)
                     return ResponseEntity.badRequest().build();
-                plan.setCruiseProfile(parseResult[0], parseResult[1], parseResult[2], parseResult[3]);
+
+                Flightplan.FlightplanUtils.setCruiseProfile(flightplan, dataManager, parseResult[0], parseResult[1],
+                        parseResult[2], parseResult[3]);
             }
-            return ResponseEntity.ok(plan.toDTO());
+            return ResponseEntity.ok(Flightplan.FlightplanUtils.toDTO(flightplan, 0, 0, 0, 0));
         } catch (ParserConfigurationException | TransformerException e) {
             log.error(e.toString());
         }
@@ -124,7 +130,7 @@ public class Navigation {
         else if (!descendRatio.isBlank())
             return new int[] {};
 
-        return new int[] { ftAltitude, tasSpeed, ftClimb, ftDescend };
+        return new int[] { tasSpeed, ftAltitude, ftClimb, ftDescend };
     }
 
 }
