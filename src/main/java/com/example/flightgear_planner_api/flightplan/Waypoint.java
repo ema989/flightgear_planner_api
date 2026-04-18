@@ -34,8 +34,7 @@ public class Waypoint {
             MapPointType.LANDING_ZONE_HELIPAD,
             MapPointType.PORT);
 
-    public Waypoint(MapPoint point, double distance, int bearing, int magneticDeclination,
-            String airway) {
+    public Waypoint(MapPoint point, double distance, int bearing, int magneticDeclination, String airway) {
         Objects.requireNonNull(point, "point can't be null");
 
         if (distance < 0d)
