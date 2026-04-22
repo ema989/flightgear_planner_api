@@ -1,5 +1,7 @@
 package com.example.flightgear_planner_api.utilities;
 
+import com.example.flightgear_planner_api.dto.FuelDataDTO;
+
 public final class FlightUtilities {
 
     /*
@@ -186,6 +188,10 @@ public final class FlightUtilities {
 
         public double getTotalAmount() {
             return taxi + climb + cruise + descend + contingency + reserve;
+        }
+
+        public FuelDataDTO toDTO() {
+            return new FuelDataDTO(taxi, climb, cruise, descend, contingency, reserve, getTotalAmount());
         }
 
         @Override
