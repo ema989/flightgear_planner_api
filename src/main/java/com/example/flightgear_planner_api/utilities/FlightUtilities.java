@@ -160,31 +160,31 @@ public final class FlightUtilities {
             this.reserve = reserve;
         }
 
-        public double getTaxiAmmount() {
+        public double getTaxiAmount() {
             return taxi;
         }
 
-        public double getClimbAmmount() {
+        public double getClimbAmount() {
             return climb;
         }
 
-        public double getCruiseAmmount() {
+        public double getCruiseAmount() {
             return cruise;
         }
 
-        public double getDescendAmmount() {
+        public double getDescendAmount() {
             return descend;
         }
 
-        public double getContingencyAmmount() {
+        public double getContingencyAmount() {
             return contingency;
         }
 
-        public double getReserveAmmount() {
+        public double getReserveAmount() {
             return reserve;
         }
 
-        public double getTotalAmmount() {
+        public double getTotalAmount() {
             return taxi + climb + cruise + descend + contingency + reserve;
         }
 
@@ -199,7 +199,7 @@ public final class FlightUtilities {
             builder.append("\tDescend -> ").append(descend).append("\n");
             builder.append("\tContingency -> ").append(contingency).append("\n");
             builder.append("\tReserve -> ").append(reserve).append("\n");
-            builder.append("\tTotal -> ").append(getTotalAmmount()).append("\n");
+            builder.append("\tTotal -> ").append(getTotalAmount()).append("\n");
 
             return builder.toString();
         }
