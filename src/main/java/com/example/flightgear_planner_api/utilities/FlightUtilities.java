@@ -41,9 +41,6 @@ public final class FlightUtilities {
     }
 
     public static double convertMachToTas(double machSpeed, int altitudeFt) {
-        // m/s version
-        // return machSpeed * calculateSoundSpeed(altitudeFt);
-
         // * 0.000539957 * 3600 to convert m/s to nm/h
         return machSpeed * calculateSoundSpeed(altitudeFt) * 0.000539957 * 3600;
     }
