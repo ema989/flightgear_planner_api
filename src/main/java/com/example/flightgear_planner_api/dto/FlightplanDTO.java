@@ -4,15 +4,7 @@ import java.util.List;
 
 public record FlightplanDTO(
 		String from,
-		String fromLndZone,
 		String to,
-		String toLndZone,
-		String sid,
-		String sidTransition,
-		String star,
-		String starTransition,
-		String approach,
-		String approachTransition,
 
 		Double length,
 		Double estTime,

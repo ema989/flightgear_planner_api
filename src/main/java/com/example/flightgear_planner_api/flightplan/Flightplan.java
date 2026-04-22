@@ -484,18 +484,7 @@ public class Flightplan {
 
             return new FlightplanDTO(
                     flightplan.from,
-                    flightplan.fromLndZone == null || flightplan.fromLndZone.isBlank() ? null : flightplan.fromLndZone,
                     flightplan.to,
-                    flightplan.toLndZone == null || flightplan.toLndZone.isBlank() ? null : flightplan.toLndZone,
-                    flightplan.sid == null || flightplan.sid.isBlank() ? null : flightplan.sid,
-                    flightplan.sidTransition == null || flightplan.sidTransition.isBlank() ? null
-                            : flightplan.sidTransition,
-                    flightplan.star == null || flightplan.star.isBlank() ? null : flightplan.star,
-                    flightplan.starTransition == null || flightplan.starTransition.isBlank() ? null
-                            : flightplan.starTransition,
-                    flightplan.approach == null || flightplan.approach.isBlank() ? null : flightplan.approach,
-                    flightplan.approachTransition == null || flightplan.approachTransition.isBlank() ? null
-                            : flightplan.approachTransition,
                     length == 0 ? null : length,
                     estTime == 0 ? null : estTime,
                     wpList,
