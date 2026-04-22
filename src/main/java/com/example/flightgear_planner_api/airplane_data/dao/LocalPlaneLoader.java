@@ -30,18 +30,20 @@ public class LocalPlaneLoader implements PlaneLoader {
                     String[] splitted = line.split(" ; ");
                     String[] splittedFuel = splitted[1].split("-");
                     String baseModel;
+                    int cruiseSpeed;
 
                     baseModel = splitted[0];
+                    cruiseSpeed = Integer.parseInt(splitted[splitted.length - 1]);
                     planeList.add(
                             new Plane(
                                     baseModel + " [" + splittedFuel[0] + " Kg/h - "
                                             + Math.round(Double.parseDouble(splittedFuel[0]) * 2.205) + " lbs]",
-                                    Integer.parseInt(splittedFuel[0])));
-                    if (splittedFuel.length > 1)
+                                    Integer.parseInt(splittedFuel[0]), cruiseSpeed));
+                    if (splittedFuel.length > 2)
                         planeList.add(new Plane(
                                 baseModel + " [" + splittedFuel[1] + " Kg/h - "
                                         + Math.round(Double.parseDouble(splittedFuel[1]) * 2.205) + " lbs]",
-                                Integer.parseInt(splittedFuel[1])));
+                                Integer.parseInt(splittedFuel[1]), cruiseSpeed));
                 });
                 planeList.sort((plane_1, plane_2) -> plane_1.getModel().compareTo(plane_2.getModel()));
             } catch (IOException e) {
