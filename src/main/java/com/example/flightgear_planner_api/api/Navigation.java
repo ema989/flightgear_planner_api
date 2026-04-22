@@ -14,7 +14,6 @@ import com.example.flightgear_planner_api.utilities.NavCalculator.PathAlgorithm;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.Optional;
 
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.transform.TransformerException;
@@ -26,7 +25,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 public class Navigation {
@@ -54,37 +52,62 @@ public class Navigation {
     }
 
     @PostMapping(value = "/nav", consumes = { "application/json" })
-    public ResponseEntity<FlightplanDTO> getRoute(@RequestBody PathSearchRequestDTO request,
-            @RequestParam Optional<String> speed, @RequestParam Optional<String> altitude,
-            @RequestParam Optional<String> clbRatio, @RequestParam Optional<String> dscRatio) {
+    public ResponseEntity<FlightplanDTO> getRoute(@RequestBody PathSearchRequestDTO request) {
         log.info("[PATH SEARCH REQUEST] {}", request.toString());
 
+        boolean checkIcaos = dataManager.checkIfIcaoExists(request.icaoDep())
+                && dataManager.checkIfIcaoExists(request.icaoArr());
+        boolean withProfile = !(request.speed().isBlank() && request.altitude().isBlank());
+        List<MapPoint> route;
+        Flightplan flightplan;
+
+        if (!checkIcaos)
+            return ResponseEntity.badRequest().build();
+
+        if ((!request.speed().isBlank() && request.altitude().isBlank())
+                || (request.speed().isBlank() && !request.altitude().isBlank()))
+            return ResponseEntity.badRequest().build();
+
         try {
-            List<MapPoint> route = navCalculator.generateRoute(request.icaoDep(), request.depLnz(),
-                    request.sid(), request.sidTr(), request.icaoArr(), request.arrLnz(), request.star(),
+            route = navCalculator.generateRoute(
+                    request.icaoDep(),
+                    request.depLnz(),
+                    request.sid(),
+                    request.sidTr(),
+                    request.icaoArr(),
+                    request.arrLnz(),
+                    request.star(),
                     request.starTr(),
-                    request.approach(), request.approachTr(), request.airwayType(), request.pathAlgorithm());
+                    request.approach(),
+                    request.approachTr(),
+                    request.airwayType(),
+                    request.pathAlgorithm());
 
             if (route.isEmpty())
                 return ResponseEntity.notFound().build();
 
-            Flightplan flightplan = new Flightplan.Builder()
+            flightplan = new Flightplan.Builder()
                     .from(request.icaoDep())
                     .to(request.icaoArr())
-                    .mapPoints(dataManager, route)
+                    .waypoints(Flightplan.FlightplanUtils.createWaypointList(dataManager, route))
                     .build();
 
-            if (speed.isPresent() && altitude.isPresent()) {
-                int[] parseResult = parseProfileData(altitude.get().toUpperCase(), speed.get().toUpperCase(),
-                        clbRatio.isPresent() ? clbRatio.get().toUpperCase() : null,
-                        dscRatio.isPresent() ? dscRatio.get().toUpperCase() : null);
+            if (withProfile) {
+                int[] parseResult = parseProfileData(
+                        request.altitude(),
+                        request.speed(),
+                        request.climbRate(),
+                        request.descendRatio());
 
                 if (parseResult.length == 0)
                     return ResponseEntity.badRequest().build();
 
                 Flightplan.FlightplanUtils.setCruiseProfile(flightplan, dataManager, parseResult[0], parseResult[1],
                         parseResult[2], parseResult[3]);
+                return ResponseEntity.ok(Flightplan.FlightplanUtils.toDTO(flightplan, parseResult[0], parseResult[1],
+                        parseResult[2], parseResult[3]));
             }
+
             return ResponseEntity.ok(Flightplan.FlightplanUtils.toDTO(flightplan, 0, 0, 0, 0));
         } catch (ParserConfigurationException | TransformerException e) {
             log.error(e.toString());
