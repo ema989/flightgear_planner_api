@@ -1,128 +1,128 @@
-An-2 ; 131
-An-2P ; 140
-An-3Т ; 200
-An-12 ; 1983
-An-38-100 ; 380
-Аn-24РВ ; 800
-Аn-26 ; 1087
-Аn-28 ; 300
-Аn-30 ; 900
-Аn-32 ; 1229
-Аn-74 ; 1800
-Аn-140-100 ; 550
-Аn-148-100Е ; 1650
-Аn-225 ; 15900
-Аn-124-100 ; 12600
-IL-18 ; 2247
-IL-62 ; 7300
-IL-62М ; 6600
-IL-86 ; 10600
-IL-96-300 ; 7300
-IL-96-400М ; 7500
-IL-76Т ; 8262
-IL-114-100 ; 590
-Yak-40 ; 1240
-Yak-42D ; 3100
-Тu-104 ; 6000
-Тu-134B ; 2500
-Тu-114 ; 5300
-Тu-154B-2 ; 6200
-Тu-154М ; 5300
-Тu-204-100 ; 3460
-Тu-204-120 ; 3420
-Тu-204-300 ; 3250
-Sukhoi Superjet 100 ; 1700
-L-410 ; 314
-Fokker F27 ; 500
-Fokker 100 ; 2200
-Embraer EMB-120ER ; 390
-Embraer RJ 145 ; 1120
-De Havilland Comet 1 ; 6000
-De Havilland Comet 4B ; 5200
-De Havilland Comet 4 ; 4400
-De Havilland Comet 4С ; 4000
-Hawker-Siddeley Trident 2E ; 4400
-Hawker-Siddeley Trident 3B ; 4260
-Vickers VC-10 ; 6530
-BAC One-Eleven 500 ; 2800
-Sud-Aviation Caravelle 11R ; 2450
-Dassault Mercure ; 2700
-Concorde ; 20500
-BAe 146-200 ; 1880
-BAe 146-300 ; 1920
-British Aerospace ATP ; 800
-Jetstream J41 ; 452
-Bombardier Dash 8-Q300 ; 900
-Bombardier Dash 8-Q400NextGen ; 860
-Bombardier CRJ 200 ; 1100
-Bombardier CRJ 700 ; 1450
-Bombardier CRJ 900 ; 1600
-Bombardier CRJ 900ER ; 1700
-Bombardier CRJ 1000 ; 1740
-Bombardier CS300 ; 2100
-Beechcraft 1900C ; 400
-ATR 42-320 ; 450
-ATR 72-500 ; 620
-Saab 2000 ; 950
-Lockheed L-188A Electra ; 2000
-Lockheed L1011-500 Tristar ; 8000
-Lockheed Constellation ; 1200
-Convair 880 ; 5600
-Convair 990 ; 6300
-Convair 990A ; 5800
-Boeing 707-320 ; 6800-7200
-Boeing 707-420 ; 6400
-Boeing 707-320B ; 5500
-Boeing 707-120B ; 4800-5000
-Boeing 717-200 ; 2200
-Boeing 727-100 ; 4140
-Boeing 727-200 ; 4500
-Boeing 727-200 Advanced ; 4860
-Boeing 737-100 ; 2500
-Boeing 737-200 ; 2800
-Boeing 737-300 ; 2400
-Boeing 737-400 ; 2600
-Boeing 737-500 ; 2400
-Boeing 737-700 ; 2420
-Boeing 737-800 ; 2530
-Boeing 747-100 ; 11800
-Boeing 747-300 ; 11300
-Boeing 747-400 ; 10230
-Boeing 747-8 ; 9600
-Boeing 757-200 ; 3320
-Boeing 777-200 ; 6080
-Boeing 777-200ER ; 6630
-Boeing 777-200LR ; 6800
-Boeing 777-300ER ; 7500
-Boeing 767-200 ; 4500
-Boeing 767-300 ; 4800
-Boeing 767-300ER ; 4940
-Boeing 787-8 ; 4900
-Boeing 787-9 ; 5600
-DC-8-61 ; 5900
-DC-8-62 ; 5300
-DC-8-63 ; 5400
-DC-8-73 ; 4880
-DC-9-20 ; 2500
-DC-9-40 ; 2900
-MD-83 ; 3060
-MD-90 ; 2800
-DC-10-10 Domestic ; 6940
-DC-10-20 ; 8140
-DC-10-30 ; 8300
-MD-11 ; 7500-7750
-Airbus A300 ; 4770
-Airbus A319-100 ; 2374
-Airbus A320 ; 2430
-Airbus A321-100 ; 2885
-Airbus A321-231 ; 2740
-Airbus A330-200 ; 5590
-Airbus A330-300 ; 5700
-Airbus A340-300 ; 6500
-Airbus A340-500 ; 8000
-Airbus A350-900 ; 5800
-Airbus A380 ; 11000-12000
-Embraer E-170 ; 1530
-Embraer E-175 ; 1650
-Embraer E-190 ; 1970
-Embraer E-195 ; 1950
+An-2 ; 131 ; 100
+An-2P ; 140 ; 100
+An-3Т ; 200 ; 125
+An-12 ; 1983 ; 360
+An-38-100 ; 380 ; 205
+Аn-24РВ ; 800 ; 243
+Аn-26 ; 1087 ; 237
+Аn-28 ; 300 ; 180
+Аn-30 ; 900 ; 230
+Аn-32 ; 1229 ; 250
+Аn-74 ; 1800 ; 378
+Аn-140-100 ; 550 ; 250
+Аn-148-100Е ; 1650 ; 430
+Аn-225 ; 15900 ; 430
+Аn-124-100 ; 12600 ; 430
+IL-18 ; 2247 ; 337
+IL-62 ; 7300 ; 440
+IL-62М ; 6600 ; 450
+IL-86 ; 10600 ; 460
+IL-96-300 ; 7300 ; 460
+IL-96-400М ; 7500 ; 470
+IL-76Т ; 8262 ; 410
+IL-114-100 ; 590 ; 240
+Yak-40 ; 1240 ; 297
+Yak-42D ; 3100 ; 437
+Тu-104 ; 6000 ; 430
+Тu-134B ; 2500 ; 450
+Тu-114 ; 5300 ; 415
+Тu-154B-2 ; 6200 ; 485
+Тu-154М ; 5300 ; 460
+Тu-204-100 ; 3460 ; 450
+Тu-204-120 ; 3420 ; 450
+Тu-204-300 ; 3250 ; 450
+Sukhoi Superjet 100 ; 1700 ; 447
+L-410 ; 314 ; 200
+Fokker F27 ; 500 ; 250
+Fokker 100 ; 2200 ; 430
+Embraer EMB-120ER ; 390 ; 280
+Embraer RJ 145 ; 1120 ; 447
+De Havilland Comet 1 ; 6000 ; 390
+De Havilland Comet 4B ; 5200 ; 450
+De Havilland Comet 4 ; 4400 ; 440
+De Havilland Comet 4С ; 4000 ; 440
+Hawker-Siddeley Trident 2E ; 4400 ; 500
+Hawker-Siddeley Trident 3B ; 4260 ; 500
+Vickers VC-10 ; 6530 ; 480
+BAC One-Eleven 500 ; 2800 ; 430
+Sud-Aviation Caravelle 11R ; 2450 ; 430
+Dassault Mercure ; 2700 ; 470
+Concorde ; 20500 ; 1150
+BAe 146-200 ; 1880 ; 380
+BAe 146-300 ; 1920 ; 380
+British Aerospace ATP ; 800 ; 260
+Jetstream J41 ; 452 ; 295
+Bombardier Dash 8-Q300 ; 900 ; 280
+Bombardier Dash 8-Q400NextGen ; 860 ; 350
+Bombardier CRJ 200 ; 1100 ; 424
+Bombardier CRJ 700 ; 1450 ; 447
+Bombardier CRJ 900 ; 1600 ; 447
+Bombardier CRJ 900ER ; 1700 ; 447
+Bombardier CRJ 1000 ; 1740 ; 447
+Bombardier CS300 ; 2100 ; 450
+Beechcraft 1900C ; 400 ; 260
+ATR 42-320 ; 450 ; 240
+ATR 72-500 ; 620 ; 275
+Saab 2000 ; 950 ; 350
+Lockheed L-188A Electra ; 2000 ; 324
+Lockheed L1011-500 Tristar ; 8000 ; 465
+Lockheed Constellation ; 1200 ; 280
+Convair 880 ; 5600 ; 470
+Convair 990 ; 6300 ; 480
+Convair 990A ; 5800 ; 480
+Boeing 707-320 ; 7000 ; 460
+Boeing 707-420 ; 6400 ; 460
+Boeing 707-320B ; 5500 ; 470
+Boeing 707-120B ; 4900 ; 470
+Boeing 717-200 ; 2200 ; 438
+Boeing 727-100 ; 4140 ; 460
+Boeing 727-200 ; 4500 ; 460
+Boeing 727-200 Advanced ; 4860 ; 460
+Boeing 737-100 ; 2500 ; 430
+Boeing 737-200 ; 2800 ; 430
+Boeing 737-300 ; 2400 ; 430
+Boeing 737-400 ; 2600 ; 430
+Boeing 737-500 ; 2400 ; 430
+Boeing 737-700 ; 2420 ; 450
+Boeing 737-800 ; 2530 ; 450
+Boeing 747-100 ; 11800 ; 490
+Boeing 747-300 ; 11300 ; 490
+Boeing 747-400 ; 10230 ; 490
+Boeing 747-8 ; 9600 ; 490
+Boeing 757-200 ; 3320 ; 460
+Boeing 777-200 ; 6080 ; 480
+Boeing 777-200ER ; 6630 ; 480
+Boeing 777-200LR ; 6800 ; 484
+Boeing 777-300ER ; 7500 ; 484
+Boeing 767-200 ; 4500 ; 460
+Boeing 767-300 ; 4800 ; 460
+Boeing 767-300ER ; 4940 ; 460
+Boeing 787-8 ; 4900 ; 488
+Boeing 787-9 ; 5600 ; 488
+DC-8-61 ; 5900 ; 460
+DC-8-62 ; 5300 ; 460
+DC-8-63 ; 5400 ; 460
+DC-8-73 ; 4880 ; 460
+DC-9-20 ; 2500 ; 430
+DC-9-40 ; 2900 ; 430
+MD-83 ; 3060 ; 440
+MD-90 ; 2800 ; 440
+DC-10-10 Domestic ; 6940 ; 470
+DC-10-20 ; 8140 ; 470
+DC-10-30 ; 8300 ; 470
+MD-11 ; 7625 ; 470
+Airbus A300 ; 4770 ; 445
+Airbus A319-100 ; 2374 ; 447
+Airbus A320 ; 2430 ; 447
+Airbus A321-100 ; 2885 ; 447
+Airbus A321-231 ; 2740 ; 447
+Airbus A330-200 ; 5590 ; 470
+Airbus A330-300 ; 5700 ; 470
+Airbus A340-300 ; 6500 ; 470
+Airbus A340-500 ; 8000 ; 470
+Airbus A350-900 ; 5800 ; 488
+Airbus A380 ; 11500 ; 490
+Embraer E-170 ; 1530 ; 447
+Embraer E-175 ; 1650 ; 447
+Embraer E-190 ; 1970 ; 447
+Embraer E-195 ; 1950 ; 447
