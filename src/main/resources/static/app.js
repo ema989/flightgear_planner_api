@@ -64,7 +64,7 @@ const MSG = {
 
   // Log — fuel
   LOG_FUEL_START: (plane) => `Calcolo carburante per: ${plane}`,
-  LOG_FUEL_OK: (plane, fuel) => `Carburante calcolato per ${plane}: ${fuel} kg.`,
+  LOG_FUEL_OK: (plane, fuel) => `Carburante calcolato per ${plane}: ${fuel} lbs (${(fuel * 0.453592).toFixed(2)} Kg).`,
   LOG_FUEL_NO_PLANE: 'Selezionare il tipo di aeromobile.',
   LOG_FUEL_NET_ERROR: 'Errore di rete durante il calcolo del carburante.',
 };
@@ -627,7 +627,7 @@ function _hideIcaoTooltip(el) {
 
 function buildXmlContent() {
   if (globalData.flightplan == null)
-    return;
+    return null;
   return atob(globalData.flightplan.xmlBase64Flightplan);
 }
 
@@ -639,6 +639,8 @@ function saveFlightPlanXml() {
   let xmlContent;
   try {
     xmlContent = buildXmlContent();
+    if (xmlContent == null)
+      return;
     console.info("XML:\n" + xmlContent);
   } catch (err) {
     console.error('[saveFlightPlanXml] Errore nella generazione XML:', err);
@@ -768,8 +770,6 @@ function initUI() {
 
   // ── CALCULATE ─────────────────────────────────────────────
   document.getElementById('btnCalculate').addEventListener('click', async function () {
-    resetMap();
-
     const dep = (getSidebarValue('depIcao') || '').trim();
     const arr = (getSidebarValue('arrIcao') || '').trim();
     if (!dep || !arr) {
@@ -818,19 +818,34 @@ function initUI() {
 
   function getRutePlanningData() {
     return {
-      icaoDep: getSidebarValue('depIcao'),
-      depLnz: getSidebarValue('depLzone'),
-      sid: getSidebarValue('sid'),
-      sidTr: getSidebarValue('sidTrans'),
-      icaoArr: getSidebarValue('arrIcao'),
-      arrLnz: getSidebarValue('arrLzone'),
-      star: getSidebarValue('star'),
-      starTr: getSidebarValue('starTrans'),
-      approach: getSidebarValue('approach'),
-      approachTr: getSidebarValue('appTrans'),
-      airwayType: getSidebarValue('flightType'),
-      pathAlgorithm: getSidebarValue('flightPath')
+      icaoDep: getSidebarValue('depIcao').trim(),
+      depLnz: getSidebarValue('depLzone').trim(),
+      sid: getSidebarValue('sid').trim(),
+      sidTr: getSidebarValue('sidTrans').trim(),
+      icaoArr: getSidebarValue('arrIcao').trim(),
+      arrLnz: getSidebarValue('arrLzone').trim(),
+      star: getSidebarValue('star').trim(),
+      starTr: getSidebarValue('starTrans').trim(),
+      approach: getSidebarValue('approach').trim(),
+      approachTr: getSidebarValue('appTrans').trim(),
+      airwayType: getSidebarValue('flightType').trim(),
+      pathAlgorithm: getSidebarValue('flightPath').trim(),
+      speed: getSidebarValue('speed').trim(),
+      altitude: getSidebarValue('altitude').trim(),
+      climbRate: getSidebarValue('clbRatio').trim(),
+      descendRatio: getSidebarValue('dscRatio').trim()
     };
+  }
+
+  function getFuelPlanningData() {
+    return {
+      model: getSidebarValue('plane'),
+      cruiseLen: globalData.flightplan.length,
+      speed: getSidebarValue('speed').trim(),
+      altitude: getSidebarValue('altitude').trim(),
+      clbRatio: getSidebarValue('clbRatio').trim(),
+      dscRatio: getSidebarValue('dscRatio').trim()
+    }
   }
 
   // ── SAVE XML ─────────────────────────────────────────────────
@@ -872,11 +887,7 @@ function initUI() {
     const requestObj = getRutePlanningData();
 
     try {
-      const response = await fetch(
-        API_BASE + '/nav?speed=' + encodeURIComponent(speed)
-        + '&altitude=' + encodeURIComponent(altitude)
-        + '&clbRatio=' + encodeURIComponent(clbRatio || '')
-        + '&dscRatio=' + encodeURIComponent(dscRatio || ''), {
+      const response = await fetch(API_BASE + '/nav', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(requestObj)
@@ -917,23 +928,19 @@ function initUI() {
     log(MSG.LOG_FUEL_START(plane));
     setStatus(MSG.STATUS_FUEL_CALC);
 
-    const model = document.getElementById('plane').value;
-    const clbTime = globalData.flightplan.climbTime_h;
-    const crTime = globalData.flightplan.cruiseTime_h;
-    const dscTime = globalData.flightplan.descendTime_h;
+    const requestObj = getFuelPlanningData();
 
     try {
-      const response = await fetch(
-        API_BASE + '/plane/fuel?model=' + encodeURIComponent(model)
-        + '&clbTime=' + clbTime
-        + '&crTime=' + crTime
-        + '&dscTime=' + dscTime
-      );
+      const response = await fetch(API_BASE + '/plane', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestObj)
+      });
 
       if (response.ok) {
         const data = await response.json();
         console.info(data);
-        const fuel = data.totalFuel != null ? data.totalFuel.toFixed(1) : '—';
+        const fuel = data.total != null ? data.total.toFixed(2) : '—';
         log(MSG.LOG_FUEL_OK(plane, fuel));
         setStatus(MSG.STATUS_FUEL_OK);
       } else {
@@ -1179,6 +1186,8 @@ function printRoute(data) {
   var coords = null;
   var icon = null;
   var text = null;
+
+  resetMap();
 
   for (const wp of waypointArray) {
     point = wp.point;
