@@ -12,14 +12,9 @@ public record PathSearchRequestDTO(
         String approach,
         String approachTr,
         String airwayType,
-        String pathAlgorithm) {
-
-    @Override
-    public String toString() {
-        return "PathSearchRequestDTO [icaoDep=" + icaoDep + ", depLnz=" + depLnz + ", sid=" + sid + ", sidTr=" + sidTr
-                + ", icaoArr=" + icaoArr + ", arrLnz=" + arrLnz + ", star=" + star + ", starTr=" + starTr
-                + ", approach=" + approach + ", approachTr=" + approachTr + ", airwayType=" + airwayType
-                + ", pathAlgorithm=" + pathAlgorithm + "]";
-    }
-
+        String pathAlgorithm,
+        String speed,
+        String altitude,
+        String climbRate,
+        String descendRatio) {
 }
