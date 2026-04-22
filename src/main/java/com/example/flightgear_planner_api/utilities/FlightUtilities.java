@@ -84,17 +84,17 @@ public final class FlightUtilities {
 
     /**
      * @param hourlyConsumption plane consumption in lbs/h
-     * @param climbTime         time in h
-     * @param cruiseTime        time in h
-     * @param descendTime       time in h
+     * @param climbTime_h       time in h
+     * @param cruiseTime_h      time in h
+     * @param descendTime_h     time in h
      * @return FuelData object with ammounts in lbs
      */
-    public static FuelData calculateFuelAmmount(double hourlyConsumption, double climbTime, double cruiseTime,
-            double descendTime) {
+    public static FuelData calculateFuelAmount(double hourlyConsumption, double climbTime_h, double cruiseTime_h,
+            double descendTime_h) {
         double taxi = hourlyConsumption * 0.15 * 0.25;
-        double climb = hourlyConsumption * 1.25 * (climbTime * 1.1); // 1.1 is overhead.
-        double cruise = hourlyConsumption * cruiseTime;
-        double descend = hourlyConsumption * 0.6 * descendTime;
+        double climb = hourlyConsumption * 1.25 * (climbTime_h * 1.1); // 1.1 is overhead.
+        double cruise = hourlyConsumption * cruiseTime_h;
+        double descend = hourlyConsumption * 0.6 * descendTime_h;
         double contingency = (climb + cruise + descend) * 0.05;
         double reserve = hourlyConsumption * 0.5;
 
