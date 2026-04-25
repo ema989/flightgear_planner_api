@@ -102,14 +102,27 @@ public final class FlightUtilities {
 
     public static FuelData calculateFuelAmount(double cruiseLen, double vRef, double vActual, double cruiseAlt,
             double clbRatio, double dscRatio, double baseHourlyConsumption) {
-        double climbTime_h = cruiseAlt / (clbRatio * 60);
-        double descendTime_h = cruiseAlt / (dscRatio * 60);
+        double climbTime_h = (clbRatio == 0) ? 0 : cruiseAlt / (clbRatio * 60);
+        double descendTime_h = (dscRatio == 0) ? 0 : cruiseAlt / (dscRatio * 60);
         double climbLen = (vActual * 0.75) * climbTime_h;
         double descendLen = (vActual * 0.85) * descendTime_h;
         double realCruiseLen = cruiseLen - climbLen - descendLen;
         double cruiseTime_h = realCruiseLen / vActual;
 
-        return calculateFuelAmount(baseHourlyConsumption, vRef, vActual, climbTime_h, cruiseTime_h, descendTime_h);
+        // Calcoliamo il fattore di correzione basato sulla velocità.
+        // Se vActual > vRef, il consumo orario aumenta.
+        double speedFactor = Math.pow(vActual / vRef, 2);
+        double actualCruiseConsumption = baseHourlyConsumption * speedFactor;
+
+        double taxi = baseHourlyConsumption * 0.15 * 0.25;
+        double climb = baseHourlyConsumption * 1.25 * (climbTime_h * 1.1);
+        double cruise = actualCruiseConsumption * cruiseTime_h;
+        double descend = baseHourlyConsumption * 0.6 * descendTime_h;
+
+        double contingency = (climb + cruise + descend) * 0.05;
+        double reserve = baseHourlyConsumption * 0.5;
+
+        return new FuelData(taxi, climb, cruise, descend, contingency, reserve);
     }
 
     /**

@@ -60,8 +60,8 @@ public class Utils {
 
             cruiseAltitude = FlightUtilities.parseAltitudeFt(request.altitude());
 
-            clbRatio = Integer.parseInt(request.clbRatio());
-            dscRatio = Integer.parseInt(request.dscRatio());
+            clbRatio = request.clbRatio().isBlank() ? 0 : Integer.parseInt(request.clbRatio());
+            dscRatio = request.dscRatio().isBlank() ? 0 : Integer.parseInt(request.dscRatio());
 
             if (request.speed().matches("^[0-9]{2,}$"))
                 tasSpeed = FlightUtilities.parseTasSpeed(request.speed());
