@@ -931,7 +931,7 @@ function initUI() {
     const requestObj = getFuelPlanningData();
 
     try {
-      const response = await fetch(API_BASE + '/plane', {
+      const response = await fetch(API_BASE + '/utils/fuelcalc', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(requestObj)
