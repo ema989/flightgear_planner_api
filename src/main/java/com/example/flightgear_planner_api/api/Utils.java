@@ -10,9 +10,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
-public class Metar {
+public class Utils {
 
-    @GetMapping("/metar")
+    @GetMapping("/utils/metar")
     public ResponseEntity<String> getMetarData(@RequestParam String ICAO) {
         MetarHttpResponse response = MetarRequest.getMetarData(ICAO);
         return ResponseEntity.status(response.getStatusCode()).body(response.getBody());
