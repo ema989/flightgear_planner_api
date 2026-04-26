@@ -27,14 +27,6 @@ public class Airport {
         this.dataManager = Objects.requireNonNull(dataManager, "dataManager can't be null");
     }
 
-    @GetMapping("/ports/existence")
-    public ResponseEntity<Void> checkExists(@RequestParam String ICAO) {
-        boolean found = dataManager.checkIfIcaoExists(ICAO);
-        if (found)
-            return ResponseEntity.ok(null);
-        return ResponseEntity.notFound().build();
-    }
-
     @GetMapping("/ports")
     public ResponseEntity<Port> getAirportInfo(@RequestParam String ICAO) {
         Optional<Port> result = dataManager.getPort(ICAO.toUpperCase());
