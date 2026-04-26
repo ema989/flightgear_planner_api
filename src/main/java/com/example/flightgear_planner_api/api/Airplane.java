@@ -1,16 +1,19 @@
 package com.example.flightgear_planner_api.api;
 
+import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
 
 import org.springframework.web.bind.annotation.RestController;
 
+import com.example.flightgear_planner_api.airplane_data.entities.Plane;
 import com.example.flightgear_planner_api.utilities.AirDataManager;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 public class Airplane {
@@ -23,9 +26,15 @@ public class Airplane {
         this.dataManager = Objects.requireNonNull(dataManager, "dataManager can't be null");
     }
 
-    @GetMapping("/planes")
+    @GetMapping(value = "/planes", params = "!model")
     public ResponseEntity<List<String>> getPlaneModelList() {
         return ResponseEntity.ok(dataManager.getPlaneModelList());
     }
 
+    @GetMapping(value = "/planes", params = "model")
+    public ResponseEntity<Plane> getPlane(@RequestParam String model) {
+        return dataManager.getPlane(new String(Base64.getUrlDecoder().decode(model)))
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
 }
