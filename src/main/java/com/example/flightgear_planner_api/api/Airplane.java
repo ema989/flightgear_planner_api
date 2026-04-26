@@ -23,7 +23,7 @@ public class Airplane {
         this.dataManager = Objects.requireNonNull(dataManager, "dataManager can't be null");
     }
 
-    @GetMapping("/plane")
+    @GetMapping("/planes")
     public ResponseEntity<List<String>> getPlaneModelList() {
         return ResponseEntity.ok(dataManager.getPlaneModelList());
     }

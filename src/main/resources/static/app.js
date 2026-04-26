@@ -1353,7 +1353,7 @@ function printRoute(data) {
 
 async function setPlaneComboBox() {
   try {
-    const response = await fetch(API_BASE + '/plane');
+    const response = await fetch(API_BASE + '/planes');
     if (response.ok) {
       const data = await response.json();
       populatePlane(data);
