@@ -23,13 +23,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
-public class Utils {
+public class UtilsApi {
 
-    private static final Logger log = LoggerFactory.getLogger(Utils.class);
+    private static final Logger log = LoggerFactory.getLogger(UtilsApi.class);
 
     private final AirDataManager dataManager;
 
-    public Utils(AirDataManager dataManager) {
+    public UtilsApi(AirDataManager dataManager) {
         this.dataManager = Objects.requireNonNull(dataManager, "dataManager can't be null");
     }
 

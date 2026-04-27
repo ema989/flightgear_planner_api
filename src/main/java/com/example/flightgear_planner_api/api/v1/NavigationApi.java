@@ -27,14 +27,14 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
-public class Navigation {
+public class NavigationApi {
 
-    private static final Logger log = LoggerFactory.getLogger(Navigation.class);
+    private static final Logger log = LoggerFactory.getLogger(NavigationApi.class);
 
     private final NavCalculator navCalculator;
     private final AirDataManager dataManager;
 
-    public Navigation(NavCalculator navCalculator, AirDataManager dataManager) {
+    public NavigationApi(NavCalculator navCalculator, AirDataManager dataManager) {
         this.navCalculator = Objects.requireNonNull(navCalculator, "navCalculator can't be null");
         this.dataManager = Objects.requireNonNull(dataManager, "dataManager can't be null");
     }

@@ -16,13 +16,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
-public class Airplane {
+public class AirplaneApi {
 
-    private static final Logger log = LoggerFactory.getLogger(Airplane.class);
+    private static final Logger log = LoggerFactory.getLogger(AirplaneApi.class);
 
     private final AirDataManager dataManager;
 
-    public Airplane(AirDataManager dataManager) {
+    public AirplaneApi(AirDataManager dataManager) {
         this.dataManager = Objects.requireNonNull(dataManager, "dataManager can't be null");
     }
 

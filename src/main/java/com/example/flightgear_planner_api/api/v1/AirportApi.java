@@ -19,11 +19,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
-public class Airport {
+public class AirportApi {
 
     private final AirDataManager dataManager;
 
-    public Airport(AirDataManager dataManager) {
+    public AirportApi(AirDataManager dataManager) {
         this.dataManager = Objects.requireNonNull(dataManager, "dataManager can't be null");
     }
 
