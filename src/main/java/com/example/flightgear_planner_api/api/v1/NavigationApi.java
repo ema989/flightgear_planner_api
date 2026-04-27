@@ -25,8 +25,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 
 @RestController
+@RequestMapping("/api/v1/nav")
 public class NavigationApi {
 
     private static final Logger log = LoggerFactory.getLogger(NavigationApi.class);
@@ -39,19 +41,19 @@ public class NavigationApi {
         this.dataManager = Objects.requireNonNull(dataManager, "dataManager can't be null");
     }
 
-    @GetMapping("/nav/algo")
+    @GetMapping("/algo")
     public ResponseEntity<List<PathAlgorithm>> getAlogorithms() {
         List<PathAlgorithm> algoList = List.of(NavCalculator.PathAlgorithm.values());
         return ResponseEntity.ok(algoList);
     }
 
-    @GetMapping("/nav/seg")
+    @GetMapping("/seg")
     public ResponseEntity<List<AirwaySegmentType>> getSegmentTypes() {
         List<AirwaySegmentType> segTypeList = List.of(AirwaySegmentType.values());
         return ResponseEntity.ok(segTypeList);
     }
 
-    @PostMapping(value = "/nav", consumes = { "application/json" })
+    @PostMapping(consumes = { "application/json" })
     public ResponseEntity<FlightplanDTO> getRoute(@RequestBody PathSearchRequestDTO request) {
         log.info("[PATH SEARCH REQUEST] {}", request.toString());
 

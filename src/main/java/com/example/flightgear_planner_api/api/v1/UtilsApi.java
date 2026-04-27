@@ -20,9 +20,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
+@RequestMapping("/api/v1/utils")
 public class UtilsApi {
 
     private static final Logger log = LoggerFactory.getLogger(UtilsApi.class);
@@ -33,13 +35,13 @@ public class UtilsApi {
         this.dataManager = Objects.requireNonNull(dataManager, "dataManager can't be null");
     }
 
-    @GetMapping("/utils/metar")
+    @GetMapping("/metar")
     public ResponseEntity<String> getMetarData(@RequestParam String ICAO) {
         MetarHttpResponse response = MetarRequest.getMetarData(ICAO);
         return ResponseEntity.status(response.getStatusCode()).body(response.getBody());
     }
 
-    @PostMapping(value = "/utils/fuelcalc", consumes = { "application/json" })
+    @PostMapping(value = "/fuelcalc", consumes = { "application/json" })
     public ResponseEntity<FuelDataDTO> calculateFuel(@RequestBody FuelCalcRequestDTO request) {
         Optional<Plane> planeResult = dataManager.getPlane(request.model());
         int tasSpeed;
