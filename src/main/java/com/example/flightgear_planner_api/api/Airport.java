@@ -27,13 +27,10 @@ public class Airport {
         this.dataManager = Objects.requireNonNull(dataManager, "dataManager can't be null");
     }
 
-    @GetMapping("/ports")
-    public ResponseEntity<Port> getAirportInfo(@RequestParam String ICAO) {
-        Optional<Port> result = dataManager.getPort(ICAO.toUpperCase());
-
-        if (result.isEmpty())
-            return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(result.get());
+    @GetMapping("/ports/{ICAO}")
+    public ResponseEntity<Port> getAirportInfo(@PathVariable String ICAO) {
+        return dataManager.getPort(ICAO.toUpperCase()).map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @GetMapping("/ports/{ICAO}/lndzone")

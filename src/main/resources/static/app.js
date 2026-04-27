@@ -535,7 +535,7 @@ async function checkIcaoExistence(icao, elOrId) {
 
   try {
     const response = await fetch(
-      API_BASE + '/ports?ICAO=' + encodeURIComponent(icao)
+      API_BASE + '/ports/' + encodeURIComponent(icao)
     );
 
     if (response.status === 404) {
