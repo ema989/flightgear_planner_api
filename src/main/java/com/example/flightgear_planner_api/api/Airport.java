@@ -111,67 +111,51 @@ public class Airport {
 
     /*******************************/
 
-    @GetMapping("/ports/procedures")
-    public ResponseEntity<Procedure> getProcedure(@RequestParam String ICAO) {
-        Optional<Procedure> result = dataManager.getProcedure(ICAO.toUpperCase());
-
-        if (result.isEmpty())
-            return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(result.get());
+    @GetMapping("/ports/available-procedures")
+    public ResponseEntity<List<String>> getAvailableProcedures() {
+        return ResponseEntity.ok(dataManager.getProcedureMap().keySet().stream().map(String::new).sorted().toList());
     }
 
-    @GetMapping(value = "/ports/procedures/{icao}/sid", params = "!id")
-    public ResponseEntity<List<Sid>> getSidList(@PathVariable String icao) {
-        List<Sid> sidList = dataManager.getSidList(icao.toUpperCase());
-
-        if (sidList.isEmpty())
-            return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(sidList);
+    @GetMapping("/ports/{ICAO}/procedures")
+    public ResponseEntity<Procedure> getProceduresByIcao(@PathVariable String ICAO) {
+        return dataManager.getProcedure(ICAO.toUpperCase()).map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @GetMapping(value = "/ports/procedures/{icao}/sid", params = "id")
-    public ResponseEntity<Sid> getSid(@PathVariable String icao, @RequestParam String id) {
-        Optional<Sid> result = dataManager.getSid(icao.toUpperCase(), id);
-
-        if (result.isEmpty())
-            return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(result.get());
+    @GetMapping("/ports/{ICAO}/procedures/sid/{sid}")
+    public ResponseEntity<Sid> getSid(@PathVariable String ICAO, @PathVariable String sid) {
+        return dataManager.getSid(ICAO.toUpperCase(), sid).map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @GetMapping(value = "/ports/procedures/{icao}/star", params = "!id")
-    public ResponseEntity<List<Star>> getStarList(@PathVariable String icao) {
-        List<Star> starList = dataManager.getStarList(icao.toUpperCase());
-
-        if (starList.isEmpty())
-            return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(starList);
+    @GetMapping("/ports/{ICAO}/procedures/star/{star}")
+    public ResponseEntity<Star> getStar(@PathVariable String ICAO, @PathVariable String star) {
+        return dataManager.getStar(ICAO.toUpperCase(), star).map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @GetMapping(value = "/ports/procedures/{icao}/star", params = "id")
-    public ResponseEntity<Star> getStar(@PathVariable String icao, @RequestParam String id) {
-        Optional<Star> result = dataManager.getStar(icao.toUpperCase(), id);
-
-        if (result.isEmpty())
-            return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(result.get());
+    @GetMapping("/ports/{ICAO}/procedures/approach/{approach}")
+    public ResponseEntity<Approach> getApproach(@PathVariable String ICAO, @PathVariable String approach) {
+        return dataManager.getApproach(ICAO.toUpperCase(), approach).map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @GetMapping(value = "/ports/procedures/{icao}/approach", params = "!id")
-    public ResponseEntity<List<Approach>> getApproachList(@PathVariable String icao) {
-        List<Approach> sidList = dataManager.getApproachList(icao.toUpperCase());
-
-        if (sidList.isEmpty())
-            return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(sidList);
+    @GetMapping("/ports/{ICAO}/procedures/sid")
+    public ResponseEntity<List<Sid>> getSidList(@PathVariable String ICAO) {
+        List<Sid> sidList = dataManager.getSidList(ICAO.toUpperCase());
+        return sidList.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(sidList);
     }
 
-    @GetMapping(value = "/ports/procedures/{icao}/approach", params = "id")
-    public ResponseEntity<Approach> getApproach(@PathVariable String icao, @RequestParam String id) {
-        Optional<Approach> result = dataManager.getApproach(icao.toUpperCase(), id);
+    @GetMapping("/ports/{ICAO}/procedures/star")
+    public ResponseEntity<List<Star>> getStarList(@PathVariable String ICAO) {
+        List<Star> starList = dataManager.getStarList(ICAO.toUpperCase());
+        return starList.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(starList);
+    }
 
-        if (result.isEmpty())
-            return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(result.get());
+    @GetMapping("/ports/{ICAO}/procedures/approach")
+    public ResponseEntity<List<Approach>> getApproachList(@PathVariable String ICAO) {
+        List<Approach> approachList = dataManager.getApproachList(ICAO.toUpperCase());
+        return approachList.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(approachList);
     }
 
 }
