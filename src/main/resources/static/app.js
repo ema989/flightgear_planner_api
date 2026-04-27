@@ -1009,7 +1009,7 @@ async function setFlightPathComboBox() {
 
 async function fetchLandingZonesByIcao(icao) {
   try {
-    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/lndzone');
+    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/lnd-zones');
     if (!response.ok) return [];
     return await response.json();
   } catch (err) {
@@ -1049,7 +1049,7 @@ function setDepartureLandingZoneListener() {
 
 async function fetchSidTransitionDenominations(icao, sid) {
   try {
-    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/procedures/sid/transNames?sid=' + sid);
+    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/procedures/sid/trans-names?sid=' + sid);
     if (!response.ok) return [];
     return await response.json();
   } catch (err) {
@@ -1123,7 +1123,7 @@ function setArriveLandingZoneListener() {
 
 async function fetchStarTransitionDenominations(icao, star) {
   try {
-    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/procedures/star/transNames?star=' + star);
+    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/procedures/star/trans-names?star=' + star);
     if (!response.ok) return [];
     return await response.json();
   } catch (err) {
@@ -1152,7 +1152,7 @@ function setStarListener() {
 
 async function fetchApproachTransitionDenominations(icao, app) {
   try {
-    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/procedures/approach/transNames?approach=' + app);
+    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/procedures/approach/trans-names?approach=' + app);
     if (!response.ok) return [];
     return await response.json();
   } catch (err) {
