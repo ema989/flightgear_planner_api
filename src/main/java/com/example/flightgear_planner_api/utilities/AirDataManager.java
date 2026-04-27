@@ -630,35 +630,24 @@ public final class AirDataManager {
         return intersectionMap.get(id).stream().filter(i -> i.getCoordinates().equals(refCoordinates)).toList();
     }
 
-    public Optional<? extends MapPoint> getPoint(String id, Coordinates coordinates) {
-        Objects.requireNonNull(coordinates, "coordinates can't be null");
-
-        if (id == null)
-            return Optional.empty();
-        if (navAidMap.containsKey(id))
-            return navAidMap.get(id)
-                    .stream()
-                    .filter(navAid -> navAid.getCoordinates().equals(coordinates))
-                    .max(Comparator.comparingInt(navAid -> navAid.getNavAidType().getPriority()));
-        if (fixMap.containsKey(id))
-            return fixMap.get(id)
-                    .stream()
-                    .filter(fix -> fix.getCoordinates().equals(coordinates))
-                    .findFirst();
-        if (intersectionMap.containsKey(id))
-            return intersectionMap.get(id)
-                    .stream()
-                    .filter(fix -> fix.getCoordinates().equals(coordinates))
-                    .findFirst();
-
-        return Optional.empty();
-    }
-
     public List<? extends MapPoint> getPoints(String id) {
         if (id == null)
             return List.of();
         return Stream.of(navAidMap.getOrDefault(id, List.of()), fixMap.getOrDefault(id, List.of()),
                 intersectionMap.getOrDefault(id, List.of())).flatMap(List::stream).toList();
+    }
+
+    public List<? extends MapPoint> getPoints(Coordinates coordinates, int range) {
+        Objects.requireNonNull(coordinates, "coordinates can't be null");
+
+        if (range <= 0)
+            throw new IllegalArgumentException("range can't be zero or negative");
+
+        return Stream.of(navAidMap, fixMap, intersectionMap)
+                .flatMap(map -> map.values().stream())
+                .flatMap(List::stream)
+                .filter(point -> EarthMath.distVincentyNm(coordinates, point.getCoordinates()) <= range)
+                .toList();
     }
 
     /*********************
