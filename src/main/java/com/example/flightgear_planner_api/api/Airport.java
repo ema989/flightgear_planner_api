@@ -37,9 +37,7 @@ public class Airport {
     public ResponseEntity<List<String>> getLandingZones(@PathVariable String ICAO) {
         List<String> idList = dataManager.getLandingZoneIdByIcao(ICAO.toUpperCase());
 
-        if (idList.isEmpty())
-            return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(idList);
+        return idList.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(idList);
     }
 
     @GetMapping("/ports/{ICAO}/procedures/sid/names")
@@ -49,9 +47,7 @@ public class Airport {
                         || sid.getRunways().isEmpty())
                 .map(sid -> sid.getName()).toList();
 
-        if (sidList.isEmpty())
-            return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(sidList);
+        return sidList.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(sidList);
     }
 
     @GetMapping("/ports/{ICAO}/procedures/sid/trans-names")
@@ -65,10 +61,7 @@ public class Airport {
 
         sidTrList = result.get().getSidTransitionList().stream().map(sidTr -> sidTr.getName()).toList();
 
-        if (sidTrList.isEmpty())
-            return ResponseEntity.notFound().build();
-
-        return ResponseEntity.ok(sidTrList);
+        return sidTrList.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(sidTrList);
     }
 
     @GetMapping("/ports/{ICAO}/procedures/star/names")
@@ -78,9 +71,7 @@ public class Airport {
                         || star.getRunways().isEmpty())
                 .map(star -> star.getName()).toList();
 
-        if (starList.isEmpty())
-            return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(starList);
+        return starList.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(starList);
     }
 
     @GetMapping("/ports/{ICAO}/procedures/star/trans-names")
@@ -94,19 +85,14 @@ public class Airport {
 
         starTrList = result.get().getStarTransitionList().stream().map(starTr -> starTr.getName()).toList();
 
-        if (starTrList.isEmpty())
-            return ResponseEntity.notFound().build();
-
-        return ResponseEntity.ok(starTrList);
+        return starTrList.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(starTrList);
     }
 
     @GetMapping("/ports/{ICAO}/procedures/approach/names")
     public ResponseEntity<List<String>> getApproachDenominationList(@PathVariable String ICAO) {
         List<String> appList = dataManager.getApproachList(ICAO).stream().map(app -> app.getName()).toList();
 
-        if (appList.isEmpty())
-            return ResponseEntity.notFound().build();
-        return ResponseEntity.ok(appList);
+        return appList.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(appList);
     }
 
     @GetMapping("/ports/{ICAO}/procedures/approach/trans-names")
@@ -120,10 +106,7 @@ public class Airport {
 
         appTrList = result.get().getApproachTransitionList().stream().map(appTr -> appTr.getName()).toList();
 
-        if (appTrList.isEmpty())
-            return ResponseEntity.notFound().build();
-
-        return ResponseEntity.ok(appTrList);
+        return appTrList.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(appTrList);
     }
 
     /*******************************/
