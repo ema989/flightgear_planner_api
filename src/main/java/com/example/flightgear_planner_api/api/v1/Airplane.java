@@ -1,4 +1,4 @@
-package com.example.flightgear_planner_api.api;
+package com.example.flightgear_planner_api.api.v1;
 
 import java.util.Base64;
 import java.util.List;
