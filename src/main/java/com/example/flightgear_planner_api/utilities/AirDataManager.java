@@ -609,6 +609,22 @@ public final class AirDataManager {
      * SEARCH METHOD SECTION *
      *************************/
 
+    public List<? extends NavAid> getNavAids(String id) {
+        return navAidMap.getOrDefault(id, List.of());
+    }
+
+    public List<? extends NavAid> getNavAids(Coordinates coordinates, int range) {
+        Objects.requireNonNull(coordinates, "coordinates can't be null");
+
+        if (range <= 0)
+            throw new IllegalArgumentException("range can't be zero or negative");
+
+        return navAidMap.values().stream()
+                .flatMap(List::stream)
+                .filter(navAid -> EarthMath.distVincentyNm(coordinates, navAid.getCoordinates()) <= range)
+                .toList();
+    }
+
     public List<NavAid> getNavAid(String id, Coordinates refCoordinates) {
         Objects.requireNonNull(refCoordinates, "refCoordinates can't be null");
         if (id == null || !navAidMap.containsKey(id))
@@ -616,11 +632,43 @@ public final class AirDataManager {
         return navAidMap.get(id).stream().filter(navAid -> navAid.getCoordinates().equals(refCoordinates)).toList();
     }
 
+    public List<? extends Fix> getFix(String id) {
+        return fixMap.getOrDefault(id, List.of());
+    }
+
+    public List<? extends Fix> getFix(Coordinates coordinates, int range) {
+        Objects.requireNonNull(coordinates, "coordinates can't be null");
+
+        if (range <= 0)
+            throw new IllegalArgumentException("range can't be zero or negative");
+
+        return fixMap.values().stream()
+                .flatMap(List::stream)
+                .filter(fix -> EarthMath.distVincentyNm(coordinates, fix.getCoordinates()) <= range)
+                .toList();
+    }
+
     public List<Fix> getFix(String id, Coordinates refCoordinates) {
         Objects.requireNonNull(refCoordinates, "refCoordinates can't be null");
         if (id == null || !fixMap.containsKey(id))
             return List.of();
         return fixMap.get(id).stream().filter(fix -> fix.getCoordinates().equals(refCoordinates)).toList();
+    }
+
+    public List<Intersection> getIntersection(String id) {
+        return intersectionMap.getOrDefault(id, List.of());
+    }
+
+    public List<? extends Intersection> getIntersection(Coordinates coordinates, int range) {
+        Objects.requireNonNull(coordinates, "coordinates can't be null");
+
+        if (range <= 0)
+            throw new IllegalArgumentException("range can't be zero or negative");
+
+        return intersectionMap.values().stream()
+                .flatMap(List::stream)
+                .filter(intersection -> EarthMath.distVincentyNm(coordinates, intersection.getCoordinates()) <= range)
+                .toList();
     }
 
     public List<Intersection> getIntersection(String id, Coordinates refCoordinates) {
@@ -648,6 +696,10 @@ public final class AirDataManager {
                 .flatMap(List::stream)
                 .filter(point -> EarthMath.distVincentyNm(coordinates, point.getCoordinates()) <= range)
                 .toList();
+    }
+
+    public List<? extends AirwaySegment> getSegmentListById(String id) {
+        return segmentList.stream().filter(seg -> seg.getSegmentId().equals(id)).toList();
     }
 
     /*********************
