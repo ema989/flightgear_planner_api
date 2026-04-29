@@ -12,6 +12,7 @@ import com.example.flightgear_planner_api.air_data.entities.Procedure;
 import com.example.flightgear_planner_api.air_data.entities.Procedure.Approach;
 import com.example.flightgear_planner_api.air_data.entities.Procedure.Sid;
 import com.example.flightgear_planner_api.air_data.entities.Procedure.Star;
+import com.example.flightgear_planner_api.dto.PortDenominationDTO;
 import com.example.flightgear_planner_api.utilities.AirDataManager;
 
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,6 +28,15 @@ public class AirportApi {
 
     public AirportApi(AirDataManager dataManager) {
         this.dataManager = Objects.requireNonNull(dataManager, "dataManager can't be null");
+    }
+
+    @GetMapping
+    public ResponseEntity<List<PortDenominationDTO>> getPortDenominations() {
+        List<PortDenominationDTO> denominations = dataManager.getPortMap().entrySet().stream()
+                .map(entry -> new PortDenominationDTO(entry.getKey(), entry.getValue().getName()))
+                .toList();
+
+        return denominations.isEmpty() ? ResponseEntity.noContent().build() : ResponseEntity.ok(denominations);
     }
 
     @GetMapping("/{ICAO}")
