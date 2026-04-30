@@ -9,6 +9,7 @@ import com.example.flightgear_planner_api.network.metar.MetarRequest;
 import com.example.flightgear_planner_api.network.metar.entities.MetarHttpResponse;
 import com.example.flightgear_planner_api.utilities.AirDataManager;
 import com.example.flightgear_planner_api.utilities.FlightUtilities;
+import com.example.flightgear_planner_api.utilities.TSAGeoMag;
 import com.example.flightgear_planner_api.utilities.FlightUtilities.FuelData;
 
 import java.util.Objects;
@@ -30,9 +31,11 @@ public class UtilsApi {
     private static final Logger log = LoggerFactory.getLogger(UtilsApi.class);
 
     private final AirDataManager dataManager;
+    private final TSAGeoMag geoMag;
 
-    public UtilsApi(AirDataManager dataManager) {
+    public UtilsApi(AirDataManager dataManager, TSAGeoMag geoMag) {
         this.dataManager = Objects.requireNonNull(dataManager, "dataManager can't be null");
+        this.geoMag = Objects.requireNonNull(geoMag, "geoMag can't be null");
     }
 
     @GetMapping("/metar")
@@ -80,6 +83,63 @@ public class UtilsApi {
             log.error(e.toString());
             return ResponseEntity.badRequest().build();
         }
+    }
+
+    @GetMapping(value = "/geomag/declination", params = { "lat", "lon" })
+    public ResponseEntity<Double> getDeclination(@RequestParam double lat, @RequestParam double lon) {
+        return ResponseEntity.ok(geoMag.getDeclination(lat, lon));
+    }
+
+    @GetMapping(value = "/geomag/declination", params = { "lat", "lon", "year", "altitude" })
+    public ResponseEntity<Double> getDeclination(@RequestParam double lat, @RequestParam double lon,
+            @RequestParam double year, @RequestParam double altitude) {
+        return ResponseEntity.ok(geoMag.getDeclination(lat, lon, year, altitude));
+    }
+
+    @GetMapping(value = "/geomag/intensity", params = { "lat", "lon" })
+    public ResponseEntity<Double> getIntensity(@RequestParam double lat, @RequestParam double lon) {
+        return ResponseEntity.ok(geoMag.getIntensity(lat, lon));
+    }
+
+    @GetMapping(value = "/geomag/intensity", params = { "lat", "lon", "year", "altitude" })
+    public ResponseEntity<Double> getIntensity(@RequestParam double lat, @RequestParam double lon,
+            @RequestParam double year, @RequestParam double altitude) {
+        return ResponseEntity.ok(geoMag.getIntensity(lat, lon, year, altitude));
+    }
+
+    @GetMapping(value = "/geomag/intensity", params = { "type", "lat", "lon" })
+    public ResponseEntity<Double> getIntensity(@RequestParam String type, @RequestParam double lat,
+            @RequestParam double lon) {
+        return switch (type.toLowerCase()) {
+            case "horizontal" -> ResponseEntity.ok(geoMag.getHorizontalIntensity(lat, lon));
+            case "vertical" -> ResponseEntity.ok(geoMag.getVerticalIntensity(lat, lon));
+            case "north" -> ResponseEntity.ok(geoMag.getNorthIntensity(lat, lon));
+            case "east" -> ResponseEntity.ok(geoMag.getEastIntensity(lat, lon));
+            default -> ResponseEntity.badRequest().build();
+        };
+    }
+
+    @GetMapping(value = "/geomag/intensity", params = { "type", "lat", "lon", "year", "altitude" })
+    public ResponseEntity<Double> getIntensity(@RequestParam String type, @RequestParam double lat,
+            @RequestParam double lon, @RequestParam double year, @RequestParam double altitude) {
+        return switch (type.toLowerCase()) {
+            case "horizontal" -> ResponseEntity.ok(geoMag.getHorizontalIntensity(lat, lon, year, altitude));
+            case "vertical" -> ResponseEntity.ok(geoMag.getVerticalIntensity(lat, lon, year, altitude));
+            case "north" -> ResponseEntity.ok(geoMag.getNorthIntensity(lat, lon, year, altitude));
+            case "east" -> ResponseEntity.ok(geoMag.getEastIntensity(lat, lon));
+            default -> ResponseEntity.badRequest().build();
+        };
+    }
+
+    @GetMapping(value = "/geomag/dip-angle", params = { "lat", "lon" })
+    public ResponseEntity<Double> getDipAngle(@RequestParam double lat, @RequestParam double lon) {
+        return ResponseEntity.ok(geoMag.getDipAngle(lat, lon));
+    }
+
+    @GetMapping(value = "/geomag/dip-angle", params = { "lat", "lon", "year", "altitude" })
+    public ResponseEntity<Double> getDipAngle(@RequestParam double lat, @RequestParam double lon,
+            @RequestParam double year, @RequestParam double altitude) {
+        return ResponseEntity.ok(geoMag.getDipAngle(lat, lon, year, altitude));
     }
 
 }
