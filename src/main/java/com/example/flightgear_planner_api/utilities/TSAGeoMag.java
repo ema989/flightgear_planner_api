@@ -49,6 +49,8 @@ import java.io.StreamTokenizer;
 import java.util.Calendar;
 import java.util.GregorianCalendar;
 
+import org.springframework.stereotype.Service;
+
 // import org.apache.log4j.Logger;
 
 /**
@@ -225,6 +227,8 @@ import java.util.GregorianCalendar;
  *                              FAX: (303) 273-8600<br>
  *                     EMAIL:   quinn@ghtmail.cr.usgs.gov<br>
  */
+
+@Service
 public class TSAGeoMag
 {
     /** A logger for this class. Every class MUST have this field, if you want to log from this class.
