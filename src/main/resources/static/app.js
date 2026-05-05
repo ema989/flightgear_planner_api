@@ -768,6 +768,15 @@ function initUI() {
   _attachCruiseFieldValidator('clbRatio', isValidRatio);
   _attachCruiseFieldValidator('dscRatio', isValidRatio);
 
+  // ── ALTITUDE FIELD ────────────────────────────────────────
+
+  const altEl = document.getElementById('altitude');
+
+  altEl.addEventListener('input', () => {
+    const currValue = altEl.value;
+    altEl.value = currValue.toUpperCase();
+  });
+
   // ── CALCULATE ─────────────────────────────────────────────
   document.getElementById('btnCalculate').addEventListener('click', async function () {
     const dep = (getSidebarValue('depIcao') || '').trim();
