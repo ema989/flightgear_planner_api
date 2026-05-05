@@ -81,25 +81,6 @@ public final class FlightUtilities {
      * FUEL SECTION *
      ****************/
 
-    /**
-     * @param hourlyConsumption plane consumption in lbs/h
-     * @param climbTime_h       time in h
-     * @param cruiseTime_h      time in h
-     * @param descendTime_h     time in h
-     * @return FuelData object with ammounts in lbs
-     */
-    public static FuelData calculateFuelAmount(double hourlyConsumption, double climbTime_h, double cruiseTime_h,
-            double descendTime_h) {
-        double taxi = hourlyConsumption * 0.15 * 0.25;
-        double climb = hourlyConsumption * 1.25 * (climbTime_h * 1.1); // 1.1 is overhead.
-        double cruise = hourlyConsumption * cruiseTime_h;
-        double descend = hourlyConsumption * 0.6 * descendTime_h;
-        double contingency = (climb + cruise + descend) * 0.05;
-        double reserve = hourlyConsumption * 0.5;
-
-        return new FuelData(taxi, climb, cruise, descend, contingency, reserve);
-    }
-
     public static FuelData calculateFuelAmount(double cruiseLen, double vRef, double vActual, double cruiseAlt,
             double clbRatio, double dscRatio, double baseHourlyConsumption) {
         double climbTime_h = (clbRatio == 0) ? 0 : cruiseAlt / (clbRatio * 60);
@@ -111,45 +92,18 @@ public final class FlightUtilities {
 
         // Calcoliamo il fattore di correzione basato sulla velocità.
         // Se vActual > vRef, il consumo orario aumenta.
-        double speedFactor = Math.pow(vActual / vRef, 2);
+        double speedFactor = Math.pow(vActual / vRef, 3); // 2
         double actualCruiseConsumption = baseHourlyConsumption * speedFactor;
 
-        double taxi = baseHourlyConsumption * 0.15 * 0.25;
+        double taxi = baseHourlyConsumption * 0.3 * 2; //0.15 * 0.25
         double climb = baseHourlyConsumption * 1.25 * (climbTime_h * 1.1);
         double cruise = actualCruiseConsumption * cruiseTime_h;
         double descend = baseHourlyConsumption * 0.6 * descendTime_h;
 
-        double contingency = (climb + cruise + descend) * 0.05;
-        double reserve = baseHourlyConsumption * 0.5;
+        double contingency = (climb + cruise + descend) * 0.1;
+        double reserve = baseHourlyConsumption * 0.5 * 1.35; // 1.35 (35%) more fuel to 1.500ft to holding
 
-        return new FuelData(taxi, climb, cruise, descend, contingency, reserve);
-    }
-
-    /**
-     * @param baseHourlyConsumption consumo nominale in lbs/h (es. a velocità di
-     *                              crociera standard)
-     * @param vRef                  velocità di riferimento per il consumo base (es.
-     *                              200 kts)
-     * @param vActual               velocità pianificata per il volo (es. 250 kts)
-     *                              ... altri parametri
-     */
-    public static FuelData calculateFuelAmount(double baseHourlyConsumption, double vRef, double vActual,
-            double climbTime_h, double cruiseTime_h, double descendTime_h) {
-
-        // Calcoliamo il fattore di correzione basato sulla velocità.
-        // Se vActual > vRef, il consumo orario aumenta.
-        double speedFactor = Math.pow(vActual / vRef, 2);
-        double actualCruiseConsumption = baseHourlyConsumption * speedFactor;
-
-        double taxi = baseHourlyConsumption * 0.15 * 0.25;
-        double climb = baseHourlyConsumption * 1.25 * (climbTime_h * 1.1);
-
-        // Usiamo il consumo corretto per la crociera
-        double cruise = actualCruiseConsumption * (cruiseTime_h - climbTime_h - descendTime_h);
-
-        double descend = baseHourlyConsumption * 0.6 * descendTime_h;
-        double contingency = (climb + cruise + descend) * 0.05;
-        double reserve = baseHourlyConsumption * 0.5;
+        // Correction factor 1.1
 
         return new FuelData(taxi, climb, cruise, descend, contingency, reserve);
     }
