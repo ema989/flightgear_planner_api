@@ -90,6 +90,12 @@ public class NavigationApi {
 
             flightplan = new Flightplan.Builder()
                     .from(request.icaoDep())
+                    .sid(request.sid())
+                    .sidTransition(request.sidTr())
+                    .star(request.star())
+                    .starTransition(request.starTr())
+                    .approach(request.approach())
+                    .approachTransition(request.approachTr())
                     .to(request.icaoArr())
                     .waypoints(Flightplan.FlightplanUtils.createWaypointList(dataManager, route))
                     .build();
