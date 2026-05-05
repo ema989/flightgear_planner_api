@@ -524,13 +524,13 @@ public class Flightplan {
 
                     Element sid = doc.createElement("sid");
                     sid.setAttribute("type", "string");
-                    sid.setTextContent(flightplan.sid == null ? "(none)" : flightplan.sid);
+                    sid.setTextContent((flightplan.sid == null || flightplan.sid.isBlank()) ? "(none)" : flightplan.sid);
                     departure.appendChild(sid);
 
                     Element sidTransition = doc.createElement("transition");
                     sidTransition.setAttribute("type", "string");
                     sidTransition
-                            .setTextContent(flightplan.sidTransition == null ? "(none)" : flightplan.sidTransition);
+                            .setTextContent((flightplan.sidTransition == null || flightplan.sidTransition.isBlank()) ? "(none)" : flightplan.sidTransition);
                     departure.appendChild(sidTransition);
 
                     Element depRnw = doc.createElement("runway");
@@ -550,13 +550,13 @@ public class Flightplan {
 
                     Element star = doc.createElement("star");
                     star.setAttribute("type", "string");
-                    star.setTextContent(flightplan.star == null ? "(none)" : flightplan.star);
+                    star.setTextContent((flightplan.star == null || flightplan.star.isBlank()) ? "(none)" : flightplan.star);
                     destination.appendChild(star);
 
                     Element starTransition = doc.createElement("transition");
                     starTransition.setAttribute("type", "string");
                     starTransition
-                            .setTextContent(flightplan.starTransition == null ? "(none)" : flightplan.starTransition);
+                            .setTextContent((flightplan.starTransition == null || flightplan.starTransition.isBlank()) ? "(none)" : flightplan.starTransition);
                     destination.appendChild(starTransition);
 
                     Element arrRnw = doc.createElement("runway");
