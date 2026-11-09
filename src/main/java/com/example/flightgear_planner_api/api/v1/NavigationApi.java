@@ -134,7 +134,7 @@ public class NavigationApi {
 
         emptyStrings = List.of(cruiseSpeed, cruiseAltitude, climbRatio, descendRatio)
                 .stream()
-                .filter(String::isBlank)
+                .filter(value -> value != null && value.isBlank())
                 .count();
 
         if (emptyStrings == 4)
