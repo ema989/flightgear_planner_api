@@ -348,48 +348,55 @@ public class NavCalculator {
         return filteredRoute;
     }
 
-    @SuppressWarnings("null")
-    private void smoothRoute(List<MapPoint> pointList) {
-        if (pointList.size() < 3)
-            return;
+    // @SuppressWarnings("null")
+    // private void smoothRoute(List<MapPoint> pointList) {
+    // if (pointList.size() < 3)
+    // return;
 
-        List<MapPoint> fixedList = new ArrayList<>();
-        MapPoint prevPoint;
-        MapPoint currPoint;
-        MapPoint nextPoint;
-        double distancePrevCurr;
-        double distanceCurrNext;
-        List<List<Coordinates>> newCoors;
+    // List<MapPoint> fixedList = new ArrayList<>();
+    // MapPoint prevPoint;
+    // MapPoint currPoint;
+    // MapPoint nextPoint;
+    // double distancePrevCurr;
+    // double distanceCurrNext;
+    // List<List<Coordinates>> newCoors;
 
-        for (int i = 1; i < pointList.size(); i++) {
-            prevPoint = pointList.get(i - 1);
-            currPoint = pointList.get(i);
-            nextPoint = i == (pointList.size() - 1) ? null : pointList.get(i + 1);
+    // for (int i = 1; i < pointList.size(); i++) {
+    // prevPoint = pointList.get(i - 1);
+    // currPoint = pointList.get(i);
+    // nextPoint = i == (pointList.size() - 1) ? null : pointList.get(i + 1);
 
-            if (i == pointList.size() - 1) {
-                fixedList.add(pointList.getLast());
-                break;
-            }
-            distancePrevCurr = EarthMath.distVincentyNm(prevPoint.getCoordinates(), currPoint.getCoordinates());
-            distanceCurrNext = EarthMath.distVincentyNm(currPoint.getCoordinates(), nextPoint.getCoordinates());
-            if (EarthMath.calculateTurnAngle(prevPoint.getCoordinates(), currPoint.getCoordinates(),
-                    nextPoint.getCoordinates()) > 110d || distancePrevCurr < 1d || distanceCurrNext < 1d) {
-                fixedList.add(prevPoint);
-                continue;
-            }
-            newCoors = EarthMath.getSmoothPath(prevPoint.getCoordinates(), currPoint.getCoordinates(),
-                    nextPoint.getCoordinates(),
-                    3);
-            fixedList.add(prevPoint);
-            newCoors.getFirst().forEach(
-                    coords -> fixedList.add(new CustomMapPoint("(SMOOTH)", coords, MapPointType.CUSTOM_POINT)));
-            fixedList.add(currPoint);
-            newCoors.getLast().forEach(
-                    coords -> fixedList.add(new CustomMapPoint(("SMOOTH"), coords, MapPointType.CUSTOM_POINT)));
-        }
-        pointList.clear();
-        pointList.addAll(fixedList.stream().distinct().toList());
-    }
+    // if (i == pointList.size() - 1) {
+    // fixedList.add(pointList.getLast());
+    // break;
+    // }
+    // distancePrevCurr = EarthMath.distVincentyNm(prevPoint.getCoordinates(),
+    // currPoint.getCoordinates());
+    // distanceCurrNext = EarthMath.distVincentyNm(currPoint.getCoordinates(),
+    // nextPoint.getCoordinates());
+    // if (EarthMath.calculateTurnAngle(prevPoint.getCoordinates(),
+    // currPoint.getCoordinates(),
+    // nextPoint.getCoordinates()) > 110d || distancePrevCurr < 1d ||
+    // distanceCurrNext < 1d) {
+    // fixedList.add(prevPoint);
+    // continue;
+    // }
+    // newCoors = EarthMath.getSmoothPath(prevPoint.getCoordinates(),
+    // currPoint.getCoordinates(),
+    // nextPoint.getCoordinates(),
+    // 3);
+    // fixedList.add(prevPoint);
+    // newCoors.getFirst().forEach(
+    // coords -> fixedList.add(new CustomMapPoint("(SMOOTH)", coords,
+    // MapPointType.CUSTOM_POINT)));
+    // fixedList.add(currPoint);
+    // newCoors.getLast().forEach(
+    // coords -> fixedList.add(new CustomMapPoint(("SMOOTH"), coords,
+    // MapPointType.CUSTOM_POINT)));
+    // }
+    // pointList.clear();
+    // pointList.addAll(fixedList.stream().distinct().toList());
+    // }
 
     private Predicate<ProcedureWaypoint> getApproachPredicate() {
         return new Predicate<ProcedureWaypoint>() {
