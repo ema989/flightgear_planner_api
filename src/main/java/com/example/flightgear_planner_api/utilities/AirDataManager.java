@@ -619,7 +619,7 @@ public final class AirDataManager {
             throw new IllegalArgumentException("range can't be zero or negative");
 
         return navAidMap.values().stream()
-                .flatMap(List::stream)
+                .flatMap(navAids -> navAids.stream())
                 .filter(navAid -> EarthMath.distVincentyNm(coordinates, navAid.getCoordinates()) <= range)
                 .toList();
     }
@@ -642,7 +642,7 @@ public final class AirDataManager {
             throw new IllegalArgumentException("range can't be zero or negative");
 
         return fixMap.values().stream()
-                .flatMap(List::stream)
+                .flatMap(fixes -> fixes.stream())
                 .filter(fix -> EarthMath.distVincentyNm(coordinates, fix.getCoordinates()) <= range)
                 .toList();
     }
@@ -665,7 +665,7 @@ public final class AirDataManager {
             throw new IllegalArgumentException("range can't be zero or negative");
 
         return intersectionMap.values().stream()
-                .flatMap(List::stream)
+                .flatMap(intersections -> intersections.stream())
                 .filter(intersection -> EarthMath.distVincentyNm(coordinates, intersection.getCoordinates()) <= range)
                 .toList();
     }
@@ -681,7 +681,7 @@ public final class AirDataManager {
         if (id == null)
             return List.of();
         return Stream.of(navAidMap.getOrDefault(id, List.of()), fixMap.getOrDefault(id, List.of()),
-                intersectionMap.getOrDefault(id, List.of())).flatMap(List::stream).toList();
+                intersectionMap.getOrDefault(id, List.of())).flatMap(points -> points.stream()).toList();
     }
 
     public List<? extends MapPoint> getPoints(Coordinates coordinates, int range) {
@@ -692,7 +692,7 @@ public final class AirDataManager {
 
         return Stream.of(navAidMap, fixMap, intersectionMap)
                 .flatMap(map -> map.values().stream())
-                .flatMap(List::stream)
+                .flatMap(points -> points.stream())
                 .filter(point -> EarthMath.distVincentyNm(coordinates, point.getCoordinates()) <= range)
                 .toList();
     }
