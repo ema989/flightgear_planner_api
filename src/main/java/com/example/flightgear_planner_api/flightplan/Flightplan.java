@@ -455,7 +455,9 @@ public class Flightplan {
 
         public static double getCruiseLength(Flightplan flightplan) {
             Objects.requireNonNull(flightplan, "flightplan can't be null");
-            return flightplan.waypointList.stream().mapToDouble(Waypoint::getDistance).sum();
+            return flightplan.waypointList.stream()
+                    .mapToDouble(waypoint -> Objects.requireNonNull(waypoint).getDistance())
+                    .sum();
         }
 
         public static double getCruiseTime(Flightplan flightplan, int cruiseSpeedTas, int cruiseAltitudeFt,
@@ -476,10 +478,14 @@ public class Flightplan {
         public static FlightplanDTO toDTO(Flightplan flightplan, int cruiseSpeedTas, int cruiseAltitudeFt,
                 int climbRatio, int descendRatio) throws ParserConfigurationException,
                 TransformerException {
+            Objects.requireNonNull(flightplan, "flightplan can't be null.");
+
             double length = getCruiseLength(flightplan);
             double estTime = getCruiseTime(flightplan, cruiseSpeedTas, cruiseAltitudeFt,
                     climbRatio, descendRatio);
-            List<WaypointDTO> wpList = flightplan.waypointList.stream().map(Waypoint::toDTO).toList();
+            List<WaypointDTO> wpList = flightplan.waypointList.stream()
+                    .map(waypoint -> Objects.requireNonNull(waypoint, "waypoint can't be null").toDTO())
+                    .toList();
             String base64Xml = Base64.getEncoder().encodeToString(getXml(flightplan).getBytes(StandardCharsets.UTF_8));
 
             return new FlightplanDTO(
@@ -524,13 +530,16 @@ public class Flightplan {
 
                     Element sid = doc.createElement("sid");
                     sid.setAttribute("type", "string");
-                    sid.setTextContent((flightplan.sid == null || flightplan.sid.isBlank()) ? "(none)" : flightplan.sid);
+                    sid.setTextContent(
+                            (flightplan.sid == null || flightplan.sid.isBlank()) ? "(none)" : flightplan.sid);
                     departure.appendChild(sid);
 
                     Element sidTransition = doc.createElement("transition");
                     sidTransition.setAttribute("type", "string");
                     sidTransition
-                            .setTextContent((flightplan.sidTransition == null || flightplan.sidTransition.isBlank()) ? "(none)" : flightplan.sidTransition);
+                            .setTextContent(
+                                    (flightplan.sidTransition == null || flightplan.sidTransition.isBlank()) ? "(none)"
+                                            : flightplan.sidTransition);
                     departure.appendChild(sidTransition);
 
                     Element depRnw = doc.createElement("runway");
@@ -550,13 +559,16 @@ public class Flightplan {
 
                     Element star = doc.createElement("star");
                     star.setAttribute("type", "string");
-                    star.setTextContent((flightplan.star == null || flightplan.star.isBlank()) ? "(none)" : flightplan.star);
+                    star.setTextContent(
+                            (flightplan.star == null || flightplan.star.isBlank()) ? "(none)" : flightplan.star);
                     destination.appendChild(star);
 
                     Element starTransition = doc.createElement("transition");
                     starTransition.setAttribute("type", "string");
                     starTransition
-                            .setTextContent((flightplan.starTransition == null || flightplan.starTransition.isBlank()) ? "(none)" : flightplan.starTransition);
+                            .setTextContent((flightplan.starTransition == null || flightplan.starTransition.isBlank())
+                                    ? "(none)"
+                                    : flightplan.starTransition);
                     destination.appendChild(starTransition);
 
                     Element arrRnw = doc.createElement("runway");
