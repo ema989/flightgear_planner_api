@@ -16,12 +16,14 @@ public class RadioStation {
     }
 
     private void setDenomination(String denomination) {
-        if (denomination.isEmpty())
-            throw new IllegalArgumentException("denomination can't be null");
+        if (denomination.isBlank())
+            throw new IllegalArgumentException("denomination can't be blank");
         this.denomination = denomination;
     }
 
     private void setFrequency(String frequency) {
+        if (frequency.isBlank())
+            throw new IllegalArgumentException("frequency can't be blank");
         this.frequency = parseIntegerFrequency(frequency);
     }
 
