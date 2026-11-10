@@ -710,6 +710,36 @@ public final class AirDataManager {
         return segmentList.stream().filter(seg -> seg.getSegmentId().equals(id)).toList();
     }
 
+    public List<? extends MapPoint> search(String searchKey) {
+        Objects.requireNonNull(searchKey, "searchKey can't be null");
+
+        String startRegEx = "^" + searchKey + ".*";
+        String midRegEx = ".+" + searchKey + ".*";
+        List<? extends MapPoint> result = new ArrayList<>();
+
+        searchKey = searchKey.toLowerCase();
+        result.addAll(portMap.values().stream()
+                .filter(port -> port.getIcao().toLowerCase().matches(startRegEx)
+                        || port.getName().toLowerCase().matches(startRegEx))
+                .toList());
+        result.addAll(portMap.values().stream()
+                .filter(port -> port.getIcao().toLowerCase().matches(midRegEx)
+                        || port.getName().toLowerCase().matches(midRegEx))
+                .toList());
+        result.addAll(Stream.of(navAidMap, fixMap, intersectionMap)
+                .flatMap(map -> map.values().stream())
+                .flatMap(points -> points.stream())
+                .filter(point -> point.getId().toLowerCase().matches(startRegEx))
+                .toList());
+        result.addAll(Stream.of(navAidMap, fixMap, intersectionMap)
+                .flatMap(map -> map.values().stream())
+                .flatMap(points -> points.stream())
+                .filter(point -> point.getId().toLowerCase().matches(midRegEx))
+                .toList());
+
+        return result.isEmpty() ? List.of() : result;
+    }
+
     /*********************
      * EXCEPTION SECTION *
      *********************/

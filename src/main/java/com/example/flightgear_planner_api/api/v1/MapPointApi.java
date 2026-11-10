@@ -2,6 +2,7 @@ package com.example.flightgear_planner_api.api.v1;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.ArrayList;
 
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -11,7 +12,10 @@ import com.example.flightgear_planner_api.air_data.entities.Coordinates;
 import com.example.flightgear_planner_api.air_data.entities.Fix;
 import com.example.flightgear_planner_api.air_data.entities.Intersection;
 import com.example.flightgear_planner_api.air_data.entities.NavAid;
+import com.example.flightgear_planner_api.air_data.entities.Port;
+import com.example.flightgear_planner_api.air_data.enums.MapPointType;
 import com.example.flightgear_planner_api.air_data.interfaces.MapPoint;
+import com.example.flightgear_planner_api.dto.SimplePortDTO;
 import com.example.flightgear_planner_api.utilities.AirDataManager;
 
 import org.springframework.http.ResponseEntity;
@@ -38,6 +42,22 @@ public class MapPointApi {
     public ResponseEntity<List<? extends MapPoint>> getPoints(@RequestParam double lat, @RequestParam double lon,
             @RequestParam int range) {
         List<? extends MapPoint> resultList = dataManager.getPoints(new Coordinates(lat, lon), range);
+        return resultList.isEmpty() ? ResponseEntity.noContent().build() : ResponseEntity.ok(resultList);
+    }
+
+    @GetMapping(params = "query")
+    public ResponseEntity<List<? extends Object>> search(@RequestParam String query) {
+        List<Object> resultList = new ArrayList<>(dataManager.search(query));
+        if (!resultList.isEmpty()) {
+            for (int i = 0; i < resultList.size(); i++) {
+                MapPoint currPoint = (MapPoint) resultList.get(i);
+                Port currPort;
+                if (!currPoint.getMapPointType().equals(MapPointType.PORT))
+                    continue;
+                currPort = (Port) currPoint;
+                resultList.set(i, SimplePortDTO.convertToDTO(currPort));
+            }
+        }
         return resultList.isEmpty() ? ResponseEntity.noContent().build() : ResponseEntity.ok(resultList);
     }
 
