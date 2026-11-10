@@ -285,6 +285,10 @@ public class LocalDataLoader implements DataLoader {
             towerCoordinates = EarthMath.calculateCentre(coordList);
         }
 
+        landRnwList = List.copyOf(landRnwList);
+        helipadList = List.copyOf(helipadList);
+        waterRnwList = List.copyOf(waterRnwList);
+
         Port airport = new Port(icao, name, elevation, towerCoordinates, PortType.AIRPORT, landRnwList, helipadList,
                 waterRnwList, radioList);
         synchronized (portMap) {
@@ -390,8 +394,11 @@ public class LocalDataLoader implements DataLoader {
             towerCoordinates = EarthMath.calculateCentre(coordList);
         }
 
-        Port seaport = new Port(icao, name, elevation, towerCoordinates, PortType.SEAPORT, null, null, waterRnwList,
-                radioList);
+        waterRnwList = List.copyOf(waterRnwList);
+        radioList = List.copyOf(radioList);
+
+        Port seaport = new Port(icao, name, elevation, towerCoordinates, PortType.SEAPORT, List.of(), List.of(),
+                waterRnwList, radioList);
         synchronized (portMap) {
             portMap.put(icao, seaport);
         }
@@ -524,6 +531,11 @@ public class LocalDataLoader implements DataLoader {
             towerCoordinates = EarthMath.calculateCentre(coordList);
         }
 
+        landRnwList = List.copyOf(landRnwList);
+        helipadList = List.copyOf(helipadList);
+        waterRnwList = List.copyOf(waterRnwList);
+        radioList = List.copyOf(radioList);
+
         Port heliport = new Port(icao, name, elevation, towerCoordinates, PortType.HELIPORT, landRnwList, helipadList,
                 waterRnwList, radioList);
         synchronized (portMap) {
@@ -592,7 +604,7 @@ public class LocalDataLoader implements DataLoader {
                 e.printStackTrace();
             }
 
-            return navList;
+            return List.copyOf(navList);
         });
     }
 
@@ -833,7 +845,7 @@ public class LocalDataLoader implements DataLoader {
                 e.printStackTrace();
             }
 
-            return fixList;
+            return List.copyOf(fixList);
         });
     }
 
@@ -887,7 +899,7 @@ public class LocalDataLoader implements DataLoader {
                 e.printStackTrace();
             }
 
-            return segmentList;
+            return List.copyOf(segmentList);
         });
     }
 
@@ -960,7 +972,8 @@ public class LocalDataLoader implements DataLoader {
                     for (int i = 0; i < approachNodeList.getLength(); i++)
                         approachList.add(manageApproachProcedure((Element) approachNodeList.item(i)));
 
-                    newProcedure = new Procedure(icao, sidList, starList, approachList);
+                    newProcedure = new Procedure(icao, List.copyOf(sidList), List.copyOf(starList),
+                            List.copyOf(approachList));
 
                     synchronized (procedureMap) {
                         procedureMap.put(icao, newProcedure);
@@ -1077,7 +1090,7 @@ public class LocalDataLoader implements DataLoader {
             }
         }
 
-        return new RunwayTransition(runway, runwayTransitionWaypointList);
+        return new RunwayTransition(runway, List.copyOf(runwayTransitionWaypointList));
     }
 
     private Sid manageSidProcedure(Element sidElement) {
@@ -1111,7 +1124,8 @@ public class LocalDataLoader implements DataLoader {
             }
         }
 
-        return new Sid(sidName, runways, sidWaypointList, sidTransitionList, runwayTransitionlist);
+        return new Sid(sidName, List.copyOf(runways), List.copyOf(sidWaypointList), List.copyOf(sidTransitionList),
+                List.copyOf(runwayTransitionlist));
     }
 
     private SidTransition manageSidTransition(Element sidTransitionElement) {
@@ -1135,7 +1149,7 @@ public class LocalDataLoader implements DataLoader {
             }
         }
 
-        return new SidTransition(sidTransitionName, sidTransitionWaypointList);
+        return new SidTransition(sidTransitionName, List.copyOf(sidTransitionWaypointList));
     }
 
     private Star manageStarProcedure(Element starElement) {
@@ -1169,7 +1183,8 @@ public class LocalDataLoader implements DataLoader {
             }
         }
 
-        return new Star(starName, runways, starWaypointList, starTransitionList, runwayTransitionList);
+        return new Star(starName, List.copyOf(runways), List.copyOf(starWaypointList), List.copyOf(starTransitionList),
+                List.copyOf(runwayTransitionList));
     }
 
     private StarTransition manageStarTransition(Element starTransitionElement) {
@@ -1193,7 +1208,7 @@ public class LocalDataLoader implements DataLoader {
             }
         }
 
-        return new StarTransition(starTransitionName, starTransitionWaypointList);
+        return new StarTransition(starTransitionName, List.copyOf(starTransitionWaypointList));
     }
 
     private Approach manageApproachProcedure(Element approachElement) {
@@ -1220,7 +1235,7 @@ public class LocalDataLoader implements DataLoader {
             }
         }
 
-        return new Approach(approachName, approachWaypointList, approachTransitionList);
+        return new Approach(approachName, List.copyOf(approachWaypointList), List.copyOf(approachTransitionList));
     }
 
     private ApproachTransition manageApproachTransition(Element approachTransitionElement) {
@@ -1244,7 +1259,7 @@ public class LocalDataLoader implements DataLoader {
             }
         }
 
-        return new ApproachTransition(approachTransitionName, approachTransitionWaypointList);
+        return new ApproachTransition(approachTransitionName, List.copyOf(approachTransitionWaypointList));
     }
 
 }
