@@ -727,7 +727,7 @@ public class LocalDataLoader implements DataLoader {
     private Glideslope elaborateGlideslope(String line) {
         String[] splitted = line.split("\\s+");
 
-        // TODO: there are some glideslope that don't have a frequency.
+        // WARNING: there are some glideslope that don't have a frequency.
         if (splitted.length != 11)
             return null;
 
