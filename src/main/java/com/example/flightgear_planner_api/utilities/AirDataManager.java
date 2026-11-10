@@ -10,6 +10,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
@@ -680,7 +681,9 @@ public final class AirDataManager {
     public List<? extends MapPoint> getPoints(String id) {
         if (id == null)
             return List.of();
-        return Stream.of(navAidMap.getOrDefault(id, List.of()), fixMap.getOrDefault(id, List.of()),
+
+        List<MapPoint> port = portMap.containsKey(id) ? List.of(portMap.get(id)) : List.of();
+        return Stream.of(port, navAidMap.getOrDefault(id, List.of()), fixMap.getOrDefault(id, List.of()),
                 intersectionMap.getOrDefault(id, List.of())).flatMap(points -> points.stream()).toList();
     }
 
@@ -690,11 +693,17 @@ public final class AirDataManager {
         if (range <= 0)
             throw new IllegalArgumentException("range can't be zero or negative");
 
-        return Stream.of(navAidMap, fixMap, intersectionMap)
+        List<? extends MapPoint> result = portMap.values().stream()
+                .filter(point -> EarthMath.distVincentyNm(coordinates, point.getCoordinates()) <= range)
+                .collect(Collectors.toList());
+
+        result.addAll(Stream.of(navAidMap, fixMap, intersectionMap)
                 .flatMap(map -> map.values().stream())
                 .flatMap(points -> points.stream())
                 .filter(point -> EarthMath.distVincentyNm(coordinates, point.getCoordinates()) <= range)
-                .toList();
+                .toList());
+
+        return result;
     }
 
     public List<? extends AirwaySegment> getSegmentListById(String id) {
