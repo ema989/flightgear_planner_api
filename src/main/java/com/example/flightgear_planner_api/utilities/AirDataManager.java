@@ -46,8 +46,6 @@ import com.example.flightgear_planner_api.airplane_data.entities.Plane;
 @Service
 public final class AirDataManager {
 
-    private volatile boolean isInitialized = false;
-
     private Map<String, Port> portMap;
     private Map<String, List<NavAid>> navAidMap; // Contains only navaids to navigate.
     private Map<String, List<Fix>> fixMap;
@@ -107,8 +105,6 @@ public final class AirDataManager {
             CompletableFuture.allOf(normalizeFuture, fixFuture).join();
 
             findIntersections(segmentList);
-
-            isInitialized = true;
         });
     }
 
@@ -423,43 +419,27 @@ public final class AirDataManager {
      * DATA GETTER SECTION *
      ***********************/
 
-    public boolean isInitialized() {
-        return isInitialized;
-    }
-
     public Map<? extends String, ? extends Port> getPortMap() {
-        if (!isInitialized)
-            throw new DataManagerNotInitialized("AirDataManager isn't initialized");
         return portMap;
     }
 
     public Map<? extends String, ? extends List<? extends NavAid>> getNavAidMap() {
-        if (!isInitialized)
-            throw new DataManagerNotInitialized("AirDataManager isn't initialized");
         return navAidMap;
     }
 
     public Map<? extends String, ? extends List<? extends Fix>> getFixMap() {
-        if (!isInitialized)
-            throw new DataManagerNotInitialized("AirDataManager isn't initialized");
         return fixMap;
     }
 
     public Map<? extends String, ? extends List<? extends Intersection>> getIntersectionMap() {
-        if (!isInitialized)
-            throw new DataManagerNotInitialized("AirDataManager isn't initialized");
         return intersectionMap;
     }
 
     public List<? extends AirwaySegment> getSegmentList() {
-        if (!isInitialized)
-            throw new DataManagerNotInitialized("AirDataManager isn't initialized");
         return segmentList;
     }
 
     public Map<? extends String, ? extends Procedure> getProcedureMap() {
-        if (!isInitialized)
-            throw new DataManagerNotInitialized("AirDataManager isn't initialized");
         return procedureMap;
     }
 
