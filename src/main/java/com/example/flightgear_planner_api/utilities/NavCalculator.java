@@ -86,9 +86,9 @@ public class NavCalculator {
         distinctPoints = pointsToAdd.parallelStream().distinct().toList();
 
         distinctPoints.parallelStream().forEach(point -> {
-            List<NavAid> navAidResult = dataManager.getNavAid(point.getValue_1(), point.getValue_2());
-            List<Fix> fixResult = dataManager.getFix(point.getValue_1(), point.getValue_2());
-            List<Intersection> interResult = dataManager.getIntersection(point.getValue_1(), point.getValue_2());
+            List<? extends NavAid> navAidResult = dataManager.getNavAid(point.getValue_1(), point.getValue_2());
+            List<? extends Fix> fixResult = dataManager.getFix(point.getValue_1(), point.getValue_2());
+            List<? extends Intersection> interResult = dataManager.getIntersection(point.getValue_1(), point.getValue_2());
             MapPoint choicedPoint;
 
             if (!navAidResult.isEmpty()) {

@@ -10,7 +10,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.stream.Collectors;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
@@ -454,65 +454,49 @@ public final class AirDataManager {
     }
 
     public Optional<Port> getPort(String icao) {
+        Objects.requireNonNull(icao, "icao can't be null");
         if (icao.isBlank() || !portMap.containsKey(icao))
             return Optional.empty();
-
         return Optional.of(portMap.get(icao));
     }
 
     public Optional<String> getAirportName(String icao) {
+        Objects.requireNonNull(icao, "icao can't be null");
         if (icao == null || !portMap.containsKey(icao))
             return Optional.empty();
-
         return Optional.of(portMap.get(icao).getName());
     }
 
     public List<String> getLandingZoneIdByIcao(String icao) {
         Port port;
-        List<String> landingZoneList;
 
-        if (icao == null || icao.isBlank())
+        if (icao == null || icao.isBlank() || !portMap.containsKey(icao))
             return List.of();
 
         port = portMap.get(icao);
-        landingZoneList = new ArrayList<>();
-        if (port.getLandRnwList() != null)
-            port.getLandRnwList().forEach(rnw -> landingZoneList.add(rnw.getDesignation()));
-        if (port.getHelipadList() != null)
-            port.getHelipadList().forEach(pad -> landingZoneList.add(pad.getDesignation()));
-        if (port.getWaterRnwlist() != null)
-            port.getWaterRnwlist().forEach(rnw -> landingZoneList.add(rnw.getDesignation()));
-
-        return landingZoneList;
+        return Stream.of(
+                port.getLandRnwList().stream().map(LandRunway::getDesignation),
+                port.getHelipadList().stream().map(Helipad::getDesignation),
+                port.getWaterRnwlist().stream().map(WaterRunway::getDesignation))
+                .flatMap(Function.identity())
+                .toList();
     }
 
     public Optional<LandingZone> getLandingZone(String icao, String designation) {
         Port port;
 
-        if (icao == null || designation == null)
+        if (icao == null || designation == null || !portMap.containsKey(icao))
             return Optional.empty();
 
         port = portMap.get(icao);
-        if (port.getLandRnwList() != null) {
-            for (LandRunway rnw : port.getLandRnwList()) {
-                if (rnw.getDesignation().equals(designation))
-                    return Optional.of(rnw);
-            }
-        }
-        if (port.getHelipadList() != null) {
-            for (Helipad pad : port.getHelipadList()) {
-                if (pad.getDesignation().equals(designation))
-                    return Optional.of(pad);
-            }
-        }
-        if (port.getWaterRnwlist() != null) {
-            for (WaterRunway rnw : port.getWaterRnwlist()) {
-                if (rnw.getDesignation().equals(designation))
-                    return Optional.of(rnw);
-            }
-        }
 
-        return Optional.empty();
+        return Stream.of(
+                port.getLandRnwList().stream(),
+                port.getHelipadList().stream(),
+                port.getWaterRnwlist().stream())
+                .flatMap(Function.identity())
+                .filter(lndz -> lndz.getDesignation().equalsIgnoreCase(designation))
+                .findFirst();
     }
 
     public Optional<String> getAirway(MapPoint point_1, MapPoint point_2) {
@@ -549,7 +533,7 @@ public final class AirDataManager {
     public Optional<Procedure> getProcedure(String icao) {
         if (icao == null)
             return Optional.empty();
-        return procedureMap.containsKey(icao) ? Optional.of(procedureMap.get(icao)) : Optional.empty();
+        return procedureMap.containsKey(icao) ? Optional.ofNullable(procedureMap.get(icao)) : Optional.empty();
     }
 
     public List<Sid> getSidList(String icao) {
@@ -593,9 +577,7 @@ public final class AirDataManager {
      *****************/
 
     public List<String> getPlaneModelList() {
-        List<String> modelList = new ArrayList<>(planeList.size());
-        planeList.forEach(plane -> modelList.add(plane.getModel()));
-        return modelList;
+        return planeList.stream().map(Plane::getModel).toList();
     }
 
     public Optional<Plane> getPlane(String model) {
@@ -624,7 +606,7 @@ public final class AirDataManager {
                 .toList();
     }
 
-    public List<NavAid> getNavAid(String id, Coordinates refCoordinates) {
+    public List<? extends NavAid> getNavAid(String id, Coordinates refCoordinates) {
         Objects.requireNonNull(refCoordinates, "refCoordinates can't be null");
         if (id == null || !navAidMap.containsKey(id))
             return List.of();
@@ -647,14 +629,14 @@ public final class AirDataManager {
                 .toList();
     }
 
-    public List<Fix> getFix(String id, Coordinates refCoordinates) {
+    public List<? extends Fix> getFix(String id, Coordinates refCoordinates) {
         Objects.requireNonNull(refCoordinates, "refCoordinates can't be null");
         if (id == null || !fixMap.containsKey(id))
             return List.of();
         return fixMap.get(id).stream().filter(fix -> fix.getCoordinates().equals(refCoordinates)).toList();
     }
 
-    public List<Intersection> getIntersection(String id) {
+    public List<? extends Intersection> getIntersection(String id) {
         return intersectionMap.getOrDefault(id, List.of());
     }
 
@@ -670,7 +652,7 @@ public final class AirDataManager {
                 .toList();
     }
 
-    public List<Intersection> getIntersection(String id, Coordinates refCoordinates) {
+    public List<? extends Intersection> getIntersection(String id, Coordinates refCoordinates) {
         Objects.requireNonNull(refCoordinates, "refCoordinates can't be null");
         if (id == null || !intersectionMap.containsKey(id))
             return List.of();
@@ -681,9 +663,13 @@ public final class AirDataManager {
         if (id == null)
             return List.of();
 
-        List<MapPoint> port = portMap.containsKey(id) ? List.of(portMap.get(id)) : List.of();
-        return Stream.of(port, navAidMap.getOrDefault(id, List.of()), fixMap.getOrDefault(id, List.of()),
-                intersectionMap.getOrDefault(id, List.of())).flatMap(points -> points.stream()).toList();
+        return Stream.of(
+                Stream.ofNullable(portMap.get(id)),
+                navAidMap.getOrDefault(id, List.of()).stream(),
+                fixMap.getOrDefault(id, List.of()).stream(),
+                intersectionMap.getOrDefault(id, List.of()).stream())
+                .flatMap(Function.identity())
+                .toList();
     }
 
     public List<? extends MapPoint> getPoints(Coordinates coordinates, int range) {
@@ -692,17 +678,13 @@ public final class AirDataManager {
         if (range <= 0)
             throw new IllegalArgumentException("range can't be zero or negative");
 
-        List<? extends MapPoint> result = portMap.values().stream()
+        return Stream.concat(
+                portMap.values().stream(),
+                Stream.of(navAidMap, fixMap, intersectionMap)
+                        .flatMap(map -> map.values().stream())
+                        .flatMap(List::stream))
                 .filter(point -> EarthMath.distVincentyNm(coordinates, point.getCoordinates()) <= range)
-                .collect(Collectors.toList());
-
-        result.addAll(Stream.of(navAidMap, fixMap, intersectionMap)
-                .flatMap(map -> map.values().stream())
-                .flatMap(points -> points.stream())
-                .filter(point -> EarthMath.distVincentyNm(coordinates, point.getCoordinates()) <= range)
-                .toList());
-
-        return result;
+                .toList();
     }
 
     public List<? extends AirwaySegment> getSegmentListById(String id) {
@@ -714,29 +696,26 @@ public final class AirDataManager {
 
         String startRegEx = "^" + searchKey + ".*";
         String midRegEx = ".+" + searchKey + ".*";
-        List<? extends MapPoint> result = new ArrayList<>();
 
         searchKey = searchKey.toLowerCase();
-        result.addAll(portMap.values().stream()
-                .filter(port -> port.getIcao().toLowerCase().matches(startRegEx)
-                        || port.getName().toLowerCase().matches(startRegEx))
-                .toList());
-        result.addAll(portMap.values().stream()
-                .filter(port -> port.getIcao().toLowerCase().matches(midRegEx)
-                        || port.getName().toLowerCase().matches(midRegEx))
-                .toList());
-        result.addAll(Stream.of(navAidMap, fixMap, intersectionMap)
-                .flatMap(map -> map.values().stream())
-                .flatMap(points -> points.stream())
-                .filter(point -> point.getId().toLowerCase().matches(startRegEx))
-                .toList());
-        result.addAll(Stream.of(navAidMap, fixMap, intersectionMap)
-                .flatMap(map -> map.values().stream())
-                .flatMap(points -> points.stream())
-                .filter(point -> point.getId().toLowerCase().matches(midRegEx))
-                .toList());
 
-        return result.isEmpty() ? List.of() : result;
+        return Stream.of(
+                portMap.values().stream()
+                        .filter(port -> port.getIcao().toLowerCase().matches(startRegEx)
+                                || port.getName().toLowerCase().matches(startRegEx)),
+                portMap.values().stream()
+                        .filter(port -> port.getIcao().toLowerCase().matches(midRegEx)
+                                || port.getName().toLowerCase().matches(midRegEx)),
+                Stream.of(navAidMap, fixMap, intersectionMap)
+                        .flatMap(map -> map.values().stream())
+                        .flatMap(points -> points.stream())
+                        .filter(point -> point.getId().toLowerCase().matches(startRegEx)),
+                Stream.of(navAidMap, fixMap, intersectionMap)
+                        .flatMap(map -> map.values().stream())
+                        .flatMap(points -> points.stream())
+                        .filter(point -> point.getId().toLowerCase().matches(midRegEx)))
+                .flatMap(Function.identity())
+                .toList();
     }
 
     /*********************
