@@ -162,7 +162,7 @@ public class LocalDataLoader implements DataLoader {
             }
             CompletableFuture.allOf(workers.toArray(CompletableFuture[]::new)).join();
 
-            return portMap;
+            return Map.copyOf(portMap);
         });
     }
 
@@ -983,7 +983,7 @@ public class LocalDataLoader implements DataLoader {
                 }
             });
 
-            return procedureMap;
+            return Map.copyOf(procedureMap);
         });
     }
 
