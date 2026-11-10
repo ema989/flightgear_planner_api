@@ -92,14 +92,19 @@ public final class AirDataManager {
             this.procedureMap = procedureMap;
             this.planeList = planeList;
 
-            CompletableFuture<Void> normalizeFuture = normalizeData(navAidList);
-            CompletableFuture<Void> fixFuture = addFixsToMap(fixList);
+            CompletableFuture<Void> normalizeFuture = normalizeData(navAidList)
+                    .handle((res, ex) -> {
+                        if (ex != null)
+                            ex.printStackTrace();
+                        return null;
+                    });
+            CompletableFuture<Void> fixFuture = addFixsToMap(fixList)
+                    .handle((res, ex) -> {
+                        if (ex != null)
+                            ex.printStackTrace();
+                        return null;
+                    });
             CompletableFuture.allOf(normalizeFuture, fixFuture).join();
-
-            if (normalizeFuture.isCompletedExceptionally())
-                System.out.println("normalizeFuture ha avuto eccezione");
-            if (fixFuture.isCompletedExceptionally())
-                System.out.println("fixFuture ha avuto eccezione");
 
             findIntersections(segmentList);
 
@@ -148,25 +153,39 @@ public final class AirDataManager {
                 }
             });
 
-            CompletableFuture<Void> dmeFuture = associateDme(dmeList, ndbDmeList, vorDmeList, vorTacList);
-            CompletableFuture<Void> glideslopeFuture = associateGlideSlope(glideslopeList);
-            CompletableFuture<Void> localizerFuture = associateLocalizer(localizerList);
-            CompletableFuture<Void> markerBeaconFuture = associateMarkerBeacon(markerBeaconList);
+            CompletableFuture<Void> dmeFuture = associateDme(dmeList, ndbDmeList, vorDmeList, vorTacList)
+                    .handle((res, ex) -> {
+                        if (ex != null)
+                            ex.printStackTrace();
+                        return null;
+                    });
+            CompletableFuture<Void> glideslopeFuture = associateGlideSlope(glideslopeList)
+                    .handle((res, ex) -> {
+                        if (ex != null)
+                            ex.printStackTrace();
+                        return null;
+                    });
+            CompletableFuture<Void> localizerFuture = associateLocalizer(localizerList)
+                    .handle((res, ex) -> {
+                        if (ex != null)
+                            ex.printStackTrace();
+                        return null;
+                    });
+            CompletableFuture<Void> markerBeaconFuture = associateMarkerBeacon(markerBeaconList)
+                    .handle((res, ex) -> {
+                        if (ex != null)
+                            ex.printStackTrace();
+                        return null;
+                    });
             CompletableFuture<Void> navAidListsFuture = addListsToNavAidMap(ndbList, ndbDmeList, vorList, vorDmeList,
-                    vorTacList);
+                    vorTacList)
+                    .handle((res, ex) -> {
+                        if (ex != null)
+                            ex.printStackTrace();
+                        return null;
+                    });
             CompletableFuture.allOf(dmeFuture, glideslopeFuture, localizerFuture, markerBeaconFuture, navAidListsFuture)
                     .join();
-
-            if (dmeFuture.isCompletedExceptionally())
-                System.out.println("dmeFuture ha avuto eccezione");
-            if (glideslopeFuture.isCompletedExceptionally())
-                System.out.println("glideslopeFuture ha avuto eccezione");
-            if (localizerFuture.isCompletedExceptionally())
-                System.out.println("localizerFuture ha avuto eccezione");
-            if (markerBeaconFuture.isCompletedExceptionally())
-                System.out.println("markerBeaconFuture ha avuto eccezione");
-            if (navAidListsFuture.isCompletedExceptionally())
-                System.out.println("dmenavAidListsFutureFuture ha avuto eccezione");
         });
     }
 
