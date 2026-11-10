@@ -24,6 +24,10 @@ public class Port implements MapPoint {
         Objects.requireNonNull(name, "name can't be null");
         Objects.requireNonNull(coordinates, "coordinates can't be null");
         Objects.requireNonNull(portType, "portType can't be null");
+        Objects.requireNonNull(landRnwList, "landRnwList can't be null");
+        Objects.requireNonNull(helipadList, "helipadList can't be null");
+        Objects.requireNonNull(waterRnwlist, "waterRnwlist can't be null");
+        Objects.requireNonNull(radioStationList, "radioStationList can't be null");
 
         if (icao.isEmpty())
             throw new IllegalArgumentException("icao can't be null");
@@ -35,22 +39,10 @@ public class Port implements MapPoint {
         this.elevation = elevation;
         this.coordinates = coordinates;
         this.portType = portType;
-        if (landRnwList != null && landRnwList.isEmpty())
-            this.landRnwList = null;
-        else
-            this.landRnwList = landRnwList;
-        if (helipadList != null && helipadList.isEmpty())
-            this.helipadList = null;
-        else
-            this.helipadList = helipadList;
-        if (waterRnwlist != null && waterRnwlist.isEmpty())
-            this.waterRnwlist = null;
-        else
-            this.waterRnwlist = waterRnwlist;
-        if (radioStationList != null && radioStationList.isEmpty())
-            this.radioStationList = null;
-        else
-            this.radioStationList = radioStationList;
+        this.landRnwList = landRnwList;
+        this.helipadList = helipadList;
+        this.waterRnwlist = waterRnwlist;
+        this.radioStationList = radioStationList;
     }
 
     public String getIcao() {
