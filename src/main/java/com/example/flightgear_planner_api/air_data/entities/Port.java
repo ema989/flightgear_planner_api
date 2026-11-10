@@ -29,10 +29,10 @@ public class Port implements MapPoint {
         Objects.requireNonNull(waterRnwlist, "waterRnwlist can't be null");
         Objects.requireNonNull(radioStationList, "radioStationList can't be null");
 
-        if (icao.isEmpty())
-            throw new IllegalArgumentException("icao can't be null");
-        if (name.isEmpty())
-            throw new IllegalArgumentException("name can't be null");
+        if (icao.isBlank())
+            throw new IllegalArgumentException("icao can't be blank");
+        if (name.isBlank())
+            throw new IllegalArgumentException("name can't be blank");
 
         this.icao = icao;
         this.name = name;

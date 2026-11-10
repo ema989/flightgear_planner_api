@@ -14,8 +14,8 @@ public class Ndb extends NavAid {
 
 		Objects.requireNonNull(frequency, "frequency can't be null");
 
-		if (frequency.isEmpty())
-			throw new IllegalArgumentException("frequency can't be empty");
+		if (frequency.isBlank())
+			throw new IllegalArgumentException("frequency can't be blank");
 		if (range <= 0)
 			throw new IllegalArgumentException("range can't be negative or zero");
 

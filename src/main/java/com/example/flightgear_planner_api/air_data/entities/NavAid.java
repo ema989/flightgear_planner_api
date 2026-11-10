@@ -16,10 +16,10 @@ public abstract class NavAid implements MapPoint {
         Objects.requireNonNull(name, "name can't be null");
         Objects.requireNonNull(coordinates);
 
-        if (id.isEmpty())
-            throw new IllegalArgumentException("id can't be empty");
-        if (name.isEmpty())
-            throw new IllegalArgumentException("name can't be empty");
+        if (id.isBlank())
+            throw new IllegalArgumentException("id can't be blank");
+        if (name.isBlank())
+            throw new IllegalArgumentException("name can't be blank");
 
         this.id = id;
         this.name = name;

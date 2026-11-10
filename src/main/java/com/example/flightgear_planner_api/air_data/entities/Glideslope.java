@@ -20,14 +20,14 @@ public class Glideslope extends NavAid {
         Objects.requireNonNull(icao, "icao can't be null");
         Objects.requireNonNull(runway, "runway can't be null");
 
-        if (frequency.isEmpty())
-            throw new IllegalArgumentException("runway can't be empty");
+        if (frequency.isBlank())
+            throw new IllegalArgumentException("runway can't be blank");
         if (range <= 0)
             throw new IllegalArgumentException("range can't be negative or zero");
-        if (icao.isEmpty())
-            throw new IllegalArgumentException("icao can't be empry");
-        if (runway.isEmpty())
-            throw new IllegalArgumentException("runway can't be empty");
+        if (icao.isBlank())
+            throw new IllegalArgumentException("icao can't be blank");
+        if (runway.isBlank())
+            throw new IllegalArgumentException("runway can't be blank");
 
         this.frequency = frequency;
         this.range = range;

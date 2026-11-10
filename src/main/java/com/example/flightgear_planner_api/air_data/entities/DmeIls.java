@@ -14,10 +14,10 @@ public class DmeIls extends Dme {
         Objects.requireNonNull(icao, "icao can't be null");
         Objects.requireNonNull(runway, "runway can't be null");
 
-        if (icao.isEmpty())
-            throw new IllegalArgumentException("icao can't be empty");
-        if (runway.isEmpty())
-            throw new IllegalArgumentException("runway can't be empty");
+        if (icao.isBlank())
+            throw new IllegalArgumentException("icao can't be blank");
+        if (runway.isBlank())
+            throw new IllegalArgumentException("runway can't be blank");
 
         this.icao = icao;
         this.runway = runway;

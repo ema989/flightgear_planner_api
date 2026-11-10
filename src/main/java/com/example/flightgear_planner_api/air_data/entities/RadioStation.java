@@ -11,6 +11,11 @@ public class RadioStation {
         Objects.requireNonNull(denomination, "denomination can't be null");
         Objects.requireNonNull(frequency, "frequency can't be null");
 
+        if (denomination.isBlank())
+            throw new IllegalArgumentException("denomination can't be blank");
+        if (frequency.isBlank())
+            throw new IllegalArgumentException("frequency can't be blank");
+
         setDenomination(denomination);
         setFrequency(frequency);
     }
@@ -44,7 +49,7 @@ public class RadioStation {
         Objects.requireNonNull(frequency, "frequency can't be null");
 
         if (frequency.isBlank())
-            throw new IllegalArgumentException("frequency can't be empty");
+            throw new IllegalArgumentException("frequency can't be blank");
 
         if (!(frequency.matches("^[0-9]{3,4}$") || frequency.matches("^[0-9]{5}$")))
             throw new IllegalArgumentException("frequency \"" + frequency + "\" isn't valid");

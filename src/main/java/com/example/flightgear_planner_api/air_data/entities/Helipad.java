@@ -15,8 +15,8 @@ public class Helipad implements LandingZone {
         Objects.requireNonNull(designation, "designation can't be null");
         Objects.requireNonNull(coordinates, "coordinates can't be null");
 
-        if (designation.isEmpty())
-            throw new IllegalArgumentException("designation can't be empty");
+        if (designation.isBlank())
+            throw new IllegalArgumentException("designation can't be blank");
 
         this.designation = designation;
         this.coordinates = coordinates;

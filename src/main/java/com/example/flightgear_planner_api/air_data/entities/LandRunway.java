@@ -19,8 +19,8 @@ public class LandRunway implements LandingZone {
         Objects.requireNonNull(startCoordinates, "startCoordinates can't be null");
         Objects.requireNonNull(endCoordinates, "endCoordinates can't be null");
 
-        if (designation.isEmpty())
-            throw new IllegalArgumentException("designation can't be empty");
+        if (designation.isBlank())
+            throw new IllegalArgumentException("designation can't be blank");
 
         this.designation = designation;
         this.startCoordinates = startCoordinates;

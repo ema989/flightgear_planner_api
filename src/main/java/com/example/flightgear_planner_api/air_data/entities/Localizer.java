@@ -23,12 +23,12 @@ public class Localizer extends NavAid {
         Objects.requireNonNull(icao, "icao can't be null");
         Objects.requireNonNull(runway, "runway can't be null");
 
-        if (frequency.isEmpty())
-            throw new IllegalArgumentException("frequency can't be empty");
-        if (icao.isEmpty())
-            throw new IllegalArgumentException("icao can't be empty");
-        if (runway.isEmpty())
-            throw new IllegalArgumentException("runway can't be empty");
+        if (frequency.isBlank())
+            throw new IllegalArgumentException("frequency can't be blank");
+        if (icao.isBlank())
+            throw new IllegalArgumentException("icao can't be blank");
+        if (runway.isBlank())
+            throw new IllegalArgumentException("runway can't be blank");
 
         this.type = type;
         this.frequency = frequency;

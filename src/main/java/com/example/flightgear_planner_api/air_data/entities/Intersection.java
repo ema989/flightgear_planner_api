@@ -14,8 +14,8 @@ public class Intersection implements MapPoint {
         Objects.requireNonNull(id, "id can't be null");
         Objects.requireNonNull(coordinates, "coordinates can't be null");
 
-        if (id.isEmpty())
-            throw new IllegalArgumentException("id can't be empty");
+        if (id.isBlank())
+            throw new IllegalArgumentException("id can't be blank");
 
         this.id = id;
         this.coordinates = coordinates;

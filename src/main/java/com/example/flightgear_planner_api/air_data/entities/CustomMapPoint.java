@@ -12,7 +12,12 @@ public class CustomMapPoint implements MapPoint {
     private MapPointType mapPointType;
 
     public CustomMapPoint(String id, Coordinates coordinates, MapPointType mapPointType) {
-        this.id = Objects.requireNonNull(id, "id can't be null");
+        Objects.requireNonNull(id, "id can't be null");
+
+        if (id.isBlank())
+            throw new IllegalArgumentException("id can't be blank");
+
+        this.id = id;
         this.coordinates = Objects.requireNonNull(coordinates, "coordinates can't be null");
         this.mapPointType = Objects.requireNonNull(mapPointType, "mapPointType can't be null");
     }

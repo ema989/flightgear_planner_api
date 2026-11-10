@@ -21,12 +21,12 @@ public class AirwaySegment {
         Objects.requireNonNull(endCoordinates, "endCoordinates can't be null");
         Objects.requireNonNull(type, "type can't be null");
 
-        if (segmentId.isEmpty())
-            throw new IllegalArgumentException("segmentId can't be null");
-        if (startId.isEmpty())
-            throw new IllegalArgumentException("startId can't be null");
-        if (endId.isEmpty())
-            throw new IllegalArgumentException("endId can't be null");
+        if (segmentId.isBlank())
+            throw new IllegalArgumentException("segmentId can't be blank");
+        if (startId.isBlank())
+            throw new IllegalArgumentException("startId can't be blank");
+        if (endId.isBlank())
+            throw new IllegalArgumentException("endId can't be blank");
 
         this.segmentId = segmentId;
         this.startId = startId;
