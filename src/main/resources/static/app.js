@@ -10,8 +10,12 @@
 // ══════════════════════════════════════════════════════════════
 
 const globalData = {
-  flightplan: null
+  flightplan: null,
+  routeIcao: null      // { dep, arr } usati nell'ultimo calcolo rotta riuscito
 }
+
+let _routeCalcSeq = 0;         // scarta risposte di calcoli superati
+let _routeCalculator = null;   // assegnato in initUI(): calculateRoute()
 
 // ══════════════════════════════════════════════════════════════
 //  MESSAGGI — status bar e log
@@ -49,6 +53,7 @@ const MSG = {
 
   // Log — rotta
   LOG_CALC_START: (dep, arr) => `Calcolo rotta: ${dep} → ${arr}`,
+  LOG_CALC_AUTO: (dep, arr) => `Ricalcolo automatico rotta: ${dep} → ${arr}`,
   LOG_CALC_OK: (dep, arr, dist) => `Rotta ${dep} → ${arr} calcolata. Distanza totale: ${dist} nm.`,
   LOG_CALC_ERROR: 'Rotta non trovata.',
   LOG_CALC_NET_ERROR: 'Errore di rete durante il calcolo della rotta.',
@@ -789,7 +794,15 @@ function initUI() {
   });
 
   // ── CALCULATE ─────────────────────────────────────────────
-  document.getElementById('btnCalculate').addEventListener('click', async function () {
+  document.getElementById('btnCalculate').addEventListener('click', function () {
+    calculateRoute({ auto: false });
+  });
+
+  // auto = true → ricalcolo innescato dal cambio di landing zone:
+  // la vista della mappa (centro e zoom) resta invariata.
+  async function calculateRoute(opts) {
+    const auto = !!(opts && opts.auto);
+    const seq = ++_routeCalcSeq;
     const dep = (getSidebarValue('depIcao') || '').trim();
     const arr = (getSidebarValue('arrIcao') || '').trim();
     if (!dep || !arr) {
@@ -798,7 +811,7 @@ function initUI() {
     }
 
     clearFuelBreakdown();
-    log(MSG.LOG_CALC_START(dep, arr));
+    log(auto ? MSG.LOG_CALC_AUTO(dep, arr) : MSG.LOG_CALC_START(dep, arr));
     setStatus(MSG.STATUS_CALCULATING);
 
     const requestObj = getRutePlanningData();
@@ -819,9 +832,11 @@ function initUI() {
       }
 
       const data = await response.json();
+      if (seq !== _routeCalcSeq) return;     // è partito un calcolo più recente
       console.info(data);
       globalData.flightplan = data;
-      printRoute(data);
+      globalData.routeIcao = { dep: dep, arr: arr };
+      printRoute(data, { keepView: auto });
 
       const dist = data.length != null ? data.length.toFixed(1) : '—';
       log(MSG.LOG_CALC_OK(dep, arr, dist));
@@ -835,7 +850,9 @@ function initUI() {
       log(MSG.LOG_CALC_NET_ERROR);
       setStatus(MSG.STATUS_NET_ERROR);
     }
-  });
+  }
+
+  _routeCalculator = calculateRoute;
 
   function getRutePlanningData() {
     return {
@@ -926,7 +943,7 @@ function initUI() {
       const data = await response.json();
       console.info(data);
       globalData.flightplan = data;
-      printRoute(data);
+      printRoute(data, { keepView: true });
 
       log(MSG.LOG_CRUISE_OK);
       setStatus(MSG.STATUS_CRUISE_OK);
@@ -1055,20 +1072,43 @@ async function fetchSidDenominations(icao, rnw) {
   }
 }
 
+// Ricalcolo automatico dopo il cambio di una landing zone:
+// parte solo se esiste già una rotta calcolata e dep/arr ICAO
+// sono gli stessi dell'ultimo calcolo. Non ricentra la mappa.
+async function maybeAutoRecalcRoute() {
+  const ref = globalData.routeIcao;
+  if (!globalData.flightplan || !ref || typeof _routeCalculator !== 'function') return;
+  if (!_depIcaoValid || !_arrIcaoValid) return;
+  const dep = (getSidebarValue('depIcao') || '').trim();
+  const arr = (getSidebarValue('arrIcao') || '').trim();
+  if (dep !== ref.dep || arr !== ref.arr) return;
+  await _routeCalculator({ auto: true });
+}
+
+let _depLzoneSeq = 0;
+let _arrLzoneSeq = 0;
+
 function setDepartureLandingZoneListener() {
   const el = document.getElementById('depLzone');
   const icaoEl = document.getElementById('depIcao');
   el.addEventListener('change', async () => {
+    const seq = ++_depLzoneSeq;
     if (el.value === '__clear__') {
+      el.selectedIndex = 0;                  // il valore '__clear__' non deve finire nella richiesta
       populateSid([]);
       populateSidTrans([]);
       setFields(['sid', 'sidTrans'], false);
+      await maybeAutoRecalcRoute();
       return;
     }
     const sidArray = await fetchSidDenominations(icaoEl.value, el.value);
-    if (sidArray.length === 0) return;
+    if (seq !== _depLzoneSeq) return;        // selezione superata
+    // La SID/transizione precedente non vale più per la nuova pista
     populateSid(sidArray);
-    setField('sid', true);
+    populateSidTrans([]);
+    setField('sid', sidArray.length > 0);
+    setField('sidTrans', false);
+    await maybeAutoRecalcRoute();
   });
 }
 
@@ -1084,19 +1124,26 @@ async function fetchSidTransitionDenominations(icao, sid) {
   }
 }
 
+let _sidSeq = 0;
+
 function setSidListener() {
   const el = document.getElementById('sid');
   const icaoEl = document.getElementById('depIcao');
   el.addEventListener('change', async () => {
+    const seq = ++_sidSeq;
     if (el.value === '__clear__') {
+      el.selectedIndex = 0;                  // '__clear__' non deve finire nella richiesta
       populateSidTrans([]);
       setField('sidTrans', false);
+      await maybeAutoRecalcRoute();
       return;
     }
     const sidTrArray = await fetchSidTransitionDenominations(icaoEl.value, el.value);
-    if (sidTrArray.length === 0) return;
+    if (seq !== _sidSeq) return;             // selezione superata
+    // La transizione precedente non vale più per la nuova SID
     populateSidTrans(sidTrArray);
-    setField('sidTrans', true);
+    setField('sidTrans', sidTrArray.length > 0);
+    await maybeAutoRecalcRoute();
   });
 }
 
@@ -1128,22 +1175,31 @@ function setArriveLandingZoneListener() {
   const el = document.getElementById('arrLzone');
   const icaoEl = document.getElementById('arrIcao');
   el.addEventListener('change', async () => {
+    const seq = ++_arrLzoneSeq;
     if (el.value === '__clear__') {
+      el.selectedIndex = 0;                  // il valore '__clear__' non deve finire nella richiesta
       populateStar([]);
       populateStarTrans([]);
+      populateApproach([]);
+      populateAppTrans([]);
       setFields(['star', 'starTrans', 'approach', 'appTrans'], false);
+      await maybeAutoRecalcRoute();
       return;
     }
     const starArray = await fetchStarDenominations(icaoEl.value, el.value);
-    if (starArray.length !== 0) {
-      populateStar(starArray);
-      setField('star', true);
-    }
+    if (seq !== _arrLzoneSeq) return;        // selezione superata
     const appArray = await fetchApproachDenominations(icaoEl.value);
-    if (appArray.length !== 0) {
-      populateApproach(appArray);
-      setField('approach', true);
-    }
+    if (seq !== _arrLzoneSeq) return;
+    // STAR/approach e relative transizioni precedenti non valgono più
+    populateStar(starArray);
+    populateStarTrans([]);
+    populateApproach(appArray);
+    populateAppTrans([]);
+    setField('star', starArray.length > 0);
+    setField('starTrans', false);
+    setField('approach', appArray.length > 0);
+    setField('appTrans', false);
+    await maybeAutoRecalcRoute();
   });
 }
 
@@ -1159,19 +1215,25 @@ async function fetchStarTransitionDenominations(icao, star) {
 }
 
 
+let _starSeq = 0;
+
 function setStarListener() {
   const el = document.getElementById('star');
   const icaoEl = document.getElementById('arrIcao');
   el.addEventListener('change', async () => {
+    const seq = ++_starSeq;
     if (el.value === '__clear__') {
+      el.selectedIndex = 0;
       populateStarTrans([]);
       setField('starTrans', false);
+      await maybeAutoRecalcRoute();
       return;
     }
     const starTrArray = await fetchStarTransitionDenominations(icaoEl.value, el.value);
-    if (starTrArray.length === 0) return;
+    if (seq !== _starSeq) return;
     populateStarTrans(starTrArray);
-    setField('starTrans', true);
+    setField('starTrans', starTrArray.length > 0);
+    await maybeAutoRecalcRoute();
   });
 }
 
@@ -1188,23 +1250,43 @@ async function fetchApproachTransitionDenominations(icao, app) {
 }
 
 
+let _appSeq = 0;
+
 function setApproachListener() {
   const el = document.getElementById('approach');
   const icaoEl = document.getElementById('arrIcao');
   el.addEventListener('change', async () => {
+    const seq = ++_appSeq;
     if (el.value === '__clear__') {
+      el.selectedIndex = 0;
       populateAppTrans([]);
       setField('appTrans', false);
+      await maybeAutoRecalcRoute();
       return;
     }
     const appTrArray = await fetchApproachTransitionDenominations(icaoEl.value, el.value);
-    if (appTrArray.length === 0) return;
+    if (seq !== _appSeq) return;
     populateAppTrans(appTrArray);
-    setField('appTrans', true);
+    setField('appTrans', appTrArray.length > 0);
+    await maybeAutoRecalcRoute();
   });
 }
 
-function printRoute(data) {
+// Trans. di SID / STAR / Approach: nessuna richiesta di dati,
+// si ricalcola soltanto la rotta (senza ricentrare la mappa).
+function setTransitionListeners() {
+  ['sidTrans', 'starTrans', 'appTrans'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('change', async () => {
+      if (el.value === '__clear__') el.selectedIndex = 0;
+      await maybeAutoRecalcRoute();
+    });
+  });
+}
+
+// options.keepView = true → non reimposta centro e zoom della mappa
+function printRoute(data, options) {
   const waypointArray = data.waypoints;
   const coordsArray = new Array();
   var point;
@@ -1213,7 +1295,7 @@ function printRoute(data) {
   var icon = null;
   var text = null;
 
-  resetMap();
+  resetMap({ view: !(options && options.keepView) });
 
   for (const wp of waypointArray) {
     point = wp.point;
@@ -1708,6 +1790,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   setArriveLandingZoneListener();
   setStarListener();
   setApproachListener();
+  setTransitionListeners();
 
   setField('btnCalculate', false);
 
