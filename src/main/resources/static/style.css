@@ -953,3 +953,77 @@ body.sidebar-closed #map {
   user-select: text;
   overflow-wrap: anywhere;
 }
+
+/* ═══════════════════════════════════════════════════════════════
+   FUEL BREAKDOWN (sidebar, sotto CALCULATE FUEL)
+═══════════════════════════════════════════════════════════════ */
+.fuel-result {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 10px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.fuel-result[hidden] {
+  display: none;
+}
+
+.fuel-row-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.fuel-label {
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+}
+
+.fuel-value {
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.fuel-value small {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+
+.fuel-bar {
+  height: 3px;
+  margin-top: 3px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.fuel-bar-fill {
+  height: 100%;
+  background: var(--accent-cyan);
+  border-radius: 2px;
+}
+
+.fuel-row.reserve .fuel-bar-fill {
+  background: var(--accent-amber);
+}
+
+.fuel-total {
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-bright);
+}
+
+.fuel-total .fuel-label {
+  color: var(--accent-amber);
+}
+
+.fuel-total .fuel-value {
+  font-size: 14px;
+  color: var(--accent-amber);
+}

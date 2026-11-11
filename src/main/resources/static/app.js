@@ -797,6 +797,7 @@ function initUI() {
       return;
     }
 
+    clearFuelBreakdown();
     log(MSG.LOG_CALC_START(dep, arr));
     setStatus(MSG.STATUS_CALCULATING);
 
@@ -901,6 +902,7 @@ function initUI() {
       return;
     }
 
+    clearFuelBreakdown();
     log(MSG.LOG_CRUISE_START(speed, altitude, clbRatio, dscRatio));
     setStatus(MSG.STATUS_CRUISE_CALC);
 
@@ -945,6 +947,7 @@ function initUI() {
       return;
     }
 
+    clearFuelBreakdown();
     log(MSG.LOG_FUEL_START(plane));
     setStatus(MSG.STATUS_FUEL_CALC);
 
@@ -962,14 +965,17 @@ function initUI() {
         console.info(data);
         const fuel = data.total != null ? data.total.toFixed(2) : '—';
         log(MSG.LOG_FUEL_OK(plane, fuel));
+        renderFuelBreakdown(data);
         setStatus(MSG.STATUS_FUEL_OK);
       } else {
+        clearFuelBreakdown();
         log(MSG.LOG_FUEL_NET_ERROR);
         setStatus(MSG.STATUS_FUEL_ERROR);
       }
 
     } catch (err) {
       console.warn('[btnFuel] Errore di rete:', err.message);
+      clearFuelBreakdown();
       log(MSG.LOG_FUEL_NET_ERROR);
       setStatus(MSG.STATUS_NET_ERROR);
     }
@@ -1385,6 +1391,84 @@ async function setPlaneComboBox() {
     console.warn('[setPlaneComboBox] Errore di rete:', err.message);
     log(MSG.LOG_COMBO_LOAD_FAIL('Plane'));
   }
+}
+
+// ══════════════════════════════════════════════════════════════
+//  FUEL BREAKDOWN
+//
+//  Riceve il JSON di FuelDataDTO (valori in lbs, come nel log):
+//    taxi, climb, cruise, descend, contingency, reserve, total
+//  Ogni voce mostra lbs / kg e una barra proporzionale al totale.
+//  Il riquadro vive sotto CALCULATE FUEL (#fuelResult) e viene
+//  svuotato quando i dati diventano obsoleti (nuova rotta,
+//  nuovo cruise profile, nuovo calcolo o errore).
+// ══════════════════════════════════════════════════════════════
+
+const LB_TO_KG = 0.453592;
+
+const FUEL_ROWS = [
+  { key: 'taxi',        label: 'TAXI' },
+  { key: 'climb',       label: 'CLIMB' },
+  { key: 'cruise',      label: 'CRUISE' },
+  { key: 'descend',     label: 'DESCEND' },
+  { key: 'contingency', label: 'CONTINGENCY', reserve: true },
+  { key: 'reserve',     label: 'RESERVE',     reserve: true },
+];
+
+function clearFuelBreakdown() {
+  const box = document.getElementById('fuelResult');
+  if (!box) return;
+  box.replaceChildren();
+  box.hidden = true;
+}
+
+function _fuelNum(v) {
+  const n = Number(v);
+  return (v == null || v === '' || !isFinite(n)) ? null : n;
+}
+
+function _fuelValueEl(lbs) {
+  const el = _mk('span', 'fuel-value');
+  if (lbs == null) { el.textContent = '—'; return el; }
+  el.appendChild(document.createTextNode(Math.round(lbs) + ' lbs '));
+  el.appendChild(_mk('small', null, '· ' + Math.round(lbs * LB_TO_KG) + ' kg'));
+  return el;
+}
+
+function renderFuelBreakdown(data) {
+  const box = document.getElementById('fuelResult');
+  if (!box || !data || typeof data !== 'object') return;
+  box.replaceChildren();
+
+  const parts = FUEL_ROWS.map(function (r) { return _fuelNum(data[r.key]); });
+  let total = _fuelNum(data.total);
+  if (total == null) {                       // fallback: somma delle voci presenti
+    total = parts.reduce(function (a, v) { return a + (v || 0); }, 0);
+  }
+
+  FUEL_ROWS.forEach(function (r, i) {
+    const val = parts[i];
+    const row = _mk('div', 'fuel-row' + (r.reserve ? ' reserve' : ''));
+    const top = _mk('div', 'fuel-row-top');
+    top.appendChild(_mk('span', 'fuel-label', r.label));
+    top.appendChild(_fuelValueEl(val));
+    row.appendChild(top);
+
+    const bar = _mk('div', 'fuel-bar');
+    const fill = _mk('div', 'fuel-bar-fill');
+    const pct = (val != null && total > 0) ? Math.min(100, Math.max(0, val / total * 100)) : 0;
+    fill.style.width = pct.toFixed(1) + '%';
+    bar.appendChild(fill);
+    row.appendChild(bar);
+    box.appendChild(row);
+  });
+
+  const tot = _mk('div', 'fuel-row-top fuel-total');
+  tot.appendChild(_mk('span', 'fuel-label', 'TOTAL'));
+  tot.appendChild(_fuelValueEl(total));
+  box.appendChild(tot);
+
+  box.hidden = false;
 }
 
 // ══════════════════════════════════════════════════════════════
