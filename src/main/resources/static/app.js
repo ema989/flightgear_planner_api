@@ -67,6 +67,17 @@ const MSG = {
   LOG_FUEL_OK: (plane, fuel) => `Carburante calcolato per ${plane}: ${fuel} lbs (${(fuel * 0.453592).toFixed(2)} Kg).`,
   LOG_FUEL_NO_PLANE: 'Selezionare il tipo di aeromobile.',
   LOG_FUEL_NET_ERROR: 'Errore di rete durante il calcolo del carburante.',
+
+  // METAR
+  METAR_LOADING: 'Ricerca in corso...',
+  METAR_NET_ERROR: 'Errore di rete: servizio non raggiungibile.',
+  METAR_NOT_FOUND: (icao) => `Nessun METAR disponibile per ${icao}.`,
+  METAR_SERVER_ERROR: (status) => `Errore del servizio (HTTP ${status}).`,
+  LOG_METAR_START: (icao) => `Richiesta METAR: ${icao}`,
+  LOG_METAR_OK: (icao) => `METAR ${icao} ricevuto.`,
+  LOG_METAR_NOT_FOUND: (icao) => `Nessun METAR disponibile per ${icao}.`,
+  LOG_METAR_NET_ERROR: (icao) => `Errore di rete durante la richiesta METAR per ${icao}.`,
+  LOG_METAR_SERVER_ERROR: (icao, status) => `Errore HTTP ${status} nella richiesta METAR per ${icao}.`,
 };
 
 // ══════════════════════════════════════════════════════════════
@@ -1377,11 +1388,232 @@ async function setPlaneComboBox() {
 }
 
 // ══════════════════════════════════════════════════════════════
+//  METAR WIDGET
+//
+//  Pulsante nella topbar (#metarToggle) che apre/chiude il
+//  pannello flottante #metarPanel.
+//  Richiesta: GET /utils/metar?ICAO=XXXX  (API_BASE + endpoint)
+//
+//  Il backend restituisce il JSON dell'API AviationWeather
+//  (https://aviationweather.gov/data/api/): in genere un array
+//  con un solo oggetto. Campi usati:
+//    icaoId, name, fltCat, obsTime (epoch s), wdir, wspd, wgst,
+//    visib, clouds[{cover,base}], cover, vertVis, temp, dewp,
+//    altim (hPa), wxString, rawOb
+//  Tutti i valori sono trattati come opzionali.
+//  Il contenuto remoto viene inserito solo via textContent.
+// ══════════════════════════════════════════════════════════════
+
+let _metarReqId = 0;
+
+function initMetarWidget() {
+  const toggle = document.getElementById('metarToggle');
+  const panel = document.getElementById('metarPanel');
+  const closeBtn = document.getElementById('metarClose');
+  const input = document.getElementById('metarIcao');
+  const searchBtn = document.getElementById('metarSearch');
+  if (!toggle || !panel || !closeBtn || !input || !searchBtn) return;
+
+  function setOpen(open) {
+    panel.hidden = !open;
+    toggle.classList.toggle('active', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    if (open) input.focus();
+  }
+
+  toggle.addEventListener('click', function () { setOpen(panel.hidden); });
+  closeBtn.addEventListener('click', function () { setOpen(false); toggle.focus(); });
+  panel.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { setOpen(false); toggle.focus(); }
+  });
+
+  input.addEventListener('input', function () {
+    input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    searchBtn.disabled = input.value.length !== 4;
+  });
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !searchBtn.disabled) {
+      e.preventDefault();
+      searchMetar();
+    }
+  });
+  searchBtn.addEventListener('click', searchMetar);
+}
+
+async function searchMetar() {
+  const input = document.getElementById('metarIcao');
+  const searchBtn = document.getElementById('metarSearch');
+  const icao = input.value.trim().toUpperCase();
+  if (icao.length !== 4) return;
+
+  const reqId = ++_metarReqId;   // scarta risposte di ricerche superate
+  searchBtn.disabled = true;
+  _metarShowMessage(MSG.METAR_LOADING, 'info');
+  log(MSG.LOG_METAR_START(icao));
+
+  const res = await apiFetch('/utils/metar?ICAO=' + encodeURIComponent(icao));
+  if (reqId !== _metarReqId) return;
+  searchBtn.disabled = input.value.length !== 4;
+
+  if (res.status === 0) {
+    _metarShowMessage(MSG.METAR_NET_ERROR, 'error');
+    log(MSG.LOG_METAR_NET_ERROR(icao));
+    return;
+  }
+  if (res.status === 204 || res.status === 404) {
+    _metarShowMessage(MSG.METAR_NOT_FOUND(icao), 'warn');
+    log(MSG.LOG_METAR_NOT_FOUND(icao));
+    return;
+  }
+  if (!res.ok) {
+    _metarShowMessage(MSG.METAR_SERVER_ERROR(res.status), 'error');
+    log(MSG.LOG_METAR_SERVER_ERROR(icao, res.status));
+    return;
+  }
+
+  let data = res.data;
+  if (typeof data === 'string') {
+    try { data = data.trim() ? JSON.parse(data) : null; } catch (e) { data = null; }
+  }
+  const obs = Array.isArray(data) ? data[0] : data;
+  if (!obs || typeof obs !== 'object' || (obs.rawOb == null && obs.temp == null && obs.wspd == null)) {
+    _metarShowMessage(MSG.METAR_NOT_FOUND(icao), 'warn');
+    log(MSG.LOG_METAR_NOT_FOUND(icao));
+    return;
+  }
+
+  _metarRender(obs, icao);
+  log(MSG.LOG_METAR_OK(icao));
+}
+
+// ── Rendering ────────────────────────────────────────────────
+
+function _mk(tag, cls, text) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text != null) el.textContent = text;
+  return el;
+}
+
+function _metarShowMessage(text, kind) {
+  const box = document.getElementById('metarResult');
+  box.replaceChildren(_mk('div', 'metar-msg metar-msg-' + kind, text));
+}
+
+function _metarRender(o, fallbackIcao) {
+  const box = document.getElementById('metarResult');
+  box.replaceChildren();
+
+  // Header: ICAO + nome + flight category
+  const head = _mk('div', 'metar-head');
+  const title = _mk('div', 'metar-title');
+  title.appendChild(_mk('span', 'metar-icao', o.icaoId || fallbackIcao));
+  if (o.name) title.appendChild(_mk('span', 'metar-name', o.name));
+  head.appendChild(title);
+
+  const cat = o.fltCat ? String(o.fltCat).toUpperCase() : '';
+  if (['VFR', 'MVFR', 'IFR', 'LIFR'].indexOf(cat) !== -1) {
+    head.appendChild(_mk('span', 'metar-cat metar-cat-' + cat.toLowerCase(), cat));
+  }
+  box.appendChild(head);
+
+  // Griglia dati
+  const grid = _mk('div', 'metar-grid');
+  function cell(label, lines, wide) {
+    const c = _mk('div', 'metar-cell' + (wide ? ' wide' : ''));
+    c.appendChild(_mk('div', 'metar-label', label));
+    (Array.isArray(lines) ? lines : [lines]).forEach(function (l) {
+      c.appendChild(_mk('div', 'metar-value', l));
+    });
+    grid.appendChild(c);
+  }
+
+  cell('WIND', _metarWind(o));
+  cell('VISIBILITY', _metarVis(o.visib));
+  cell('TEMP / DEW', _metarTemp(o));
+  cell('QNH', _metarQnh(o.altim));
+  cell('CLOUDS', _metarClouds(o), true);
+  if (o.wxString) cell('WEATHER', String(o.wxString), true);
+  box.appendChild(grid);
+
+  // Orario osservazione
+  const time = _metarTime(o);
+  if (time) box.appendChild(_mk('div', 'metar-time', time));
+
+  // METAR grezzo
+  if (o.rawOb) box.appendChild(_mk('div', 'metar-raw', String(o.rawOb)));
+}
+
+// ── Formattatori ─────────────────────────────────────────────
+
+function _metarWind(o) {
+  if (o.wspd == null || o.wspd === '') return '—';
+  const spd = Number(o.wspd);
+  if (spd === 0) return 'CALM';
+  let dir;
+  if (String(o.wdir).toUpperCase() === 'VRB') dir = 'VRB';
+  else if (o.wdir == null || isNaN(Number(o.wdir))) dir = '---°';
+  else dir = String(Math.round(Number(o.wdir))).padStart(3, '0') + '°';
+  let s = dir + ' / ' + spd + ' kt';
+  if (Number(o.wgst) > 0) s += ' G' + Number(o.wgst);
+  return s;
+}
+
+function _metarVis(v) {
+  // AviationWeather: statute miles, stringa tipo "6+" quando >= 6 SM
+  if (v == null || v === '') return '—';
+  const sm = parseFloat(v);
+  if (isNaN(sm)) return String(v);
+  const plus = String(v).indexOf('+') !== -1;
+  if (plus && sm >= 6) return '≥ 10 km';
+  const km = sm * 1.609344;
+  return (plus ? '≥ ' : '') + sm + ' SM (' + (km >= 10 ? Math.round(km) : km.toFixed(1)) + ' km)';
+}
+
+function _metarTemp(o) {
+  const fmt = function (v) { return (v == null || v === '' || isNaN(Number(v))) ? '—' : String(Math.round(Number(v))); };
+  return fmt(o.temp) + ' / ' + fmt(o.dewp) + ' °C';
+}
+
+function _metarQnh(altim) {
+  if (altim == null || altim === '' || isNaN(Number(altim))) return '—';
+  const n = Number(altim);
+  const hpa = n < 100 ? n * 33.8639 : n;     // difensivo: se arriva in inHg
+  const inhg = hpa / 33.8639;
+  return Math.round(hpa) + ' hPa (' + inhg.toFixed(2) + ' inHg)';
+}
+
+function _metarClouds(o) {
+  const lines = [];
+  if (Array.isArray(o.clouds)) {
+    o.clouds.forEach(function (c) {
+      if (!c || !c.cover) return;
+      lines.push(c.base != null ? c.cover + ' ' + c.base + ' ft' : String(c.cover));
+    });
+  }
+  if (o.vertVis != null && o.vertVis !== '') lines.push('VV ' + o.vertVis + ' ft');
+  if (!lines.length) lines.push(o.cover ? String(o.cover) : '—');
+  return lines;
+}
+
+function _metarTime(o) {
+  const t = Number(o.obsTime);
+  if (!t) return '';
+  const d = new Date(t * 1000);
+  const hh = String(d.getUTCHours()).padStart(2, '0');
+  const mm = String(d.getUTCMinutes()).padStart(2, '0');
+  const mins = Math.max(0, Math.round((Date.now() / 1000 - t) / 60));
+  const age = mins < 90 ? mins + ' min fa' : Math.round(mins / 60) + ' h fa';
+  return 'OBS ' + hh + mm + 'Z · ' + age;
+}
+
+// ══════════════════════════════════════════════════════════════
 //  BOOTSTRAP
 // ══════════════════════════════════════════════════════════════
 document.addEventListener('DOMContentLoaded', async function () {
   initMap();
   initUI();
+  initMetarWidget();
   initComboKeyNav();
   await setFlightTypeComboBox();
   await setFlightPathComboBox();

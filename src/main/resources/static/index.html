@@ -29,6 +29,8 @@
       <span class="logo-sub">NAVIGATION SYSTEM</span>
     </div>
     <div class="topbar-right">
+      <button class="topbar-btn" id="metarToggle" title="METAR" aria-expanded="false"
+        aria-controls="metarPanel">METAR</button>
       <span class="status-indicator" id="statusIndicator">● READY</span>
       <button class="theme-toggle" id="themeToggle" title="Toggle Light/Dark Mode">
         <span class="theme-icon" id="themeIcon">☀</span>
@@ -168,6 +170,22 @@
       <option value="dark">Dark</option>
     </select>
   </div>
+
+  <!-- ══════════════════════════════════════════════════
+       METAR PANEL (floating, toggled from topbar)
+  ══════════════════════════════════════════════════ -->
+  <section class="metar-panel" id="metarPanel" aria-label="METAR" hidden>
+    <div class="metar-panel-head">
+      <div class="section-label">METAR</div>
+      <button class="metar-close" id="metarClose" title="Close" aria-label="Close METAR panel">&times;</button>
+    </div>
+    <div class="metar-search">
+      <input type="text" class="field" id="metarIcao" placeholder="ICAO" maxlength="4" autocomplete="off"
+        spellcheck="false" />
+      <button class="btn btn-primary" id="metarSearch" disabled>SEARCH</button>
+    </div>
+    <div class="metar-result" id="metarResult" aria-live="polite"></div>
+  </section>
 
   <!-- ══════════════════════════════════════════════════
        ALERT DIALOG
