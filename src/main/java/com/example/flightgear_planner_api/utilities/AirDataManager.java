@@ -484,17 +484,18 @@ public final class AirDataManager {
 
     public Optional<LandingZone> getLandingZone(String icao, String designation) {
         Port port;
+        List<LandingZone> allZones;
 
         if (icao == null || designation == null || !portMap.containsKey(icao))
             return Optional.empty();
 
         port = portMap.get(icao);
+        allZones = new ArrayList<>();
+        allZones.addAll(port.getLandRnwList());
+        allZones.addAll(port.getHelipadList());
+        allZones.addAll(port.getWaterRnwlist());
 
-        return Stream.of(
-                port.getLandRnwList().stream(),
-                port.getHelipadList().stream(),
-                port.getWaterRnwlist().stream())
-                .flatMap(Function.identity())
+        return allZones.stream()
                 .filter(lndz -> lndz.getDesignation().equalsIgnoreCase(designation))
                 .findFirst();
     }
@@ -660,16 +661,22 @@ public final class AirDataManager {
     }
 
     public List<? extends MapPoint> getPoints(String id) {
+        List<MapPoint> allPoints;
+
         if (id == null)
             return List.of();
 
-        return Stream.of(
-                Stream.ofNullable(portMap.get(id)),
-                navAidMap.getOrDefault(id, List.of()).stream(),
-                fixMap.getOrDefault(id, List.of()).stream(),
-                intersectionMap.getOrDefault(id, List.of()).stream())
-                .flatMap(Function.identity())
-                .toList();
+        allPoints = new ArrayList<>();
+        if (portMap.containsKey(id))
+            allPoints.add(portMap.get(id));
+        if (navAidMap.containsKey(id))
+            allPoints.addAll(navAidMap.get(id));
+        if (fixMap.containsKey(id))
+            allPoints.addAll(fixMap.get(id));
+        if (intersectionMap.containsKey(id))
+            allPoints.addAll(intersectionMap.get(id));
+
+        return List.copyOf(allPoints);
     }
 
     public List<? extends MapPoint> getPoints(Coordinates coordinates, int range) {
@@ -692,30 +699,36 @@ public final class AirDataManager {
     }
 
     public List<? extends MapPoint> search(String searchKey) {
-        Objects.requireNonNull(searchKey, "searchKey can't be null");
-
+        List<MapPoint> allPoints;
         String startRegEx = "^" + searchKey + ".*";
         String midRegEx = ".+" + searchKey + ".*";
 
+        if (searchKey == null)
+            return List.of();
+
         searchKey = searchKey.toLowerCase();
 
-        return Stream.of(
-                portMap.values().stream()
-                        .filter(port -> port.getIcao().toLowerCase().matches(startRegEx)
-                                || port.getName().toLowerCase().matches(startRegEx)),
-                portMap.values().stream()
-                        .filter(port -> port.getIcao().toLowerCase().matches(midRegEx)
-                                || port.getName().toLowerCase().matches(midRegEx)),
-                Stream.of(navAidMap, fixMap, intersectionMap)
-                        .flatMap(map -> map.values().stream())
-                        .flatMap(points -> points.stream())
-                        .filter(point -> point.getId().toLowerCase().matches(startRegEx)),
-                Stream.of(navAidMap, fixMap, intersectionMap)
-                        .flatMap(map -> map.values().stream())
-                        .flatMap(points -> points.stream())
-                        .filter(point -> point.getId().toLowerCase().matches(midRegEx)))
-                .flatMap(Function.identity())
-                .toList();
+        allPoints = new ArrayList<>();
+        allPoints.addAll(portMap.values().stream()
+                .filter(port -> port.getIcao().toLowerCase().matches(startRegEx)
+                        || port.getName().toLowerCase().matches(startRegEx))
+                .toList());
+        allPoints.addAll(portMap.values().stream()
+                .filter(port -> port.getIcao().toLowerCase().matches(midRegEx)
+                        || port.getName().toLowerCase().matches(midRegEx))
+                .toList());
+        allPoints.addAll(Stream.of(navAidMap, fixMap, intersectionMap)
+                .flatMap(map -> map.values().stream())
+                .flatMap(points -> points.stream())
+                .filter(point -> point.getId().toLowerCase().matches(startRegEx))
+                .toList());
+        allPoints.addAll(Stream.of(navAidMap, fixMap, intersectionMap)
+                .flatMap(map -> map.values().stream())
+                .flatMap(points -> points.stream())
+                .filter(point -> point.getId().toLowerCase().matches(midRegEx))
+                .toList());
+
+        return List.copyOf(allPoints);
     }
 
     /*********************
