@@ -73,11 +73,13 @@ import com.example.flightgear_planner_api.utilities.EarthMath;
 @Repository
 public class LocalDataLoader implements DataLoader {
 
-    private static final String APT_FILE = "src/main/resources/flight_data/apt.dat";
-    private static final String NAV_FILE = "src/main/resources/flight_data/nav.dat";
-    private static final String FIX_FILE = "src/main/resources/flight_data/fix.dat";
-    private static final String AWY_FILE = "src/main/resources/flight_data/awy.dat";
-    private static final String PROCEDURE_FOLDER = "src/main/resources/flight_data/procedures";
+    // flight_data/apt.dat
+
+    private static final String APT_FILE = "flight_data/apt.dat";
+    private static final String NAV_FILE = "flight_data/nav.dat";
+    private static final String FIX_FILE = "flight_data/fix.dat";
+    private static final String AWY_FILE = "flight_data/awy.dat";
+    private static final String PROCEDURE_FOLDER = "flight_data/procedures";
 
     /*****************
      * PORTS SECTION *
