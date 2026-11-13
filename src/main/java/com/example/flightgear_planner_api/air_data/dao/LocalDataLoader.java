@@ -922,7 +922,7 @@ public class LocalDataLoader implements DataLoader {
      */
 
     @Override
-    @SuppressWarnings("CallToPrintStackTrace")
+    //@SuppressWarnings("CallToPrintStackTrace")
     public CompletableFuture<Map<String, Procedure>> loadProcedureMap() {
         return CompletableFuture.supplyAsync(() -> {
             Map<String, Procedure> procedureMap = new HashMap<>();
