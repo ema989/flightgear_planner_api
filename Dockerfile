@@ -7,11 +7,11 @@ COPY src ./src
 COPY flight_data ./flight_data
 RUN mvn package -DskipTests
 
-# --- FASE 2: Esecuzione ---
+# --- FASE 2: Execution ---
 FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 
-# Copia il JAR e la cartella dei dati direttamente nell'immagine finale
+# Copy the JAR and the data folder directly into the final image
 COPY --from=build /app/target/*.jar app.jar
 COPY --from=build /app/flight_data ./flight_data
 
