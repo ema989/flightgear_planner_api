@@ -1285,6 +1285,18 @@ function setTransitionListeners() {
   });
 }
 
+// Type e Path: nessuna richiesta di dati, si ricalcola soltanto
+// la rotta (se già calcolata e con gli stessi ICAO), senza ricentrare.
+function setRouteOptionListeners() {
+  ['flightType', 'flightPath'].forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('change', async () => {
+      await maybeAutoRecalcRoute();
+    });
+  });
+}
+
 // options.keepView = true → non reimposta centro e zoom della mappa
 function printRoute(data, options) {
   const waypointArray = data.waypoints;
@@ -1791,6 +1803,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   setStarListener();
   setApproachListener();
   setTransitionListeners();
+  setRouteOptionListeners();
 
   setField('btnCalculate', false);
 
