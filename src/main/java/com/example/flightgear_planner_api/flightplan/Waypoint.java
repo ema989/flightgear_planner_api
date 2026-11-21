@@ -28,7 +28,7 @@ public class Waypoint {
     private int magneticDeclination = 0;
     private String airway;
 
-    private static final List<MapPointType> notWpType = Arrays.asList(
+    protected static final List<MapPointType> notWpType = Arrays.asList(
             MapPointType.LANDING_ZONE_START,
             MapPointType.LANDING_ZONE_END,
             MapPointType.LANDING_ZONE_HELIPAD,
@@ -88,6 +88,10 @@ public class Waypoint {
 
     public AltitudeRestriction getRestrictionType() {
         return restrictionType;
+    }
+
+    public WaypointType getType() {
+        return WaypointType.WAYPOINT;
     }
 
     protected void setDistance(double distance) {

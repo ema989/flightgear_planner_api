@@ -13,7 +13,6 @@ import java.util.Optional;
 import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Predicate;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,17 +20,9 @@ import org.springframework.stereotype.Service;
 
 import com.example.flightgear_planner_api.air_data.entities.AirwaySegment.AirwaySegmentType;
 import com.example.flightgear_planner_api.air_data.entities.Coordinates;
-import com.example.flightgear_planner_api.air_data.entities.CustomMapPoint;
 import com.example.flightgear_planner_api.air_data.entities.Fix;
-import com.example.flightgear_planner_api.air_data.entities.Helipad;
 import com.example.flightgear_planner_api.air_data.entities.Intersection;
-import com.example.flightgear_planner_api.air_data.entities.LandRunway;
 import com.example.flightgear_planner_api.air_data.entities.NavAid;
-import com.example.flightgear_planner_api.air_data.entities.Procedure.ProcedureWaypoint;
-import com.example.flightgear_planner_api.air_data.entities.Procedure.ProcedureWaypoint.Type;
-import com.example.flightgear_planner_api.air_data.entities.WaterRunway;
-import com.example.flightgear_planner_api.air_data.enums.MapPointType;
-import com.example.flightgear_planner_api.air_data.interfaces.LandingZone;
 import com.example.flightgear_planner_api.air_data.interfaces.MapPoint;
 
 @Service
@@ -46,10 +37,6 @@ public class NavCalculator {
 
     private AirDataManager dataManager;
     private Map<String, List<Node>> graphMap = new HashMap<>();
-
-    private static final List<Type> procedureTypes = List.of(
-            Type.NORMAL,
-            Type.RUNWAY);
 
     public boolean isInitialized() {
         return isInitialized;
@@ -88,7 +75,8 @@ public class NavCalculator {
         distinctPoints.parallelStream().forEach(point -> {
             List<? extends NavAid> navAidResult = dataManager.getNavAid(point.getValue_1(), point.getValue_2());
             List<? extends Fix> fixResult = dataManager.getFix(point.getValue_1(), point.getValue_2());
-            List<? extends Intersection> interResult = dataManager.getIntersection(point.getValue_1(), point.getValue_2());
+            List<? extends Intersection> interResult = dataManager.getIntersection(point.getValue_1(),
+                    point.getValue_2());
             MapPoint choicedPoint;
 
             if (!navAidResult.isEmpty()) {
@@ -120,7 +108,6 @@ public class NavCalculator {
         graphMap.get(id).add(new Node(point));
     }
 
-    @SuppressWarnings("CallToPrintStackTrace")
     private void setLegsToGraph() {
         dataManager.getSegmentList().parallelStream().forEach(segment -> {
             try {
@@ -160,298 +147,60 @@ public class NavCalculator {
      * SERACH TOUTE SECTION *
      ************************/
 
-    public synchronized List<MapPoint> generateRoute(String icaoDep, String depLnz, String sid, String sidTr,
-            String icaoArr, String arrLnz, String star, String starTr, String approach, String approachTr,
-            String airwayType, String pathAlgorithm) {
-        log.info("Start of route calculation from {} to {}.", icaoDep, icaoArr);
+    public synchronized List<MapPoint> generateRoute(MapPoint depPoint, MapPoint arrPoint, AirwaySegmentType airwayType,
+            PathAlgorithm pathAlgorithm) {
+        log.info("Start of route calculation from {} to {}.", depPoint.getId(), arrPoint.getId());
+
+        Objects.requireNonNull(depPoint, "depPoint can't be null");
+        Objects.requireNonNull(arrPoint, "arrPoint can't be null");
+        Objects.requireNonNull(airwayType, "airwayType can't be null");
+        Objects.requireNonNull(pathAlgorithm, "pathAlgorithm can't be null");
 
         Node depNode;
         Node arrNode;
 
-        List<MapPoint> departurePointList = new ArrayList<>();
-        List<MapPoint> arrivePointList = new ArrayList<>();
-
-        boolean routeFound = false;
-        List<Node> path;
+        boolean routeFound;
+        List<Node> routePath;
         List<MapPoint> route;
 
-        if (icaoDep == null || icaoDep.isBlank() || !dataManager.checkIfIcaoExists(icaoDep))
-            throw new IllegalArgumentException("Departure icao not exists");
-        if (icaoArr == null || icaoArr.isBlank() || !dataManager.checkIfIcaoExists(icaoArr))
-            throw new IllegalArgumentException("Arrive icao not exists");
+        /* Departure-Arrive section */
 
-        depNode = new Node(dataManager.getPort(icaoDep).get(), NodeType.TEMP);
-        arrNode = new Node(dataManager.getPort(icaoArr).get(), NodeType.TEMP);
+        depNode = findBestGraphNode(depPoint).orElse(new Node(depPoint, NodeType.TEMP));
+        arrNode = findBestGraphNode(arrPoint).orElse(new Node(arrPoint, NodeType.TEMP));
 
-        /* Departure section */
-
-        departurePointList.addAll(getLandingZonePoints(icaoDep, depLnz));
-
-        dataManager.getSid(icaoDep, sid).ifPresent(sidResult -> {
-            sidResult.getRunwayTransitionList().stream().filter(rnwTr -> rnwTr.getRunway().equals(depLnz)).findFirst()
-                    .ifPresent(rnwTr -> rnwTr.getWaypointList().stream()
-                            .filter(wp -> procedureTypes.contains(wp.getType()))
-                            .forEach(wp -> departurePointList.add(wp)));
-            sidResult.getWaypointList().stream()
-                    .filter(wp -> procedureTypes.contains(wp.getType()))
-                    .forEach(wp -> departurePointList.add(wp));
-            sidResult.getSidTransitionList().stream().filter(currSidTr -> currSidTr.getName().equals(sidTr)).findFirst()
-                    .ifPresent(currSidTr -> currSidTr.getWaypointList().stream()
-                            .filter(wp -> procedureTypes.contains(wp.getType()))
-                            .forEach(wp -> departurePointList.add(wp)));
-        });
-
-        if (!departurePointList.isEmpty()) {
-            Optional<Node> nodeResult = findBestGraphNode(departurePointList.getLast());
-            if (nodeResult.isPresent())
-                depNode = nodeResult.get();
-            else {
-                depNode = new Node(departurePointList.getLast(), NodeType.TEMP);
-                connectNode(depNode);
-            }
-        } else
+        if (depNode.type.equals(NodeType.TEMP))
             connectNode(depNode);
-
-        /* Arrive section */
-
-        dataManager.getStar(icaoArr, star).ifPresent(starResult -> {
-            starResult.getStarTransitionList().stream().filter(currStarTr -> currStarTr.getName().equals(starTr))
-                    .findFirst()
-                    .ifPresent(currStarTr -> currStarTr.getWaypointList().stream()
-                            .filter(wp -> procedureTypes.contains(wp.getType()))
-                            .forEach(wp -> arrivePointList.add(wp)));
-            starResult.getWaypointList().stream()
-                    .filter(wp -> procedureTypes.contains(wp.getType()))
-                    .forEach(wp -> arrivePointList.add(wp));
-            starResult.getRunwayTransitionList().stream()
-                    .filter(currStarRnwTr -> currStarRnwTr.getRunway().equals(arrLnz)).findFirst()
-                    .ifPresent(currStarRnwTr -> currStarRnwTr.getWaypointList().stream()
-                            .filter(wp -> procedureTypes.contains(wp.getType()))
-                            .forEach(wp -> arrivePointList.add(wp)));
-        });
-
-        dataManager.getApproach(icaoArr, approach).ifPresent(approachResult -> {
-            approachResult.getApproachTransitionList().stream()
-                    .filter(currAppTr -> currAppTr.getName().equals(approachTr)).findFirst()
-                    .ifPresent(currAppTr -> currAppTr.getWaypointList().stream()
-                            .filter(wp -> procedureTypes.contains(wp.getType()))
-                            .forEach(wp -> arrivePointList.add(wp)));
-            approachResult.getWaypointList().stream()
-                    .filter(wp -> procedureTypes.contains(wp.getType()))
-                    .takeWhile(getApproachPredicate()).forEach(wp -> arrivePointList.add(wp));
-        });
-
-        arrivePointList.addAll(getLandingZonePoints(icaoArr, arrLnz));
-
-        if (!arrivePointList.isEmpty()) {
-            Optional<Node> nodeResult = findBestGraphNode(arrivePointList.getFirst());
-            if (nodeResult.isPresent())
-                arrNode = nodeResult.get();
-            else {
-                arrNode = new Node(arrivePointList.getFirst(), NodeType.TEMP);
-                connectNode(arrNode);
-            }
-        } else
+        if (arrNode.type.equals(NodeType.TEMP))
             connectNode(arrNode);
 
-        // Route calculation
+        /* Route calculation section */
 
-        switch (pathAlgorithm) {
-            case "A_STAR" -> routeFound = calculateByAStar(depNode, arrNode, AirwaySegmentType.valueOf(airwayType));
-            case "DIJKSTRA" ->
-                routeFound = calculateByDijkstra(depNode, arrNode, AirwaySegmentType.valueOf(airwayType));
-        }
-
-        // No route return
+        routeFound = switch (pathAlgorithm) {
+            case A_STAR -> calculateByAStar(depNode, arrNode, airwayType);
+            case DIJKSTRA -> calculateByDijkstra(depNode, arrNode, airwayType);
+        };
 
         if (!routeFound) {
             disconnectNode(depNode);
             disconnectNode(arrNode);
             resetGraph();
-            log.info("End of route calculation from {} to {} with no route found.", icaoDep, icaoArr);
+            depNode = null;
+            arrNode = null;
+            log.info("End of route calculation from {} to {} with no route found.", depPoint.getId(), arrPoint.getId());
             return List.of();
         }
 
-        // Last operations before route return
-
-        path = getPath(arrNode);
-
+        routePath = getPath(arrNode);
         disconnectNode(depNode);
         disconnectNode(arrNode);
-
         resetGraph();
+        depNode = null;
+        arrNode = null;
+        route = routePath.stream().map(node -> node.point).toList();
 
-        // Fix list
+        log.info("End of route calculation from {} to {} with route found.", depPoint.getId(), arrPoint.getId());
 
-        // smoothRoute(departurePointList);
-        // smoothRoute(arrivePointList);
-
-        // Remove duplicates
-
-        if (!departurePointList.isEmpty()) {
-            String lastIdFromDeparture = departurePointList.getLast().getId();
-            Coordinates lastCoordinatesFromDeparture = departurePointList.getLast().getCoordinates();
-            String firstIdFromPath = path.getFirst().id;
-            Coordinates firstCoordinatesFromPath = path.getFirst().coordinates;
-            List<MapPoint> departureCleanedList = new ArrayList<>();
-
-            if (lastIdFromDeparture.equals(firstIdFromPath)
-                    && lastCoordinatesFromDeparture.equals(firstCoordinatesFromPath))
-                path.removeFirst();
-            departurePointList.forEach(p -> {
-                if (departureCleanedList.isEmpty()
-                        || !departureCleanedList.get(departureCleanedList.size() - 1).equals(p))
-                    departureCleanedList.add(p);
-            });
-            departurePointList.clear();
-            departurePointList.addAll(departureCleanedList);
-        }
-
-        if (!arrivePointList.isEmpty()) {
-            String firstIdFromArrive = arrivePointList.getFirst().getId();
-            Coordinates firstCoordinatesFromArrive = arrivePointList.getFirst().getCoordinates();
-            String lastIdFromPath = path.getLast().id;
-            Coordinates lastCoordinatesFromPath = path.getLast().coordinates;
-            List<MapPoint> arriveCleanedList = new ArrayList<>();
-
-            if (firstIdFromArrive.equals(lastIdFromPath) && firstCoordinatesFromArrive.equals(lastCoordinatesFromPath))
-                path.removeLast();
-            arrivePointList.forEach(p -> {
-                if (arriveCleanedList.isEmpty() || !arriveCleanedList.get(arriveCleanedList.size() - 1).equals(p))
-                    arriveCleanedList.add(p);
-            });
-            arrivePointList.clear();
-            arrivePointList.addAll(arriveCleanedList);
-        }
-
-        // Route data object creation
-
-        route = new ArrayList<>();
-        if (!departurePointList.isEmpty())
-            departurePointList.forEach(point -> route.add(point));
-        path.forEach(node -> route.add(node.point));
-        if (!arrivePointList.isEmpty())
-            arrivePointList.forEach(point -> route.add(point));
-
-        // Remove duplicates
-        List<MapPoint> filteredRoute = new ArrayList<>();
-        Coordinates lastCoords = null;
-
-        for (MapPoint currPoint : route) {
-            Coordinates currCoords = currPoint.getCoordinates();
-            if (lastCoords == null || !lastCoords.equals(currCoords))
-                filteredRoute.add(currPoint);
-            lastCoords = currCoords;
-        }
-
-        log.info("End of route calculation from {} to {} with route found.", icaoDep, icaoArr);
-        return filteredRoute;
-    }
-
-    // @SuppressWarnings("null")
-    // private void smoothRoute(List<MapPoint> pointList) {
-    // if (pointList.size() < 3)
-    // return;
-
-    // List<MapPoint> fixedList = new ArrayList<>();
-    // MapPoint prevPoint;
-    // MapPoint currPoint;
-    // MapPoint nextPoint;
-    // double distancePrevCurr;
-    // double distanceCurrNext;
-    // List<List<Coordinates>> newCoors;
-
-    // for (int i = 1; i < pointList.size(); i++) {
-    // prevPoint = pointList.get(i - 1);
-    // currPoint = pointList.get(i);
-    // nextPoint = i == (pointList.size() - 1) ? null : pointList.get(i + 1);
-
-    // if (i == pointList.size() - 1) {
-    // fixedList.add(pointList.getLast());
-    // break;
-    // }
-    // distancePrevCurr = EarthMath.distVincentyNm(prevPoint.getCoordinates(),
-    // currPoint.getCoordinates());
-    // distanceCurrNext = EarthMath.distVincentyNm(currPoint.getCoordinates(),
-    // nextPoint.getCoordinates());
-    // if (EarthMath.calculateTurnAngle(prevPoint.getCoordinates(),
-    // currPoint.getCoordinates(),
-    // nextPoint.getCoordinates()) > 110d || distancePrevCurr < 1d ||
-    // distanceCurrNext < 1d) {
-    // fixedList.add(prevPoint);
-    // continue;
-    // }
-    // newCoors = EarthMath.getSmoothPath(prevPoint.getCoordinates(),
-    // currPoint.getCoordinates(),
-    // nextPoint.getCoordinates(),
-    // 3);
-    // fixedList.add(prevPoint);
-    // newCoors.getFirst().forEach(
-    // coords -> fixedList.add(new CustomMapPoint("(SMOOTH)", coords,
-    // MapPointType.CUSTOM_POINT)));
-    // fixedList.add(currPoint);
-    // newCoors.getLast().forEach(
-    // coords -> fixedList.add(new CustomMapPoint(("SMOOTH"), coords,
-    // MapPointType.CUSTOM_POINT)));
-    // }
-    // pointList.clear();
-    // pointList.addAll(fixedList.stream().distinct().toList());
-    // }
-
-    private Predicate<ProcedureWaypoint> getApproachPredicate() {
-        return new Predicate<ProcedureWaypoint>() {
-            private boolean foundRunway = false;
-
-            @Override
-            public boolean test(ProcedureWaypoint wp) {
-                if (foundRunway) {
-                    return false;
-                }
-                if (wp.getType() == Type.RUNWAY) {
-                    foundRunway = true;
-                }
-                return true;
-            }
-        };
-    }
-
-    private List<MapPoint> getLandingZonePoints(String icao, String designation) {
-        Optional<LandingZone> lnzResult = dataManager.getLandingZone(icao, designation);
-        LandingZone lnz;
-        List<MapPoint> lnzPoints;
-
-        if (lnzResult.isEmpty())
-            return List.of();
-        lnz = lnzResult.get();
-        switch (lnz.getLandingPointType()) {
-            case HELIPAD -> {
-                Helipad helipad = (Helipad) lnz;
-                lnzPoints = new ArrayList<>(1);
-                lnzPoints.add(
-                        new CustomMapPoint(designation, helipad.getCoordinates(), MapPointType.LANDING_ZONE_HELIPAD));
-            }
-            case LAND_RUNWAY -> {
-                LandRunway lndRunway = (LandRunway) lnz;
-                lnzPoints = new ArrayList<>(2);
-                lnzPoints.add(new CustomMapPoint(designation + "-1", lndRunway.getStartCoordinates(),
-                        MapPointType.LANDING_ZONE_START));
-                lnzPoints.add(new CustomMapPoint(designation + "-2", lndRunway.getEndCoordinates(),
-                        MapPointType.LANDING_ZONE_END));
-            }
-            case WATER_RUNWAY -> {
-                WaterRunway wtrRunway = (WaterRunway) lnz;
-                lnzPoints = new ArrayList<>(2);
-                lnzPoints.add(new CustomMapPoint(designation + "-1", wtrRunway.getStartCoordinates(),
-                        MapPointType.LANDING_ZONE_START));
-                lnzPoints.add(new CustomMapPoint(designation + "-2", wtrRunway.getEndCoordinates(),
-                        MapPointType.LANDING_ZONE_END));
-            }
-            default -> {
-                return null;
-            }
-        }
-
-        return lnzPoints;
+        return route;
     }
 
     private Optional<Node> findBestGraphNode(MapPoint referencePoint) {

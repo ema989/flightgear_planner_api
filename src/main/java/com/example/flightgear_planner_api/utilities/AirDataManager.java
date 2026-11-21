@@ -35,6 +35,9 @@ import com.example.flightgear_planner_api.air_data.entities.Procedure;
 import com.example.flightgear_planner_api.air_data.entities.Procedure.Approach;
 import com.example.flightgear_planner_api.air_data.entities.Procedure.Sid;
 import com.example.flightgear_planner_api.air_data.entities.Procedure.Star;
+import com.example.flightgear_planner_api.air_data.entities.Procedure.Approach.ApproachTransition;
+import com.example.flightgear_planner_api.air_data.entities.Procedure.Sid.SidTransition;
+import com.example.flightgear_planner_api.air_data.entities.Procedure.Star.StarTransition;
 import com.example.flightgear_planner_api.air_data.entities.Vor;
 import com.example.flightgear_planner_api.air_data.entities.VorDme;
 import com.example.flightgear_planner_api.air_data.entities.VorTac;
@@ -543,6 +546,15 @@ public final class AirDataManager {
         return procedureMap.containsKey(icao) ? procedureMap.get(icao).getSidList() : List.of();
     }
 
+    public Optional<SidTransition> getSidTransition(Sid sid, String sidTransitionId) {
+        if (sid == null || sidTransitionId == null)
+            return Optional.empty();
+        return sid.getSidTransitionList() == null ? Optional.empty()
+                : sid.getSidTransitionList().stream()
+                        .filter(sidTr -> sidTr.getName().equalsIgnoreCase(sidTransitionId))
+                        .findFirst();
+    }
+
     public Optional<Sid> getSid(String icao, String sidName) {
         if (icao == null || sidName == null)
             return Optional.empty();
@@ -553,6 +565,15 @@ public final class AirDataManager {
         if (icao == null)
             return List.of();
         return procedureMap.containsKey(icao) ? procedureMap.get(icao).getStarList() : List.of();
+    }
+
+    public Optional<StarTransition> getStarTransition(Star star, String starTransitionId) {
+        if (star == null || starTransitionId == null)
+            return Optional.empty();
+        return star.getStarTransitionList() == null ? Optional.empty()
+                : star.getStarTransitionList().stream()
+                        .filter(starTr -> starTr.getName().equalsIgnoreCase(starTransitionId))
+                        .findFirst();
     }
 
     public Optional<Star> getStar(String icao, String starName) {
@@ -571,6 +592,15 @@ public final class AirDataManager {
         if (icao == null || approachName == null)
             return Optional.empty();
         return getApproachList(icao).stream().filter(approach -> approach.getName().equals(approachName)).findFirst();
+    }
+
+    public Optional<ApproachTransition> getApproachTransition(Approach approach, String approachTransitionId) {
+        if (approach == null || approachTransitionId == null)
+            return Optional.empty();
+        return approach.getApproachTransitionList() == null ? Optional.empty()
+                : approach.getApproachTransitionList().stream()
+                        .filter(appTr -> appTr.getName().equalsIgnoreCase(approachTransitionId))
+                        .findFirst();
     }
 
     /*****************

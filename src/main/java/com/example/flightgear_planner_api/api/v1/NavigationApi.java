@@ -2,8 +2,16 @@ package com.example.flightgear_planner_api.api.v1;
 
 import org.springframework.web.bind.annotation.RestController;
 
+import com.example.flightgear_planner_api.air_data.entities.Port;
+import com.example.flightgear_planner_api.air_data.entities.Procedure.Approach;
+import com.example.flightgear_planner_api.air_data.entities.Procedure.RunwayTransition;
+import com.example.flightgear_planner_api.air_data.entities.Procedure.Sid;
+import com.example.flightgear_planner_api.air_data.entities.Procedure.Star;
+import com.example.flightgear_planner_api.air_data.entities.Procedure.Approach.ApproachTransition;
+import com.example.flightgear_planner_api.air_data.entities.Procedure.Sid.SidTransition;
+import com.example.flightgear_planner_api.air_data.entities.Procedure.Star.StarTransition;
 import com.example.flightgear_planner_api.air_data.entities.AirwaySegment.AirwaySegmentType;
-import com.example.flightgear_planner_api.air_data.interfaces.MapPoint;
+import com.example.flightgear_planner_api.air_data.interfaces.LandingZone;
 import com.example.flightgear_planner_api.dto.FlightplanDTO;
 import com.example.flightgear_planner_api.dto.PathSearchRequestDTO;
 import com.example.flightgear_planner_api.flightplan.Flightplan;
@@ -14,6 +22,7 @@ import com.example.flightgear_planner_api.utilities.NavCalculator.PathAlgorithm;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.transform.TransformerException;
@@ -57,71 +66,97 @@ public class NavigationApi {
     public ResponseEntity<FlightplanDTO> getRoute(@RequestBody PathSearchRequestDTO request) {
         log.info("[PATH SEARCH REQUEST] {}", request.toString());
 
-        boolean checkIcaos = dataManager.checkIfIcaoExists(request.icaoDep())
-                && dataManager.checkIfIcaoExists(request.icaoArr());
+        // Information retrieval section
+
+        Port depPort = dataManager.getPort(request.icaoDep()).orElse(null);
+        Port arrPort = dataManager.getPort(request.icaoArr()).orElse(null);
+
+        if (depPort == null || arrPort == null)
+            return ResponseEntity.badRequest().build();
+
+        Optional<LandingZone> depLndz = dataManager.getLandingZone(depPort.getIcao(), request.depLnz());
+        Optional<Sid> sid = dataManager.getSid(depPort.getIcao(), request.sid());
+        Optional<SidTransition> sidTr = dataManager.getSidTransition(sid.orElse(null), request.sidTr());
+        Optional<RunwayTransition> sidRnwTransition = sid.isEmpty() ? Optional.empty()
+                : sid.get().getRunwayTransitionList().stream()
+                        .filter(tr -> tr.getRunway().equals(depLndz.get().getDesignation())).findFirst();
+
+        Optional<LandingZone> arrLndz = dataManager.getLandingZone(arrPort.getIcao(), request.arrLnz());
+        Optional<Star> star = dataManager.getStar(arrPort.getIcao(), request.star());
+        Optional<StarTransition> starTr = dataManager.getStarTransition(star.orElse(null), request.starTr());
+        Optional<RunwayTransition> starRnwTransition = star.isEmpty() ? Optional.empty()
+                : star.get().getRunwayTransitionList().stream()
+                        .filter(tr -> tr.getRunway().equals(arrLndz.get().getDesignation())).findFirst();
+        Optional<Approach> app = dataManager.getApproach(arrPort.getIcao(), request.approach());
+        Optional<ApproachTransition> appTr = dataManager.getApproachTransition(app.orElse(null), request.approachTr());
+
+        // Settings section
+
+        AirwaySegmentType type;
+        PathAlgorithm algo;
         boolean withProfile = !(request.speed().isBlank() && request.altitude().isBlank());
-        List<MapPoint> route;
-        Flightplan flightplan;
-
-        if (!checkIcaos)
-            return ResponseEntity.badRequest().build();
-
-        if ((!request.speed().isBlank() && request.altitude().isBlank())
-                || (request.speed().isBlank() && !request.altitude().isBlank()))
-            return ResponseEntity.badRequest().build();
 
         try {
-            route = navCalculator.generateRoute(
-                    request.icaoDep(),
-                    request.depLnz(),
-                    request.sid(),
-                    request.sidTr(),
-                    request.icaoArr(),
-                    request.arrLnz(),
-                    request.star(),
-                    request.starTr(),
-                    request.approach(),
-                    request.approachTr(),
-                    request.airwayType(),
-                    request.pathAlgorithm());
-
-            if (route.isEmpty())
-                return ResponseEntity.notFound().build();
-
-            flightplan = new Flightplan.Builder()
-                    .from(request.icaoDep())
-                    .sid(request.sid())
-                    .sidTransition(request.sidTr())
-                    .star(request.star())
-                    .starTransition(request.starTr())
-                    .approach(request.approach())
-                    .approachTransition(request.approachTr())
-                    .to(request.icaoArr())
-                    .waypoints(Flightplan.FlightplanUtils.createWaypointList(dataManager, route))
-                    .build();
-
-            if (withProfile) {
-                int[] parseResult = parseProfileData(
-                        request.altitude(),
-                        request.speed(),
-                        request.climbRate(),
-                        request.descendRatio());
-
-                if (parseResult.length == 0)
-                    return ResponseEntity.badRequest().build();
-
-                Flightplan.FlightplanUtils.setCruiseProfile(flightplan, dataManager, parseResult[0], parseResult[1],
-                        parseResult[2], parseResult[3]);
-                return ResponseEntity.ok(Flightplan.FlightplanUtils.toDTO(flightplan, parseResult[0], parseResult[1],
-                        parseResult[2], parseResult[3]));
-            }
-
-            return ResponseEntity.ok(Flightplan.FlightplanUtils.toDTO(flightplan, 0, 0, 0, 0));
-        } catch (ParserConfigurationException | TransformerException e) {
-            log.error(e.toString());
+            type = AirwaySegmentType.valueOf(request.airwayType());
+            algo = PathAlgorithm.valueOf(request.pathAlgorithm());
+        } catch (IllegalArgumentException | NullPointerException e) {
+            return ResponseEntity.badRequest().build();
         }
 
-        return ResponseEntity.status(500).build();
+        // Flightplan generation secition
+
+        Flightplan fp = Flightplan.builder(dataManager, navCalculator)
+                .from(depPort)
+                .addFromLndZone(depLndz.orElse(null))
+                .addSidRunwayTransition(sidRnwTransition.orElse(null))
+                .addSid(sid.orElse(null))
+                .addSidTransition(sidTr.orElse(null))
+                .to(arrPort)
+                .addToLndZone(arrLndz.orElse(null))
+                .addStarTransition(starTr.orElse(null))
+                .addStar(star.orElse(null))
+                .addStarRunwayTransition(starRnwTransition.orElse(null))
+                .addApproachTransition(appTr.orElse(null))
+                .addApproach(app.orElse(null))
+                .setAirwaySegmentType(type)
+                .setPathAlgorithm(algo)
+                .build();
+
+        if (withProfile) {
+            int[] parseResult = parseProfileData(
+                    request.altitude(),
+                    request.speed(),
+                    request.climbRate(),
+                    request.descendRatio());
+
+            if (parseResult.length == 0)
+                return ResponseEntity.badRequest().build();
+
+            try {
+                Flightplan.FlightPlanUtils.setCruiseProfile(fp, dataManager,
+                        parseResult[0], parseResult[1],
+                        parseResult[2], parseResult[3]);
+                return ResponseEntity.ok(Flightplan.FlightPlanUtils.toDTO(fp,
+                        parseResult[0], parseResult[1],
+                        parseResult[2], parseResult[3]));
+            } catch (ParserConfigurationException | TransformerException e) {
+                // TODO Auto-generated catch block
+                e.printStackTrace();
+                return ResponseEntity.badRequest().build();
+            }
+        }
+
+        // Return data section
+
+        FlightplanDTO dto;
+        try {
+            dto = Flightplan.FlightPlanUtils.toDTO(fp, 0, 0, 0, 0);
+            return ResponseEntity.ok(dto);
+        } catch (ParserConfigurationException | TransformerException e) {
+            // TODO Auto-generated catch block
+            e.printStackTrace();
+            return ResponseEntity.badRequest().build();
+        }
     }
 
     private int[] parseProfileData(String cruiseAltitude, String cruiseSpeed, String climbRatio,

@@ -23,18 +23,42 @@ import javax.xml.transform.stream.StreamResult;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
-import com.example.flightgear_planner_api.air_data.entities.NavAid;
-import com.example.flightgear_planner_api.air_data.entities.NavAid.NavAidType;
+import com.example.flightgear_planner_api.air_data.entities.AirwaySegment.AirwaySegmentType;
+import com.example.flightgear_planner_api.air_data.entities.CustomMapPoint;
+import com.example.flightgear_planner_api.air_data.entities.Helipad;
+import com.example.flightgear_planner_api.air_data.entities.LandRunway;
+import com.example.flightgear_planner_api.air_data.entities.Port;
+import com.example.flightgear_planner_api.air_data.entities.Procedure.Approach;
 import com.example.flightgear_planner_api.air_data.entities.Procedure.ProcedureWaypoint;
+import com.example.flightgear_planner_api.air_data.entities.Procedure.RunwayTransition;
+import com.example.flightgear_planner_api.air_data.entities.Procedure.Sid;
+import com.example.flightgear_planner_api.air_data.entities.Procedure.Star;
+import com.example.flightgear_planner_api.air_data.entities.Procedure.Approach.ApproachTransition;
+import com.example.flightgear_planner_api.air_data.entities.Procedure.ProcedureWaypoint.Type;
+import com.example.flightgear_planner_api.air_data.entities.Procedure.Sid.SidTransition;
+import com.example.flightgear_planner_api.air_data.entities.Procedure.Star.StarTransition;
+import com.example.flightgear_planner_api.air_data.entities.WaterRunway;
 import com.example.flightgear_planner_api.air_data.enums.MapPointType;
+import com.example.flightgear_planner_api.air_data.interfaces.LandingZone;
 import com.example.flightgear_planner_api.air_data.interfaces.MapPoint;
 import com.example.flightgear_planner_api.dto.FlightplanDTO;
 import com.example.flightgear_planner_api.dto.WaypointDTO;
 import com.example.flightgear_planner_api.utilities.AirDataManager;
 import com.example.flightgear_planner_api.utilities.EarthMath;
+import com.example.flightgear_planner_api.utilities.IntcCalculator;
+import com.example.flightgear_planner_api.utilities.NavCalculator;
+import com.example.flightgear_planner_api.utilities.NavCalculator.PathAlgorithm;
 import com.example.flightgear_planner_api.utilities.TSAGeoMag;
 
 public class Flightplan {
+
+    private static final List<Type> procedureTypes = List.of(
+            Type.NORMAL,
+            Type.RUNWAY);
+    private static final List<Type> interceptTypes = List.of(
+            Type.INTERCEPT,
+            Type.VOR_RADIAL_INTERCEPT,
+            Type.DME_INTERCEPT);
 
     private String name;
     private String description;
@@ -43,29 +67,40 @@ public class Flightplan {
     private String fromLndZone;
     private String to;
     private String toLndZone;
+    private String sidTransitionRunway;
     private String sid;
     private String sidTransition;
-    private String star;
     private String starTransition;
-    private String approach;
+    private String star;
+    private String starTransitionRunway;
     private String approachTransition;
+    private String approach;
     private List<Waypoint> waypointList;
 
-    private Flightplan(Builder builder) {
-        this.name = builder.name;
-        this.description = builder.description;
-        this.comments = builder.comments;
-        this.from = builder.from;
-        this.fromLndZone = builder.fromLndZone;
-        this.to = builder.to;
-        this.toLndZone = builder.toLndZone;
-        this.sid = builder.sid;
-        this.sidTransition = builder.sidTransition;
-        this.star = builder.star;
-        this.starTransition = builder.starTransition;
-        this.approach = builder.approach;
-        this.approachTransition = builder.approachTransition;
-        this.waypointList = builder.waypointList;
+    private Flightplan(
+            String from,
+            String fromLndZone,
+            String to,
+            String toLndZone,
+            String sidRunwayTransition,
+            String sid,
+            String sidTransition,
+            String starTransition,
+            String star,
+            String starRunwayTransition,
+            String approachTransition,
+            String approach,
+            List<Waypoint> waypointList) {
+        this.from = from;
+        this.fromLndZone = fromLndZone;
+        this.to = to;
+        this.toLndZone = toLndZone;
+        this.sidTransitionRunway = sidRunwayTransition;
+        this.sid = sid;
+        this.starTransition = sidTransition;
+        this.approachTransition = approachTransition;
+        this.approach = approach;
+        this.waypointList = waypointList;
     }
 
     public Optional<String> getName() {
@@ -96,6 +131,10 @@ public class Flightplan {
         return Optional.ofNullable(toLndZone);
     }
 
+    public String getSidTransitionRunway() {
+        return sidTransitionRunway;
+    }
+
     public Optional<String> getSid() {
         return Optional.ofNullable(sid);
     }
@@ -104,138 +143,552 @@ public class Flightplan {
         return Optional.ofNullable(sidTransition);
     }
 
-    public Optional<String> getStar() {
-        return Optional.ofNullable(star);
-    }
-
     public Optional<String> getStarTransition() {
         return Optional.ofNullable(starTransition);
     }
 
-    public Optional<String> getApproach() {
-        return Optional.ofNullable(approach);
+    public String getStar() {
+        return star;
+    }
+
+    public Optional<String> getStarTransitionRunway() {
+        return Optional.ofNullable(starTransitionRunway);
     }
 
     public Optional<String> getApproachTransition() {
         return Optional.ofNullable(approachTransition);
     }
 
+    public Optional<String> getApproach() {
+        return Optional.ofNullable(approach);
+    }
+
     public List<Waypoint> getWaypointList() {
         return waypointList;
     }
 
+    public static Builder builder(AirDataManager dataManager, NavCalculator navCalculator) {
+        return new Builder(dataManager, navCalculator);
+    }
+
     public static class Builder {
 
-        private String name;
-        private String description;
-        private String comments;
-        private String from;
-        private String fromLndZone;
-        private String to;
-        private String toLndZone;
-        private String sid;
-        private String sidTransition;
-        private String star;
-        private String starTransition;
-        private String approach;
-        private String approachTransition;
-        private List<Waypoint> waypointList;
+        private final static TSAGeoMag geoMag = new TSAGeoMag();
 
-        public Builder name(String name) {
-            this.name = (name != null && name.isBlank()) ? null : name;
-            return this;
+        private AirDataManager dataManager;
+        private NavCalculator navCalculator;
+
+        private Port from;
+        private LandingZone fromLndZone;
+        private Port to;
+        private LandingZone toLndZone;
+        private RunwayTransition sidRnwTransition;
+        private Sid sid;
+        private SidTransition sidTransition;
+        private StarTransition starTransition;
+        private Star star;
+        private RunwayTransition starRnwTransition;
+        private Approach approach;
+        private ApproachTransition approachTransition;
+        private AirwaySegmentType airwayType;
+        private PathAlgorithm pathAlgorithm;
+
+        public Builder(AirDataManager dataManager, NavCalculator navCalculator) {
+            this.dataManager = Objects.requireNonNull(dataManager, "dataManager can't be null");
+            this.navCalculator = Objects.requireNonNull(navCalculator, "navClaculator can't be null");
         }
 
-        public Builder description(String description) {
-            this.description = (description != null && description.isBlank()) ? null : description;
-            return this;
-        }
-
-        public Builder comments(String comments) {
-            this.comments = (comments != null && comments.isBlank()) ? null : comments;
-            return this;
-        }
-
-        public Builder from(String from) {
-            Objects.requireNonNull(from, "from can't be null");
-            if (from.isBlank())
-                throw new IllegalArgumentException("from can't be empty");
+        public Builder from(Port from) {
+            Objects.requireNonNull(from, "from port can't be null");
             this.from = from;
             return this;
         }
 
-        public Builder fromLndZone(String lndZone) {
-            this.fromLndZone = (lndZone != null && lndZone.isBlank()) ? null : lndZone;
+        public Builder addFromLndZone(LandingZone lndZone) {
+            this.fromLndZone = lndZone;
             return this;
         }
 
-        public Builder to(String to) {
-            Objects.requireNonNull(to, "to can't be null");
-            if (to.isBlank())
-                throw new IllegalArgumentException("to can't be empty");
+        public Builder to(Port to) {
+            Objects.requireNonNull(to, "to port can't be null");
             this.to = to;
             return this;
         }
 
-        public Builder toLndZone(String lndZone) {
-            this.toLndZone = (lndZone != null && lndZone.isBlank()) ? null : lndZone;
+        public Builder addToLndZone(LandingZone lndZone) {
+            this.toLndZone = lndZone;
             return this;
         }
 
-        public Builder sid(String sid) {
-            this.sid = (sid != null && sid.isBlank()) ? null : sid;
+        public Builder addSidRunwayTransition(RunwayTransition sidRunwayTransition) {
+            this.sidRnwTransition = sidRunwayTransition;
             return this;
         }
 
-        public Builder sidTransition(String sidTransition) {
-            this.sidTransition = (sidTransition != null && sidTransition.isBlank()) ? null : sidTransition;
+        public Builder addSid(Sid sid) {
+            this.sid = sid;
             return this;
         }
 
-        public Builder star(String star) {
-            this.star = (star != null && star.isBlank()) ? null : star;
+        public Builder addSidTransition(SidTransition sidTransition) {
+            this.sidTransition = sidTransition;
             return this;
         }
 
-        public Builder starTransition(String starTransition) {
-            this.starTransition = (starTransition != null && starTransition.isBlank()) ? null : starTransition;
+        public Builder addStarTransition(StarTransition starTransition) {
+            this.starTransition = starTransition;
             return this;
         }
 
-        public Builder approach(String approach) {
-            this.approach = (approach != null && approach.isBlank()) ? null : approach;
+        public Builder addStar(Star star) {
+            this.star = star;
             return this;
         }
 
-        public Builder approachTransition(String approachTransition) {
-            this.approachTransition = (approachTransition != null && approachTransition.isBlank()) ? null
-                    : approachTransition;
+        public Builder addStarRunwayTransition(RunwayTransition starRunwayTransition) {
+            this.starRnwTransition = starRunwayTransition;
             return this;
         }
 
-        public Builder waypoints(List<Waypoint> waypoints) {
-            Objects.requireNonNull(waypoints, "waypoints can't be null");
-            if (waypoints.isEmpty())
-                throw new IllegalArgumentException("waypoints can't be empty");
-            this.waypointList = waypoints;
+        public Builder addApproach(Approach approach) {
+            this.approach = approach;
             return this;
         }
 
-        public Builder mapPoints(AirDataManager dataManager, List<MapPoint> points) {
-            Objects.requireNonNull(points, "points can't be null");
-            if (points.isEmpty())
-                throw new IllegalArgumentException("points can't be empty");
-            this.waypointList = FlightplanUtils.createWaypointList(dataManager, points);
+        public Builder addApproachTransition(ApproachTransition approachTransition) {
+            this.approachTransition = approachTransition;
+            return this;
+        }
+
+        public Builder setAirwaySegmentType(AirwaySegmentType type) {
+            this.airwayType = Objects.requireNonNull(type, "type can't be null");
+            return this;
+        }
+
+        public Builder setPathAlgorithm(PathAlgorithm algorithm) {
+            this.pathAlgorithm = Objects.requireNonNull(algorithm, "algorithm can't be null");
             return this;
         }
 
         public Flightplan build() {
-            return new Flightplan(this);
+            MapPoint depPoint;
+            MapPoint arrPoint;
+            List<MapPoint> route;
+            List<Waypoint> wpList;
+
+            checkMinimumProperties();
+
+            depPoint = getDepartureMapPoint();
+            arrPoint = getArriveMapPoint();
+            route = new ArrayList<>(navCalculator.generateRoute(depPoint, arrPoint, airwayType, pathAlgorithm));
+            route.removeFirst();
+            route.removeLast();
+            wpList = createWaypointList(route);
+            FlightPlanUtils.populateWaypoints(dataManager, wpList);
+
+            return new Flightplan(
+                    from.getIcao(),
+                    (fromLndZone == null) ? null : fromLndZone.getDesignation(),
+                    to.getIcao(),
+                    (toLndZone == null) ? null : toLndZone.getDesignation(),
+                    (sidRnwTransition == null) ? null : sidRnwTransition.getRunway(),
+                    (sid == null) ? null : sid.getName(),
+                    (sidTransition == null) ? null : sidTransition.getName(),
+                    (starTransition == null) ? null : starTransition.getName(),
+                    (star == null) ? null : star.getName(),
+                    (starRnwTransition == null) ? null : starRnwTransition.getRunway(),
+                    (approachTransition == null) ? null : approachTransition.getName(),
+                    (approach == null) ? null : approach.getName(),
+                    wpList);
+        }
+
+        private void checkMinimumProperties() {
+            if (from == null)
+                throw new MissedPropertyException("from can't be null");
+            if (to == null)
+                throw new MissedPropertyException("to can't be null");
+            if (airwayType == null)
+                throw new MissedPropertyException("airwaySegmentType can't be null");
+            if (pathAlgorithm == null)
+                throw new MissedPropertyException("pathAlgorithm can't be null");
+        }
+
+        private MapPoint getDepartureMapPoint() {
+            if (sidTransition != null)
+                return sidTransition.getWaypointList().getLast();
+            if (sid != null)
+                return sid.getWaypointList().getLast();
+            return from;
+        }
+
+        private MapPoint getArriveMapPoint() {
+            if (starTransition != null)
+                return starRnwTransition.getWaypointList().getFirst();
+            if (star != null)
+                return star.getWaypointList().getFirst();
+            if (approachTransition != null)
+                return approachTransition.getWaypointList().getFirst();
+            if (approach != null)
+                return approach.getWaypointList().getFirst();
+            return to;
+        }
+
+        private List<Waypoint> createWaypointList(List<MapPoint> mapPointList) {
+            List<Waypoint> wpList = new ArrayList<>();
+            List<Waypoint> depWaypoints = generateDepartureWaypoints();
+            List<Waypoint> arrWaypoints = generateArriveWaypoints();
+
+            wpList.addAll(depWaypoints);
+            for (int i = 0; i < mapPointList.size(); i++) {
+                if (i == 0) {
+                    MapPoint lastDepPoint = depWaypoints.getLast().getPoint();
+                    MapPoint firstMidPoint = mapPointList.get(i);
+                    if (lastDepPoint.getId().equals(firstMidPoint.getId())
+                            && lastDepPoint.getCoordinates().equals(firstMidPoint.getCoordinates()))
+                        continue;
+                }
+                if (i == mapPointList.size() - 1) {
+                    MapPoint lastMidPoint = mapPointList.getLast();
+                    MapPoint firstArrPoint = arrWaypoints.getFirst().getPoint();
+                    if (lastMidPoint.getId().equals(firstArrPoint.getId())
+                            && lastMidPoint.getCoordinates().equals(firstArrPoint.getCoordinates()))
+                        continue;
+                }
+                wpList.add(new Waypoint(mapPointList.get(i)));
+            }
+            wpList.addAll(arrWaypoints);
+
+            return wpList;
+        }
+
+        private List<MapPoint> getLandingZonePoints(LandingZone landingZone) {
+            List<MapPoint> lnzPoints;
+
+            switch (landingZone.getLandingPointType()) {
+                case HELIPAD -> {
+                    Helipad helipad = (Helipad) landingZone;
+                    lnzPoints = new ArrayList<>(1);
+                    lnzPoints.add(
+                            new CustomMapPoint(landingZone.getDesignation(), helipad.getCoordinates(),
+                                    MapPointType.LANDING_ZONE_HELIPAD));
+                }
+                case LAND_RUNWAY -> {
+                    LandRunway lndRunway = (LandRunway) landingZone;
+                    lnzPoints = new ArrayList<>(2);
+                    lnzPoints.add(
+                            new CustomMapPoint(landingZone.getDesignation() + "-1", lndRunway.getStartCoordinates(),
+                                    MapPointType.LANDING_ZONE_START));
+                    lnzPoints.add(new CustomMapPoint(landingZone.getDesignation() + "-2", lndRunway.getEndCoordinates(),
+                            MapPointType.LANDING_ZONE_END));
+                }
+                case WATER_RUNWAY -> {
+                    WaterRunway wtrRunway = (WaterRunway) landingZone;
+                    lnzPoints = new ArrayList<>(2);
+                    lnzPoints.add(
+                            new CustomMapPoint(landingZone.getDesignation() + "-1", wtrRunway.getStartCoordinates(),
+                                    MapPointType.LANDING_ZONE_START));
+                    lnzPoints.add(new CustomMapPoint(landingZone.getDesignation() + "-2", wtrRunway.getEndCoordinates(),
+                            MapPointType.LANDING_ZONE_END));
+                }
+                default -> throw new RuntimeException("LandingPointType not valid");
+            }
+
+            return lnzPoints;
+        }
+
+        private List<Waypoint> generateDepartureWaypoints() {
+            List<Waypoint> depTempList = new ArrayList<>();
+            List<ProcedureWaypoint> intcTempList;
+
+            if (fromLndZone == null)
+                depTempList.add(new Waypoint(from));
+            else {
+                intcTempList = new ArrayList<>();
+                depTempList.addAll(
+                        getLandingZonePoints(fromLndZone).stream()
+                                .map(Waypoint::new)
+                                .toList());
+                if (sidRnwTransition != null) {
+                    depTempList.addAll(sidRnwTransition.getWaypointList()
+                            .stream()
+                            .filter(w -> procedureTypes.contains(w.getType()))
+                            // .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
+                            .map(Waypoint::new)
+                            .toList());
+                    intcTempList.addAll(
+                            sidRnwTransition.getWaypointList()
+                                    .stream()
+                                    .filter(w -> interceptTypes.contains(w.getType()))
+                                    .toList());
+                }
+                if (sid != null) {
+                    depTempList.addAll(
+                            sid.getWaypointList()
+                                    .stream()
+                                    .filter(w -> procedureTypes.contains(w.getType()))
+                                    // .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
+                                    .map(Waypoint::new)
+                                    .toList());
+                    intcTempList.addAll(
+                            sid.getWaypointList()
+                                    .stream()
+                                    .filter(w -> interceptTypes.contains(w.getType()))
+                                    .toList());
+                }
+                if (sidTransition != null) {
+                    depTempList.addAll(
+                            sidTransition.getWaypointList()
+                                    .stream()
+                                    .filter(w -> procedureTypes.contains(w.getType()))
+                                    // .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
+                                    .map(Waypoint::new)
+                                    .toList());
+                    intcTempList.addAll(
+                            sidTransition.getWaypointList()
+                                    .stream()
+                                    .filter(w -> interceptTypes.contains(w.getType()))
+                                    .toList());
+                }
+
+                removeDuplicates(depTempList);
+
+                if (!depTempList.isEmpty() && !intcTempList.isEmpty()) {
+                    int depIndex = 1;
+
+                    for (ProcedureWaypoint intWp : intcTempList) {
+                        for (int i = depIndex; i < depTempList.size(); i++) {
+                            MapPoint currPoint = depTempList.get(i).getPoint();
+                            MapPoint prevPoint = depTempList.get(i - 1).getPoint();
+                            double declination = geoMag.getDeclination(
+                                    currPoint.getCoordinates().getLatitude(),
+                                    currPoint.getCoordinates().getLongitude());
+
+                            if (currPoint.getCoordinates().equals(intWp.getCoordinates())) {
+                                switch (intWp.getType()) {
+                                    case DME_INTERCEPT:
+                                        depTempList.set(i, new IntcWaypoint(currPoint, intWp.getDmeToIntercept(),
+                                                IntcCalculator.radialForDmeIntercept(
+                                                        currPoint.getCoordinates().getLatitude(),
+                                                        currPoint.getCoordinates().getLongitude(),
+                                                        prevPoint.getCoordinates().getLatitude(),
+                                                        prevPoint.getCoordinates().getLongitude(),
+                                                        intWp.getHeadingCourseValue(), intWp.getDmeToIntercept())));
+                                        break;
+                                    case INTERCEPT:
+                                        depTempList.set(i, new IntcWaypoint(
+                                                currPoint,
+                                                intWp.getRadialToIntercept(),
+                                                IntcCalculator.distanceNm(
+                                                        currPoint.getCoordinates().getLatitude(),
+                                                        currPoint.getCoordinates().getLongitude(),
+                                                        intWp.getRadialToIntercept() + declination,
+                                                        prevPoint.getCoordinates().getLatitude(),
+                                                        prevPoint.getCoordinates().getLongitude(),
+                                                        intWp.getHeadingCourseValue() + declination)));
+                                        break;
+                                    case VOR_RADIAL_INTERCEPT:
+                                        depTempList.set(i, new IntcWaypoint(
+                                                currPoint,
+                                                intWp.getRadialToIntercept(),
+                                                IntcCalculator.distanceNm(
+                                                        currPoint.getCoordinates().getLatitude(),
+                                                        currPoint.getCoordinates().getLongitude(),
+                                                        intWp.getRadialToIntercept() + declination,
+                                                        prevPoint.getCoordinates().getLatitude(),
+                                                        prevPoint.getCoordinates().getLongitude(),
+                                                        intWp.getHeadingCourseValue() + declination)));
+                                        break;
+                                    default:
+                                        break;
+
+                                }
+                                depIndex = i;
+                            }
+                        }
+                    }
+                }
+            }
+
+            return depTempList;
+        }
+
+        private List<Waypoint> generateArriveWaypoints() {
+            List<Waypoint> arrTempList = new ArrayList<>();
+            List<ProcedureWaypoint> intcTempList;
+
+            if (toLndZone == null)
+                arrTempList.add(new Waypoint(to));
+            else {
+                intcTempList = new ArrayList<>();
+
+                if (starTransition != null) {
+                    arrTempList.addAll(
+                            starTransition.getWaypointList()
+                                    .stream()
+                                    .filter(w -> procedureTypes.contains(w.getType()))
+                                    .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
+                                    .map(Waypoint::new)
+                                    .toList());
+                    intcTempList.addAll(
+                            starTransition.getWaypointList()
+                                    .stream()
+                                    .filter(w -> interceptTypes.contains(w.getType()))
+                                    .toList());
+                }
+                if (star != null) {
+                    arrTempList.addAll(
+                            star.getWaypointList()
+                                    .stream()
+                                    .filter(w -> procedureTypes.contains(w.getType()))
+                                    .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
+                                    .map(Waypoint::new)
+                                    .toList());
+                    intcTempList.addAll(
+                            star.getWaypointList()
+                                    .stream()
+                                    .filter(w -> interceptTypes.contains(w.getType()))
+                                    .toList());
+                }
+                if (starRnwTransition != null) {
+                    arrTempList.addAll(starRnwTransition.getWaypointList()
+                            .stream()
+                            .filter(w -> procedureTypes.contains(w.getType()))
+                            .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
+                            .map(Waypoint::new)
+                            .toList());
+                    intcTempList.addAll(
+                            starRnwTransition.getWaypointList()
+                                    .stream()
+                                    .filter(w -> interceptTypes.contains(w.getType()))
+                                    .toList());
+                }
+                if (approachTransition != null) {
+                    arrTempList.addAll(approachTransition.getWaypointList()
+                            .stream()
+                            .filter(w -> procedureTypes.contains(w.getType()))
+                            .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
+                            .map(Waypoint::new)
+                            .toList());
+                    intcTempList.addAll(
+                            approachTransition.getWaypointList()
+                                    .stream()
+                                    .filter(w -> interceptTypes.contains(w.getType()))
+                                    .toList());
+                }
+                if (approach != null) {
+                    arrTempList.addAll(approach.getWaypointList()
+                            .stream()
+                            .filter(w -> procedureTypes.contains(w.getType()))
+                            .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
+                            .map(Waypoint::new)
+                            .toList());
+                    intcTempList.addAll(
+                            approach.getWaypointList()
+                                    .stream()
+                                    .filter(w -> interceptTypes.contains(w.getType()))
+                                    .toList());
+                }
+
+                arrTempList.addAll(
+                        getLandingZonePoints(toLndZone).stream()
+                                .map(Waypoint::new)
+                                .toList());
+
+                removeDuplicates(arrTempList);
+
+                if (!arrTempList.isEmpty() && !intcTempList.isEmpty()) {
+                    int arrIndex = 1;
+
+                    for (ProcedureWaypoint intWp : intcTempList) {
+                        for (int i = arrIndex; i < arrTempList.size(); i++) {
+                            MapPoint currPoint = arrTempList.get(i).getPoint();
+                            MapPoint prevPoint = arrTempList.get(i - 1).getPoint();
+                            double declination = geoMag.getDeclination(
+                                    currPoint.getCoordinates().getLatitude(),
+                                    currPoint.getCoordinates().getLongitude());
+
+                            if (currPoint.getCoordinates().equals(intWp.getCoordinates())) {
+                                switch (intWp.getType()) {
+                                    case DME_INTERCEPT:
+                                        arrTempList.set(i, new IntcWaypoint(currPoint, intWp.getDmeToIntercept(),
+                                                IntcCalculator.radialForDmeIntercept(
+                                                        currPoint.getCoordinates().getLatitude(),
+                                                        currPoint.getCoordinates().getLongitude(),
+                                                        prevPoint.getCoordinates().getLatitude(),
+                                                        prevPoint.getCoordinates().getLongitude(),
+                                                        intWp.getHeadingCourseValue(), intWp.getDmeToIntercept())));
+                                        break;
+                                    case INTERCEPT:
+                                        arrTempList.set(i, new IntcWaypoint(
+                                                currPoint,
+                                                intWp.getRadialToIntercept(),
+                                                IntcCalculator.distanceNm(
+                                                        currPoint.getCoordinates().getLatitude(),
+                                                        currPoint.getCoordinates().getLongitude(),
+                                                        intWp.getRadialToIntercept() + declination,
+                                                        prevPoint.getCoordinates().getLatitude(),
+                                                        prevPoint.getCoordinates().getLongitude(),
+                                                        intWp.getHeadingCourseValue() + declination)));
+                                        break;
+                                    case VOR_RADIAL_INTERCEPT:
+                                        arrTempList.set(i, new IntcWaypoint(
+                                                currPoint,
+                                                intWp.getRadialToIntercept(),
+                                                IntcCalculator.distanceNm(
+                                                        currPoint.getCoordinates().getLatitude(),
+                                                        currPoint.getCoordinates().getLongitude(),
+                                                        intWp.getRadialToIntercept() + declination,
+                                                        prevPoint.getCoordinates().getLatitude(),
+                                                        prevPoint.getCoordinates().getLongitude(),
+                                                        intWp.getHeadingCourseValue() + declination)));
+                                        break;
+                                    default:
+                                        break;
+
+                                }
+                                arrIndex = i;
+                            }
+                        }
+                    }
+                }
+            }
+
+            return arrTempList;
+        }
+
+        private void removeDuplicates(List<Waypoint> wplist) {
+            List<Integer> indexesToDelete = new ArrayList<>();
+
+            for (int i = 1; i < wplist.size(); i++) {
+                MapPoint prevPoint = wplist.get(i - 1).getPoint();
+                MapPoint currPoint = wplist.get(i).getPoint();
+
+                if (currPoint.getId().equals(prevPoint.getId())
+                        && currPoint.getCoordinates().equals(prevPoint.getCoordinates()))
+                    indexesToDelete.add(i);
+            }
+
+            if (indexesToDelete.isEmpty())
+                return;
+
+            indexesToDelete.reversed().forEach(index -> wplist.remove(index.intValue()));
+        }
+
+        public class MissedPropertyException extends RuntimeException {
+
+            public MissedPropertyException() {
+                super();
+            }
+
+            public MissedPropertyException(String message) {
+                super(message);
+            }
+
         }
 
     }
 
-    public static final class FlightplanUtils {
+    public static class FlightPlanUtils {
 
         private static final List<MapPointType> procedureTypeCheckArray = Arrays.asList(
                 MapPointType.SID_WAYPOINT,
@@ -247,136 +700,44 @@ public class Flightplan {
                 MapPointType.APPROACH_WAYPOINT,
                 MapPointType.APPROACH_TRANSITION_WAYPOINT);
 
-        private static void setAltitudeConstraints(List<Waypoint> waypointList) {
-            waypointList.forEach(wp -> {
+        private final static TSAGeoMag geoMag = new TSAGeoMag();
+
+        private static void populateWaypoints(AirDataManager dataManager, List<Waypoint> wpList) {
+            Waypoint firstPoint = wpList.get(0);
+
+            firstPoint.setDistance(0d);
+            firstPoint.setBearing(0);
+            firstPoint.setMagneticDeclination(
+                    (int) Math.round(geoMag.getDeclination(firstPoint.getCoordinates().getLatitude(),
+                            firstPoint.getCoordinates().getLongitude())));
+
+            for (int i = 1; i < wpList.size(); i++) {
+                MapPoint startPoint = wpList.get(i - 1).getPoint();
+                MapPoint endPoint = wpList.get((i)).getPoint();
+                double distance = EarthMath.distVincentyNm(startPoint.getCoordinates(), endPoint.getCoordinates());
+                double bearing = EarthMath.bearing(startPoint.getCoordinates(), endPoint.getCoordinates());
+                double magneticDeclination = geoMag.getDeclination(
+                        endPoint.getCoordinates().getLatitude(),
+                        endPoint.getCoordinates().getLongitude());
+                Optional<String> airwayResult = dataManager.getAirway(startPoint, endPoint);
+                Waypoint currPoint = wpList.get(i);
+
+                currPoint.setDistance(distance);
+                currPoint.setBearing((int) Math.round(bearing));
+                currPoint.setMagneticDeclination((int) Math.round(magneticDeclination));
+                currPoint.setAirway(airwayResult.orElse(null));
+            }
+            setAltitudeConstraints(wpList);
+        }
+
+        private static void setAltitudeConstraints(List<Waypoint> wpList) {
+            wpList.forEach(wp -> {
                 if (!procedureTypeCheckArray.contains(wp.getPoint().getMapPointType()))
                     return;
                 ProcedureWaypoint pWp = (ProcedureWaypoint) wp.getPoint();
                 wp.setAltitudeRestriction(pWp.getAltitude());
                 wp.setRestrictionType(pWp.getAltitudeRestriction());
             });
-        }
-
-        private static void rebuildWaypointList(AirDataManager dataManager, List<Waypoint> waypointList) {
-            TSAGeoMag geoMag = new TSAGeoMag();
-
-            for (int i = 1; i < waypointList.size(); i++) {
-                MapPoint startPoint = waypointList.get(i - 1).getPoint();
-                MapPoint endpoint = waypointList.get(i).getPoint();
-                double distance = EarthMath.distVincentyNm(startPoint.getCoordinates(), endpoint.getCoordinates());
-                double bearing = EarthMath.bearing(startPoint.getCoordinates(), endpoint.getCoordinates());
-                double magneticDeclination = geoMag.getDeclination(
-                        endpoint.getCoordinates().getLatitude(),
-                        endpoint.getCoordinates().getLongitude());
-                Optional<String> airwayResult = dataManager.getAirway(startPoint, endpoint);
-                String airway;
-                Waypoint currPoint;
-
-                if (airwayResult.isPresent())
-                    airway = airwayResult.get();
-                else
-                    airway = null;
-
-                currPoint = waypointList.get(i);
-                currPoint.setDistance(distance);
-                currPoint.setBearing((int) Math.round(bearing));
-                currPoint.setMagneticDeclination((int) Math.round(magneticDeclination));
-                currPoint.setAirway(airway);
-            }
-            setAltitudeConstraints(waypointList);
-        }
-
-        public static List<Waypoint> createWaypointList(AirDataManager dataManager, List<MapPoint> pointList) {
-            Objects.requireNonNull(dataManager, "dataManager can't be null");
-            Objects.requireNonNull(pointList, "pointList can't be null");
-
-            List<Waypoint> wpList = new ArrayList<>();
-            TSAGeoMag geoMag = new TSAGeoMag();
-
-            wpList.add(new Waypoint(pointList.get(0), 0d, 0,
-                    (int) Math.round(geoMag.getDeclination(pointList.get(0).getCoordinates().getLatitude(),
-                            pointList.get(0).getCoordinates().getLongitude())),
-                    null));
-            for (int i = 1; i < pointList.size(); i++) {
-                MapPoint startPoint = pointList.get(i - 1);
-                MapPoint endpoint = pointList.get(i);
-                double distance = EarthMath.distVincentyNm(startPoint.getCoordinates(), endpoint.getCoordinates());
-                double bearing = EarthMath.bearing(startPoint.getCoordinates(), endpoint.getCoordinates());
-                double magneticDeclination = geoMag.getDeclination(endpoint.getCoordinates().getLatitude(),
-                        endpoint.getCoordinates().getLongitude());
-                Optional<String> airwayResult = dataManager.getAirway(startPoint, endpoint);
-                String airway;
-
-                if (airwayResult.isPresent())
-                    airway = airwayResult.get();
-                else
-                    airway = null;
-
-                wpList.add(
-                        new Waypoint(pointList.get(i), distance, (int) Math.round(bearing),
-                                (int) Math.round(magneticDeclination), airway));
-            }
-
-            return wpList;
-        }
-
-        public static void removeIntersections(AirDataManager dataManager, Flightplan flightplan) {
-            Objects.requireNonNull(dataManager, "dataManager can't be null");
-            Objects.requireNonNull(flightplan, "flightplan can't be null");
-
-            flightplan.waypointList.removeIf(wp -> wp.getPoint().getMapPointType().equals(MapPointType.INTERSECTION));
-
-            rebuildWaypointList(dataManager, flightplan.waypointList);
-        }
-
-        public static void removeFixs(AirDataManager dataManager, Flightplan flightplan) {
-            Objects.requireNonNull(dataManager, "dataManager can't be null");
-            Objects.requireNonNull(flightplan, "flightplan can't be null");
-
-            flightplan.waypointList.removeIf(wp -> wp.getPoint().getMapPointType().equals(MapPointType.FIX));
-
-            rebuildWaypointList(dataManager, flightplan.waypointList);
-        }
-
-        public static void removeNdbs(AirDataManager dataManager, Flightplan flightplan) {
-            Objects.requireNonNull(dataManager, "dataManager can't be null");
-            Objects.requireNonNull(flightplan, "flightplan can't be null");
-
-            flightplan.waypointList.removeIf(wp -> {
-                if (wp.getPoint().getMapPointType().equals(MapPointType.NAV_AID)) {
-                    NavAid navaid = (NavAid) wp.getPoint();
-                    NavAidType type = navaid.getNavAidType();
-
-                    if (type.equals(NavAidType.NDB) || type.equals(NavAidType.NDB_DME))
-                        return true;
-                }
-                return false;
-            });
-
-            rebuildWaypointList(dataManager, flightplan.waypointList);
-        }
-
-        public static void addWaypoint(MapPoint mapPoint, int index, AirDataManager dataManager,
-                Flightplan flightplan) {
-            Objects.requireNonNull(mapPoint, "point can't be null");
-            Objects.requireNonNull(dataManager, "dataManager can't be null");
-            Objects.requireNonNull(flightplan, "flightplan can't be null");
-
-            if (index < 1 || index >= (flightplan.waypointList.size() - 1))
-                return;
-
-            flightplan.waypointList.add(index, new Waypoint(mapPoint));
-            rebuildWaypointList(dataManager, flightplan.waypointList);
-        }
-
-        public static void removeWaypoint(int index, Flightplan flightplan, AirDataManager dataManager) {
-            Objects.requireNonNull(flightplan, "flightplan can't be null");
-            Objects.requireNonNull(dataManager, "dataManager can't be null");
-
-            if (index < 1 || index >= (flightplan.waypointList.size() - 1))
-                return;
-
-            rebuildWaypointList(dataManager, flightplan.waypointList);
         }
 
         public static void setCruiseProfile(Flightplan flightplan, AirDataManager dataManager, int cruiseSpeedTas,
@@ -581,6 +942,11 @@ public class Flightplan {
                 Element route = doc.createElement("route");
                 root.appendChild(route);
                 {
+                    List<MapPointType> typesToExclude = List.of(
+                            MapPointType.LANDING_ZONE_START,
+                            MapPointType.LANDING_ZONE_END,
+                            MapPointType.LANDING_ZONE_HELIPAD);
+
                     // Departure wp
                     Element wp = doc.createElement("wp");
                     route.appendChild(wp);
@@ -607,12 +973,14 @@ public class Flightplan {
                     }
 
                     AtomicInteger index = new AtomicInteger(1);
-                    flightplan.waypointList.forEach(currWp -> {
-                        currWp.getWaypointAsXmlElement(doc).ifPresent(element -> {
-                            element.setAttribute("n", Integer.toString(index.getAndIncrement()));
-                            route.appendChild(element);
-                        });
-                    });
+                    flightplan.waypointList.stream()
+                            .filter(currWp -> !typesToExclude.contains(currWp.getPoint().getMapPointType()))
+                            .forEach(fCurrWp -> {
+                                fCurrWp.getWaypointAsXmlElement(doc).ifPresent(element -> {
+                                    element.setAttribute("n", Integer.toString(index.getAndIncrement()));
+                                    route.appendChild(element);
+                                });
+                            });
 
                     Element arriveWp = doc.createElement("wp");
                     arriveWp.setAttribute("n", Integer.toString(index.get()));
