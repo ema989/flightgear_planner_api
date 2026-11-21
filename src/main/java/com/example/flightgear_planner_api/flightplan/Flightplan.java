@@ -323,9 +323,11 @@ public class Flightplan {
 
         private MapPoint getArriveMapPoint() {
             if (starTransition != null)
-                return starRnwTransition.getWaypointList().getFirst();
+                return starTransition.getWaypointList().getFirst();
             if (star != null)
                 return star.getWaypointList().getFirst();
+            if (starRnwTransition != null)
+                return starRnwTransition.getWaypointList().getFirst();
             if (approachTransition != null)
                 return approachTransition.getWaypointList().getFirst();
             if (approach != null)
