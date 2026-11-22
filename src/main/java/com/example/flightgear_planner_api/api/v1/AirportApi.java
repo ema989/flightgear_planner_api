@@ -1,5 +1,6 @@
 package com.example.flightgear_planner_api.api.v1;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -33,15 +34,36 @@ public class AirportApi {
     public AirportApi(AirDataManager dataManager) {
         this.dataManager = Objects.requireNonNull(dataManager, "dataManager can't be null");
     }
+
+    private enum SortBy {
+        icao,
+        name
+    }
+
     /***** Port section *****/
 
     @GetMapping
-    public ResponseEntity<List<PortDenominationDTO>> getPortDenominations() {
-        List<PortDenominationDTO> denominations = dataManager.getPortMap().entrySet().stream()
-                .map(entry -> new PortDenominationDTO(entry.getKey(), entry.getValue().getName()))
-                .toList();
+    public ResponseEntity<List<PortDenominationDTO>> getPortDenominations(
+            @RequestParam(required = false) SortBy sortBy) {
+        if (sortBy == null)
+            return ResponseEntity.ok(dataManager.getPortMap()
+                    .entrySet()
+                    .stream()
+                    .map(entry -> new PortDenominationDTO(entry.getKey(), entry.getValue().getName()))
+                    .toList());
 
-        return denominations.isEmpty() ? ResponseEntity.noContent().build() : ResponseEntity.ok(denominations);
+        Comparator<PortDenominationDTO> comp = switch (sortBy) {
+            case icao -> (p0, p1) -> p0.icao().compareTo(p1.icao());
+            case name -> (p0, p1) -> p0.name().compareTo(p1.name());
+            default -> null;
+        };
+
+        return ResponseEntity.ok(dataManager.getPortMap()
+                .entrySet()
+                .stream()
+                .map(entry -> new PortDenominationDTO(entry.getKey(), entry.getValue().getName()))
+                .sorted(comp)
+                .toList());
     }
 
     @GetMapping("/{ICAO}")
