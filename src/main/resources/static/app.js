@@ -1052,7 +1052,7 @@ async function setFlightPathComboBox() {
 
 async function fetchLandingZonesByIcao(icao) {
   try {
-    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/lnd-zones');
+    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/lnd-zones/designations');
     if (!response.ok) return [];
     return await response.json();
   } catch (err) {
@@ -1115,7 +1115,7 @@ function setDepartureLandingZoneListener() {
 
 async function fetchSidTransitionDenominations(icao, sid) {
   try {
-    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/procedures/sid/trans-names?sid=' + sid);
+    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/procedures/sid/' + sid + '/trans-names');
     if (!response.ok) return [];
     return await response.json();
   } catch (err) {
@@ -1205,7 +1205,7 @@ function setArriveLandingZoneListener() {
 
 async function fetchStarTransitionDenominations(icao, star) {
   try {
-    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/procedures/star/trans-names?star=' + star);
+    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/procedures/star/' + star + '/trans-names');
     if (!response.ok) return [];
     return await response.json();
   } catch (err) {
@@ -1240,7 +1240,7 @@ function setStarListener() {
 
 async function fetchApproachTransitionDenominations(icao, app) {
   try {
-    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/procedures/approach/trans-names?approach=' + app);
+    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao) + '/procedures/approach/' + app + '/trans-names');
     if (!response.ok) return [];
     return await response.json();
   } catch (err) {
@@ -1501,12 +1501,12 @@ async function setPlaneComboBox() {
 const LB_TO_KG = 0.453592;
 
 const FUEL_ROWS = [
-  { key: 'taxi',        label: 'TAXI' },
-  { key: 'climb',       label: 'CLIMB' },
-  { key: 'cruise',      label: 'CRUISE' },
-  { key: 'descend',     label: 'DESCEND' },
+  { key: 'taxi', label: 'TAXI' },
+  { key: 'climb', label: 'CLIMB' },
+  { key: 'cruise', label: 'CRUISE' },
+  { key: 'descend', label: 'DESCEND' },
   { key: 'contingency', label: 'CONTINGENCY', reserve: true },
-  { key: 'reserve',     label: 'RESERVE',     reserve: true },
+  { key: 'reserve', label: 'RESERVE', reserve: true },
 ];
 
 function clearFuelBreakdown() {

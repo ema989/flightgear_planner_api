@@ -120,9 +120,9 @@ public class AirportApi {
         return sidList.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(sidList);
     }
 
-    @GetMapping("/{ICAO}/procedures/sid/trans-names")
+    @GetMapping("/{ICAO}/procedures/sid/{sid}/trans-names")
     public ResponseEntity<List<String>> getSidTransitionDenominationList(@PathVariable @IcaoCode String ICAO,
-            @RequestParam String sid) {
+            @PathVariable String sid) {
         Optional<Sid> result = dataManager.getSid(ICAO, sid);
         List<String> sidTrList = null;
 
@@ -159,9 +159,9 @@ public class AirportApi {
         return starList.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(starList);
     }
 
-    @GetMapping("/{ICAO}/procedures/star/trans-names")
+    @GetMapping("/{ICAO}/procedures/star/{star}/trans-names")
     public ResponseEntity<List<String>> getStarTransitionDenominationList(@PathVariable @IcaoCode String ICAO,
-            @RequestParam String star) {
+            @PathVariable String star) {
         Optional<Star> result = dataManager.getStar(ICAO, star);
         List<String> starTrList = null;
 
@@ -194,9 +194,9 @@ public class AirportApi {
         return appList.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(appList);
     }
 
-    @GetMapping("/{ICAO}/procedures/approach/trans-names")
+    @GetMapping("/{ICAO}/procedures/approach/{approach}/trans-names")
     public ResponseEntity<List<String>> getApproachTransitionDenominationList(@PathVariable @IcaoCode String ICAO,
-            @RequestParam String approach) {
+            @PathVariable String approach) {
         Optional<Approach> result = dataManager.getApproach(ICAO, approach);
         List<String> appTrList = null;
 
