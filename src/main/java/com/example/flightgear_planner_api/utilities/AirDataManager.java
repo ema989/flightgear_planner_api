@@ -485,6 +485,21 @@ public final class AirDataManager {
                 .toList();
     }
 
+    public List<LandingZone> getLandingZoneList(String icao) {
+        Port port;
+        List<LandingZone> landingZones = new ArrayList<>();
+
+        if (icao == null || !portMap.containsKey(icao))
+            return List.of();
+
+        port = portMap.get(icao);
+        landingZones.addAll(port.getLandRnwList());
+        landingZones.addAll(port.getHelipadList());
+        landingZones.addAll(port.getWaterRnwlist());
+
+        return List.copyOf(landingZones);
+    }
+
     public Optional<LandingZone> getLandingZone(String icao, String designation) {
         Port port;
         List<LandingZone> allZones;
