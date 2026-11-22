@@ -79,6 +79,18 @@ public class AirportApi {
         return landingZones.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(landingZones);
     }
 
+    @GetMapping("/{ICAO}/lnd-zones/{designation}")
+    public ResponseEntity<LandingZone> getLandingZone(@PathVariable @IcaoCode String ICAO,
+            @PathVariable String designation) {
+        return dataManager.getLandingZone(ICAO, designation)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/{ICAO}/lnd-zones/designations")
+    public ResponseEntity<List<String>> getLandingZoneDesignations(@PathVariable @IcaoCode String ICAO) {
+        List<String> idList = dataManager.getLandingZoneIdByIcao(ICAO);
+
         return idList.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(idList);
     }
 
