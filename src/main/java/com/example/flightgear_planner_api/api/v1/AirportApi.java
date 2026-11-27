@@ -16,6 +16,7 @@ import com.example.flightgear_planner_api.air_data.entities.Procedure.Sid;
 import com.example.flightgear_planner_api.air_data.entities.Procedure.Star;
 import com.example.flightgear_planner_api.air_data.interfaces.LandingZone;
 import com.example.flightgear_planner_api.api.v1.custom_validators.IcaoCode;
+import com.example.flightgear_planner_api.api.v1.custom_validators.LndZone;
 import com.example.flightgear_planner_api.dto.PortDenominationDTO;
 import com.example.flightgear_planner_api.utilities.AirDataManager;
 
@@ -81,7 +82,7 @@ public class AirportApi {
 
     @GetMapping("/{ICAO}/lnd-zones/{designation}")
     public ResponseEntity<LandingZone> getLandingZone(@PathVariable @IcaoCode String ICAO,
-            @PathVariable String designation) {
+            @PathVariable @LndZone String designation) {
         return dataManager.getLandingZone(ICAO, designation)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
@@ -90,7 +91,6 @@ public class AirportApi {
     @GetMapping("/{ICAO}/lnd-zones/designations")
     public ResponseEntity<List<String>> getLandingZoneDesignations(@PathVariable @IcaoCode String ICAO) {
         List<String> idList = dataManager.getLandingZoneIdByIcao(ICAO);
-
         return idList.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(idList);
     }
 
