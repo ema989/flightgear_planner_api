@@ -1,5 +1,6 @@
-package com.example.flightgear_planner_api.api.v1;
+package com.example.flightgear_planner_api.api.v1.exceptions;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -25,6 +26,7 @@ public class GlobalExceptionHandler {
                 "One or more request parameters are invalid");
         problem.setTitle("Validation error");
         problem.setProperty("errors", violations);
+        problem.setProperty("timestamp", Instant.now());
         return problem;
     }
 
