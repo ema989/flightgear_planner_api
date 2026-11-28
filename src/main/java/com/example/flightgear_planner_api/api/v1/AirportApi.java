@@ -1,9 +1,9 @@
 package com.example.flightgear_planner_api.api.v1;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
@@ -46,25 +46,19 @@ public class AirportApi {
     @GetMapping
     public ResponseEntity<List<PortDenominationDTO>> getPortDenominations(
             @RequestParam(required = false) SortBy sortBy) {
-        if (sortBy == null)
-            return ResponseEntity.ok(dataManager.getPortMap()
-                    .entrySet()
-                    .stream()
-                    .map(entry -> new PortDenominationDTO(entry.getKey(), entry.getValue().getName()))
-                    .toList());
-
-        Comparator<PortDenominationDTO> comp = switch (sortBy) {
-            case icao -> (p0, p1) -> p0.icao().compareTo(p1.icao());
-            case name -> (p0, p1) -> p0.name().compareTo(p1.name());
-            default -> null;
-        };
-
-        return ResponseEntity.ok(dataManager.getPortMap()
+        List<PortDenominationDTO> denominations = dataManager.getPortMap()
                 .entrySet()
                 .stream()
                 .map(entry -> new PortDenominationDTO(entry.getKey(), entry.getValue().getName()))
-                .sorted(comp)
-                .toList());
+                .collect(Collectors.toList());
+
+        if (sortBy != null)
+            switch (sortBy) {
+                case icao -> denominations.sort((p0, p1) -> p0.icao().compareTo(p1.icao()));
+                case name -> denominations.sort((p0, p1) -> p0.name().compareTo(p1.name()));
+            }
+
+        return ResponseEntity.ok(denominations);
     }
 
     @GetMapping("/{ICAO}")
