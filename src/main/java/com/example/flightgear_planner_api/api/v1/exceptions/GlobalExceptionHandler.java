@@ -1,5 +1,6 @@
 package com.example.flightgear_planner_api.api.v1.exceptions;
 
+import java.net.URI;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -8,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -25,6 +27,7 @@ public class GlobalExceptionHandler {
                 HttpStatus.BAD_REQUEST,
                 "One or more request parameters are invalid");
         problem.setTitle("Validation error");
+        problem.setType(URI.create("https://api.example.com/errors/constraint-violation"));
         problem.setProperty("errors", violations);
         problem.setProperty("timestamp", Instant.now());
         return problem;
@@ -39,6 +42,31 @@ public class GlobalExceptionHandler {
         return Map.of(
                 "field", field,
                 "message", violation.getMessage());
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        String paramName = ex.getName();
+        Object invalidValue = ex.getValue();
+        Class<?> requiredType = ex.getRequiredType();
+
+        String detail = (requiredType != null)
+                ? String.format("The parameter '%s' has an invalid value ('%s'). Expected type: %s.",
+                        paramName, invalidValue, requiredType.getSimpleName())
+                : String.format("The parameter '%s' has an invalid value ('%s').",
+                        paramName, invalidValue);
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, detail);
+        problem.setTitle("Invalid parameter type");
+        problem.setType(URI.create("https://api.example.com/errors/type-mismatch"));
+        problem.setProperty("parameter", paramName);
+        problem.setProperty("invalidValue", invalidValue);
+        if (requiredType != null) {
+            problem.setProperty("expectedType", requiredType.getSimpleName());
+        }
+        problem.setProperty("timestamp", Instant.now());
+
+        return problem;
     }
 
 }
