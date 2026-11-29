@@ -13,7 +13,7 @@ import jakarta.validation.constraints.Pattern;
 @Documented
 @Target(ElementType.PARAMETER)
 @Retention(RetentionPolicy.RUNTIME)
-@Pattern(regexp = "(?:^H[0-9]{0,2}$)|(?:^ATC$)|(?:^[0-3][0-9](C|L|R)$)", message = "Landing zone designation format not valid.")
+@Pattern(regexp = "(?:^H[0-9]{0,2}$)|(?:^ATC$)|(?:^[0-3][0-9](?:C|L|R)?$)", message = "Landing zone designation format not valid.")
 @Constraint(validatedBy = {})
 public @interface LndZone {
     String message() default "Landing zone designation format not valid.";
