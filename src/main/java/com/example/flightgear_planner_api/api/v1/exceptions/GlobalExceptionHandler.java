@@ -69,4 +69,59 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(LandingZoneNotFoundException.class)
+    public ProblemDetail handleRunwayNotFound(LandingZoneNotFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+
+        problem.setTitle("Runway not found");
+        problem.setType(URI.create("https://api.example.com/errors/rnw-not-found"));
+        problem.setProperty("timestamp", Instant.now());
+
+        return problem;
+    }
+
+    @ExceptionHandler(IcaoCodeNotFoundException.class)
+    public ProblemDetail handleIcaoNotFound(IcaoCodeNotFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+
+        problem.setTitle("ICAO not found");
+        problem.setType(URI.create("https://api.example.com/errors/icao-not-found"));
+        problem.setProperty("timestamp", Instant.now());
+
+        return problem;
+    }
+
+    @ExceptionHandler(SidNotFoundException.class)
+    public ProblemDetail handleSidNotFound(SidNotFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+
+        problem.setTitle("SID not found");
+        problem.setType(URI.create("https://api.example.com/errors/sid-not-found"));
+        problem.setProperty("timestamp", Instant.now());
+
+        return problem;
+    }
+
+    @ExceptionHandler(StarNotFoundException.class)
+    public ProblemDetail handleStarNotFound(StarNotFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+
+        problem.setTitle("STAR not found");
+        problem.setType(URI.create("https://api.example.com/errors/star-not-found"));
+        problem.setProperty("timestamp", Instant.now());
+
+        return problem;
+    }
+
+    @ExceptionHandler(ApproachNotFoundException.class)
+    public ProblemDetail handleApproachNotFound(ApproachNotFoundException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+
+        problem.setTitle("Approach not found");
+        problem.setType(URI.create("https://api.example.com/errors/approach-not-found"));
+        problem.setProperty("timestamp", Instant.now());
+
+        return problem;
+    }
+
 }
