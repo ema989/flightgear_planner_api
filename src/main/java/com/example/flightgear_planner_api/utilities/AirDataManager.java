@@ -465,9 +465,26 @@ public final class AirDataManager {
 
     public Optional<String> getAirportName(String icao) {
         Objects.requireNonNull(icao, "icao can't be null");
-        if (icao == null || !portMap.containsKey(icao))
+        if (icao.isBlank() || !portMap.containsKey(icao))
             return Optional.empty();
         return Optional.of(portMap.get(icao).getName());
+    }
+
+    public boolean checkIfLandingZoneExists(String icao, String designation) {
+        Objects.requireNonNull(icao, "icao can't be null");
+        Objects.requireNonNull(designation, "designation can't be null");
+
+        if (icao.isBlank() || !portMap.containsKey(icao))
+            return false;
+        if (designation.isBlank())
+            return false;
+
+        Port port = portMap.get(icao);
+        return Stream.of(
+                port.getLandRnwList().stream(),
+                port.getHelipadList().stream(),
+                port.getWaterRnwlist().stream()).flatMap(Function.identity())
+                .anyMatch(lndz -> lndz.getDesignation().equals(designation));
     }
 
     public List<String> getLandingZoneIdByIcao(String icao) {
