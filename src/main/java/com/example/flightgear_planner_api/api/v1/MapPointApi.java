@@ -15,6 +15,9 @@ import com.example.flightgear_planner_api.air_data.entities.NavAid;
 import com.example.flightgear_planner_api.air_data.entities.Port;
 import com.example.flightgear_planner_api.air_data.enums.MapPointType;
 import com.example.flightgear_planner_api.air_data.interfaces.MapPoint;
+import com.example.flightgear_planner_api.api.v1.custom_validators.Latitude;
+import com.example.flightgear_planner_api.api.v1.custom_validators.Longitude;
+import com.example.flightgear_planner_api.api.v1.custom_validators.Range;
 import com.example.flightgear_planner_api.dto.SimplePortDTO;
 import com.example.flightgear_planner_api.utilities.AirDataManager;
 
@@ -39,8 +42,8 @@ public class MapPointApi {
     }
 
     @GetMapping(params = { "lat", "lon", "range" })
-    public ResponseEntity<List<? extends MapPoint>> getPoints(@RequestParam double lat, @RequestParam double lon,
-            @RequestParam int range) {
+    public ResponseEntity<List<? extends MapPoint>> getPoints(@RequestParam @Latitude double lat,
+            @RequestParam @Longitude double lon, @RequestParam @Range int range) {
         List<? extends MapPoint> resultList = dataManager.getPoints(new Coordinates(lat, lon), range);
         return resultList.isEmpty() ? ResponseEntity.noContent().build() : ResponseEntity.ok(resultList);
     }
@@ -68,8 +71,8 @@ public class MapPointApi {
     }
 
     @GetMapping(value = "/navaids", params = { "lat", "lon", "range" })
-    public ResponseEntity<List<? extends NavAid>> getNavAids(@RequestParam double lat, @RequestParam double lon,
-            @RequestParam int range) {
+    public ResponseEntity<List<? extends NavAid>> getNavAids(@RequestParam @Latitude double lat,
+            @RequestParam @Longitude double lon, @RequestParam @Range int range) {
         List<? extends NavAid> resultList = dataManager.getNavAids(new Coordinates(lat, lon), range);
         return resultList.isEmpty() ? ResponseEntity.noContent().build() : ResponseEntity.ok(resultList);
     }
@@ -81,8 +84,8 @@ public class MapPointApi {
     }
 
     @GetMapping(value = "/fixes", params = { "lat", "lon", "range" })
-    public ResponseEntity<List<? extends Fix>> getFixes(@RequestParam double lat, @RequestParam double lon,
-            @RequestParam int range) {
+    public ResponseEntity<List<? extends Fix>> getFixes(@RequestParam @Latitude double lat,
+            @RequestParam @Longitude double lon, @RequestParam @Range int range) {
         List<? extends Fix> resultList = dataManager.getFix(new Coordinates(lat, lon), range);
         return resultList.isEmpty() ? ResponseEntity.noContent().build() : ResponseEntity.ok(resultList);
     }
@@ -94,9 +97,8 @@ public class MapPointApi {
     }
 
     @GetMapping(value = "/intersections", params = { "lat", "lon", "range" })
-    public ResponseEntity<List<? extends Intersection>> getIntersections(@RequestParam double lat,
-            @RequestParam double lon,
-            @RequestParam int range) {
+    public ResponseEntity<List<? extends Intersection>> getIntersections(@RequestParam @Latitude double lat,
+            @RequestParam @Longitude double lon, @RequestParam @Range int range) {
         List<? extends Intersection> resultList = dataManager.getIntersection(new Coordinates(lat, lon), range);
         return resultList.isEmpty() ? ResponseEntity.noContent().build() : ResponseEntity.ok(resultList);
     }
