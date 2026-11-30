@@ -3,6 +3,8 @@ package com.example.flightgear_planner_api.api.v1;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.flightgear_planner_api.airplane_data.entities.Plane;
+import com.example.flightgear_planner_api.api.v1.custom_validators.Latitude;
+import com.example.flightgear_planner_api.api.v1.custom_validators.Longitude;
 import com.example.flightgear_planner_api.dto.FuelCalcRequestDTO;
 import com.example.flightgear_planner_api.dto.FuelDataDTO;
 import com.example.flightgear_planner_api.network.metar.MetarRequest;
@@ -86,7 +88,8 @@ public class UtilsApi {
     }
 
     @GetMapping(value = "/geomag/declination", params = { "lat", "lon" })
-    public ResponseEntity<Double> getDeclination(@RequestParam double lat, @RequestParam double lon) {
+    public ResponseEntity<Double> getDeclination(@RequestParam @Latitude double lat,
+            @RequestParam @Longitude double lon) {
         return ResponseEntity.ok(geoMag.getDeclination(lat, lon));
     }
 
@@ -97,19 +100,20 @@ public class UtilsApi {
     }
 
     @GetMapping(value = "/geomag/intensity", params = { "lat", "lon" })
-    public ResponseEntity<Double> getIntensity(@RequestParam double lat, @RequestParam double lon) {
+    public ResponseEntity<Double> getIntensity(@RequestParam @Latitude double lat,
+            @RequestParam @Longitude double lon) {
         return ResponseEntity.ok(geoMag.getIntensity(lat, lon));
     }
 
     @GetMapping(value = "/geomag/intensity", params = { "lat", "lon", "year", "altitude" })
-    public ResponseEntity<Double> getIntensity(@RequestParam double lat, @RequestParam double lon,
+    public ResponseEntity<Double> getIntensity(@RequestParam @Latitude double lat, @RequestParam @Longitude double lon,
             @RequestParam double year, @RequestParam double altitude) {
         return ResponseEntity.ok(geoMag.getIntensity(lat, lon, year, altitude));
     }
 
     @GetMapping(value = "/geomag/intensity", params = { "type", "lat", "lon" })
-    public ResponseEntity<Double> getIntensity(@RequestParam String type, @RequestParam double lat,
-            @RequestParam double lon) {
+    public ResponseEntity<Double> getIntensity(@RequestParam String type, @RequestParam @Latitude double lat,
+            @RequestParam @Longitude double lon) {
         return switch (type.toLowerCase()) {
             case "horizontal" -> ResponseEntity.ok(geoMag.getHorizontalIntensity(lat, lon));
             case "vertical" -> ResponseEntity.ok(geoMag.getVerticalIntensity(lat, lon));
@@ -120,8 +124,8 @@ public class UtilsApi {
     }
 
     @GetMapping(value = "/geomag/intensity", params = { "type", "lat", "lon", "year", "altitude" })
-    public ResponseEntity<Double> getIntensity(@RequestParam String type, @RequestParam double lat,
-            @RequestParam double lon, @RequestParam double year, @RequestParam double altitude) {
+    public ResponseEntity<Double> getIntensity(@RequestParam String type, @RequestParam @Latitude double lat,
+            @RequestParam @Longitude double lon, @RequestParam double year, @RequestParam double altitude) {
         return switch (type.toLowerCase()) {
             case "horizontal" -> ResponseEntity.ok(geoMag.getHorizontalIntensity(lat, lon, year, altitude));
             case "vertical" -> ResponseEntity.ok(geoMag.getVerticalIntensity(lat, lon, year, altitude));
@@ -132,12 +136,12 @@ public class UtilsApi {
     }
 
     @GetMapping(value = "/geomag/dip-angle", params = { "lat", "lon" })
-    public ResponseEntity<Double> getDipAngle(@RequestParam double lat, @RequestParam double lon) {
+    public ResponseEntity<Double> getDipAngle(@RequestParam @Latitude double lat, @RequestParam @Longitude double lon) {
         return ResponseEntity.ok(geoMag.getDipAngle(lat, lon));
     }
 
     @GetMapping(value = "/geomag/dip-angle", params = { "lat", "lon", "year", "altitude" })
-    public ResponseEntity<Double> getDipAngle(@RequestParam double lat, @RequestParam double lon,
+    public ResponseEntity<Double> getDipAngle(@RequestParam @Latitude double lat, @RequestParam @Longitude double lon,
             @RequestParam double year, @RequestParam double altitude) {
         return ResponseEntity.ok(geoMag.getDipAngle(lat, lon, year, altitude));
     }
