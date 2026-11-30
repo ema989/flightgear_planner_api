@@ -30,11 +30,13 @@ public class AirplaneApi {
 
     @GetMapping(value = "/planes", params = "!model")
     public ResponseEntity<List<String>> getPlaneModelList() {
+        log.info("[PLANE LIST REQUEST]");
         return ResponseEntity.ok(dataManager.getPlaneModelList());
     }
 
     @GetMapping(value = "/planes", params = "model")
     public ResponseEntity<Plane> getPlane(@RequestParam String model) {
+        log.info("[PATH SEARCH REQUEST] Model: {}", model);
         return dataManager.getPlane(new String(Base64.getUrlDecoder().decode(model)))
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());

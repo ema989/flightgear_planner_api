@@ -5,6 +5,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RestController;
@@ -35,6 +37,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 @Validated
 public class AirportApi {
 
+    private static final Logger log = LoggerFactory.getLogger(AirportApi.class);
+
     private final AirDataManager dataManager;
 
     public AirportApi(AirDataManager dataManager) {
@@ -63,11 +67,18 @@ public class AirportApi {
                 case name -> denominations.sort((p0, p1) -> p0.name().compareTo(p1.name()));
             }
 
+        if (sortBy == null)
+            log.info("[PORT DENOMINATION LIST REQUEST]");
+        else
+            log.info("[PORT DENOMINATION LIST REQUEST] SortBy: {}", sortBy.toString());
+
         return ResponseEntity.ok(denominations);
     }
 
     @GetMapping("/{ICAO}")
     public ResponseEntity<Port> getAirportInfo(@PathVariable @IcaoCode String ICAO) {
+        log.info("[PORT INFO REQUEST] ICAO: {}", ICAO);
+
         if (!dataManager.checkIfIcaoExists(ICAO))
             throw new IcaoCodeNotFoundException("The ICAO code '" + ICAO + "' was not found.");
 
@@ -77,18 +88,23 @@ public class AirportApi {
 
     @GetMapping("/{ICAO}/lnd-zones")
     public ResponseEntity<List<LandingZone>> getLandingZones(@PathVariable @IcaoCode String ICAO) {
+        log.info("[PORT LANDING ZONE LIST REQUEST] ICAO: {}", ICAO);
+
         List<LandingZone> landingZones;
 
         if (!dataManager.checkIfIcaoExists(ICAO))
             throw new IcaoCodeNotFoundException("The ICAO code '" + ICAO + "' was not found.");
 
         landingZones = dataManager.getLandingZoneList(ICAO);
+
         return landingZones.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(landingZones);
     }
 
     @GetMapping("/{ICAO}/lnd-zones/{designation}")
     public ResponseEntity<LandingZone> getLandingZone(@PathVariable @IcaoCode String ICAO,
             @PathVariable @LndZone String designation) {
+        log.info("[LANDING ZONE DETAIL REQUEST] ICAO: {}, designation: {}", ICAO, designation);
+
         if (!dataManager.checkIfIcaoExists(ICAO))
             throw new IcaoCodeNotFoundException("The ICAO code '" + ICAO + "' was not found.");
         if (!dataManager.checkIfLandingZoneExists(ICAO, designation))
@@ -102,12 +118,15 @@ public class AirportApi {
 
     @GetMapping("/{ICAO}/lnd-zones/designations")
     public ResponseEntity<List<String>> getLandingZoneDesignations(@PathVariable @IcaoCode String ICAO) {
+        log.info("[PORT LANDING ZONE DESIGNATION LIST REQUEST] ICAO: {}", ICAO);
+
         List<String> idList;
 
         if (!dataManager.checkIfIcaoExists(ICAO))
             throw new IcaoCodeNotFoundException("The ICAO code '" + ICAO + "' was not found.");
 
         idList = dataManager.getLandingZoneIdByIcao(ICAO);
+
         return idList.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(idList);
     }
 
@@ -115,11 +134,14 @@ public class AirportApi {
 
     @GetMapping("/available-procedures")
     public ResponseEntity<List<String>> getAvailableProcedures() {
+        log.info("[AVAILABLE PROCEDURE LIST REQUEST]");
         return ResponseEntity.ok(dataManager.getProcedureMap().keySet().stream().map(String::new).sorted().toList());
     }
 
     @GetMapping("/{ICAO}/procedures")
     public ResponseEntity<Procedure> getProceduresByIcao(@PathVariable @IcaoCode String ICAO) {
+        log.info("[PROCEDURE REQUEST] ICAO: {}", ICAO);
+
         if (!dataManager.checkIfIcaoExists(ICAO))
             throw new IcaoCodeNotFoundException("The ICAO code '" + ICAO + "' was not found.");
 
@@ -132,6 +154,8 @@ public class AirportApi {
     @GetMapping("/{ICAO}/procedures/sid/names")
     public ResponseEntity<List<String>> getSidDenominationList(@PathVariable @IcaoCode String ICAO,
             @RequestParam @LndZone String rnw) {
+        log.info("[SID NAME LIST REQUEST] ICAO: {}, rnw: {}", ICAO, rnw);
+
         List<String> sidList;
 
         if (!dataManager.checkIfIcaoExists(ICAO))
@@ -151,6 +175,8 @@ public class AirportApi {
     @GetMapping("/{ICAO}/procedures/sid/{sid}/trans-names")
     public ResponseEntity<List<String>> getSidTransitionDenominationList(@PathVariable @IcaoCode String ICAO,
             @PathVariable String sid) {
+        log.info("[SID TRANSITIONS NAME LIST REQUEST] ICAO: {}, SID: {}", ICAO, sid);
+
         Optional<Sid> sidResult;
         List<String> sidTrList = null;
 
@@ -166,6 +192,8 @@ public class AirportApi {
 
     @GetMapping("/{ICAO}/procedures/sid/{sid}")
     public ResponseEntity<Sid> getSid(@PathVariable @IcaoCode String ICAO, @PathVariable String sid) {
+        log.info("[SID REQUEST] ICAO: {}, SID: {}", ICAO, sid);
+
         Optional<Sid> sidResult;
 
         if (!dataManager.checkIfIcaoExists(ICAO))
@@ -179,6 +207,8 @@ public class AirportApi {
 
     @GetMapping("/{ICAO}/procedures/sid")
     public ResponseEntity<List<Sid>> getSidList(@PathVariable @IcaoCode String ICAO) {
+        log.info("[SID LIST REQUEST] ICAO: {}", ICAO);
+
         List<Sid> sidList;
 
         if (!dataManager.checkIfIcaoExists(ICAO))
@@ -193,6 +223,8 @@ public class AirportApi {
     @GetMapping("/{ICAO}/procedures/star/names")
     public ResponseEntity<List<String>> getStarDenominationList(@PathVariable @IcaoCode String ICAO,
             @RequestParam @LndZone String rnw) {
+        log.info("[STAR NAME LIST REQUEST] ICAO: {}, rnw: {}", ICAO, rnw);
+
         List<String> starList;
 
         if (!dataManager.checkIfIcaoExists(ICAO))
@@ -212,6 +244,8 @@ public class AirportApi {
     @GetMapping("/{ICAO}/procedures/star/{star}/trans-names")
     public ResponseEntity<List<String>> getStarTransitionDenominationList(@PathVariable @IcaoCode String ICAO,
             @PathVariable String star) {
+        log.info("[STAR TRANSITIONS NAME LIST REQUEST] ICAO: {}, STAR: {}", ICAO, star);
+
         Optional<Star> starResult;
         List<String> starTrList = null;
 
@@ -227,6 +261,8 @@ public class AirportApi {
 
     @GetMapping("/{ICAO}/procedures/star/{star}")
     public ResponseEntity<Star> getStar(@PathVariable @IcaoCode String ICAO, @PathVariable String star) {
+        log.info("[STAR REQUEST] ICAO: {}, SID: {}, STAR: {}", ICAO, star);
+
         Optional<Star> starResult;
 
         if (!dataManager.checkIfIcaoExists(ICAO))
@@ -240,6 +276,8 @@ public class AirportApi {
 
     @GetMapping("/{ICAO}/procedures/star")
     public ResponseEntity<List<Star>> getStarList(@PathVariable @IcaoCode String ICAO) {
+        log.info("[STAR LIST REQUEST] ICAO: {}", ICAO);
+
         List<Star> starList;
 
         if (!dataManager.checkIfIcaoExists(ICAO))
@@ -253,6 +291,8 @@ public class AirportApi {
 
     @GetMapping("/{ICAO}/procedures/approach/names")
     public ResponseEntity<List<String>> getApproachDenominationList(@PathVariable @IcaoCode String ICAO) {
+        log.info("[APPROACH NAME LIST REQUEST] ICAO: {}", ICAO);
+
         List<String> appList;
 
         if (!dataManager.checkIfIcaoExists(ICAO))
@@ -265,6 +305,8 @@ public class AirportApi {
     @GetMapping("/{ICAO}/procedures/approach/{approach}/trans-names")
     public ResponseEntity<List<String>> getApproachTransitionDenominationList(@PathVariable @IcaoCode String ICAO,
             @PathVariable String approach) {
+        log.info("[APPROACH TRANSITIONS NAME LIST REQUEST] ICAO: {}, Approach: {}", ICAO, approach);
+
         Optional<Approach> approachResult;
         List<String> appTrList = null;
 
@@ -281,6 +323,8 @@ public class AirportApi {
 
     @GetMapping("/{ICAO}/procedures/approach/{approach}")
     public ResponseEntity<Approach> getApproach(@PathVariable @IcaoCode String ICAO, @PathVariable String approach) {
+        log.info("[APPROACH REQUEST] ICAO: {}, Approach: {}", ICAO, approach);
+
         Optional<Approach> approachResult;
 
         if (!dataManager.checkIfIcaoExists(ICAO))
@@ -295,6 +339,8 @@ public class AirportApi {
 
     @GetMapping("/{ICAO}/procedures/approach")
     public ResponseEntity<List<Approach>> getApproachList(@PathVariable @IcaoCode String ICAO) {
+        log.info("[APPROACH LIST REQUEST] ICAO: {}", ICAO);
+
         List<Approach> approachList;
 
         if (!dataManager.checkIfIcaoExists(ICAO))

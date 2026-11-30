@@ -52,17 +52,19 @@ public class NavigationApi {
 
     @GetMapping("/algo")
     public ResponseEntity<List<PathAlgorithm>> getAlogorithms() {
+        log.info("[PATH ALGORITHMS LIST REQUEST]");
         return ResponseEntity.ok(List.of(NavCalculator.PathAlgorithm.values()));
     }
 
     @GetMapping("/seg")
     public ResponseEntity<List<AirwaySegmentType>> getSegmentTypes() {
+        log.info("[AIRWAY SEGMENT TYPE LIST REQUEST]");
         return ResponseEntity.ok(List.of(AirwaySegmentType.values()));
     }
 
     @PostMapping(consumes = { "application/json" })
     public ResponseEntity<FlightplanDTO> getRoute(@RequestBody PathSearchRequestDTO request) {
-        log.info("[PATH SEARCH REQUEST] {}", request.toString());
+        log.info("[PATH SEARCH REQUEST]\n{}", request.toString());
 
         // Information retrieval section
 
