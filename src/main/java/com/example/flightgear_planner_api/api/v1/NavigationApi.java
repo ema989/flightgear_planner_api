@@ -52,14 +52,12 @@ public class NavigationApi {
 
     @GetMapping("/algo")
     public ResponseEntity<List<PathAlgorithm>> getAlogorithms() {
-        List<PathAlgorithm> algoList = List.of(NavCalculator.PathAlgorithm.values());
-        return ResponseEntity.ok(algoList);
+        return ResponseEntity.ok(List.of(NavCalculator.PathAlgorithm.values()));
     }
 
     @GetMapping("/seg")
     public ResponseEntity<List<AirwaySegmentType>> getSegmentTypes() {
-        List<AirwaySegmentType> segTypeList = List.of(AirwaySegmentType.values());
-        return ResponseEntity.ok(segTypeList);
+        return ResponseEntity.ok(List.of(AirwaySegmentType.values()));
     }
 
     @PostMapping(consumes = { "application/json" })
