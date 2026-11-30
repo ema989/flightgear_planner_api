@@ -480,11 +480,25 @@ public final class AirDataManager {
             return false;
 
         Port port = portMap.get(icao);
-        return Stream.of(
-                port.getLandRnwList().stream(),
-                port.getHelipadList().stream(),
-                port.getWaterRnwlist().stream()).flatMap(Function.identity())
-                .anyMatch(lndz -> lndz.getDesignation().equals(designation));
+        List<String> resultList = new ArrayList<>();
+
+        resultList.addAll(port.getLandRnwList()
+                .stream()
+                .filter(lndz -> lndz.getDesignation().equals(designation))
+                .map(lndz -> lndz.getDesignation())
+                .toList());
+        resultList.addAll(port.getHelipadList()
+                .stream()
+                .filter(lndz -> lndz.getDesignation().equals(designation))
+                .map(lndz -> lndz.getDesignation())
+                .toList());
+        resultList.addAll(port.getWaterRnwlist()
+                .stream()
+                .filter(lndz -> lndz.getDesignation().equals(designation))
+                .map(lndz -> lndz.getDesignation())
+                .toList());
+
+        return resultList.isEmpty() ? false : true;
     }
 
     public List<String> getLandingZoneIdByIcao(String icao) {
