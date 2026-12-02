@@ -160,4 +160,15 @@ public class GlobalExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(ParseException.class)
+    public ProblemDetail handleParseException(ParseException ex) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
+
+        problem.setTitle("Parse exception");
+        problem.setType(URI.create("https://api.example.com/errors/parse-exception"));
+        problem.setProperty("timestamp", Instant.now());
+
+        return problem;
+    }
+
 }
