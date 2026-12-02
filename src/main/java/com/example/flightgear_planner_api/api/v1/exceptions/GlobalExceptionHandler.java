@@ -4,6 +4,8 @@ import java.net.URI;
 import java.time.Instant;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.MessageSourceResolvable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -16,6 +18,8 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(HandlerMethodValidationException.class)
     public ProblemDetail handleMethodValidation(HandlerMethodValidationException ex) {
@@ -36,6 +40,8 @@ public class GlobalExceptionHandler {
         problem.setTitle("Validation error");
         problem.setType(URI.create("https://api.example.com/errors/constraint-violation"));
         problem.setProperty("timestamp", Instant.now());
+
+        log.warn("[HANDLER METHOD VALIDATION EXCEPTION]\nDetail: {}\nStack trace: {}", detail, ex.toString());
 
         return problem;
     }
@@ -67,6 +73,9 @@ public class GlobalExceptionHandler {
         problem.setType(URI.create("https://api.example.com/errors/unsatisfied-parameter"));
         problem.setProperty("timestamp", Instant.now());
 
+        log.warn("[UNSATISFIED SERVLET REQUEST PARAMETER EXCEPTION]\nDetail: {}\nStack trace: {}", detail,
+                ex.toString());
+
         return problem;
     }
 
@@ -80,6 +89,8 @@ public class GlobalExceptionHandler {
         problem.setTitle("Resource not found");
         problem.setType(URI.create("https://api.example.com/errors/resource-not-found"));
         problem.setProperty("timestamp", Instant.now());
+
+        log.warn("[NO RESOURCE FOUND EXCEPTION]\nDetail: {}\nStack trace: {}", detail, ex.toString());
 
         return problem;
     }
@@ -102,6 +113,8 @@ public class GlobalExceptionHandler {
         problem.setType(URI.create("https://api.example.com/errors/missing-parameter"));
         problem.setProperty("timestamp", Instant.now());
 
+        log.warn("[MISSING SERVLET REQUEST PARAMETER EXCEPTION]\nDetail: {}\nStack trace: {}", detail, ex.toString());
+
         return problem;
     }
 
@@ -112,6 +125,8 @@ public class GlobalExceptionHandler {
         problem.setTitle("Runway not found");
         problem.setType(URI.create("https://api.example.com/errors/rnw-not-found"));
         problem.setProperty("timestamp", Instant.now());
+
+        log.warn("[LANDING ZONE NOT FOUND EXCEPTION]\nDetail: {}\nStack trace: {}", ex.getMessage(), ex.toString());
 
         return problem;
     }
@@ -124,6 +139,8 @@ public class GlobalExceptionHandler {
         problem.setType(URI.create("https://api.example.com/errors/icao-not-found"));
         problem.setProperty("timestamp", Instant.now());
 
+        log.warn("[ICAO CODE NOT FOUND EXCEPTION]\nDetail: {}\nStack trace: {}", ex.getMessage(), ex.toString());
+
         return problem;
     }
 
@@ -134,6 +151,8 @@ public class GlobalExceptionHandler {
         problem.setTitle("SID not found");
         problem.setType(URI.create("https://api.example.com/errors/sid-not-found"));
         problem.setProperty("timestamp", Instant.now());
+
+        log.warn("[SID NOT FOUND EXCEPTION]\nDetail: {}\nStack trace: {}", ex.getMessage(), ex.toString());
 
         return problem;
     }
@@ -146,6 +165,8 @@ public class GlobalExceptionHandler {
         problem.setType(URI.create("https://api.example.com/errors/star-not-found"));
         problem.setProperty("timestamp", Instant.now());
 
+        log.warn("[STAR NOT FOUND EXCEPTION]\nDetail: {}\nStack trace: {}", ex.getMessage(), ex.toString());
+
         return problem;
     }
 
@@ -157,6 +178,8 @@ public class GlobalExceptionHandler {
         problem.setType(URI.create("https://api.example.com/errors/approach-not-found"));
         problem.setProperty("timestamp", Instant.now());
 
+        log.warn("[APPROACH NOT FOUND EXCEPTION]\nDetail: {}\nStack trace: {}", ex.getMessage(), ex.toString());
+
         return problem;
     }
 
@@ -167,6 +190,8 @@ public class GlobalExceptionHandler {
         problem.setTitle("Parse exception");
         problem.setType(URI.create("https://api.example.com/errors/parse-exception"));
         problem.setProperty("timestamp", Instant.now());
+
+        log.warn("[PARSE EXCEPTION]\nDetail: {}\nStack trace: {}", ex.getMessage(), ex.toString());
 
         return problem;
     }
