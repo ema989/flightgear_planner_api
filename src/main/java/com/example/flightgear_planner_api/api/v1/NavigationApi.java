@@ -12,6 +12,7 @@ import com.example.flightgear_planner_api.air_data.entities.Procedure.Sid.SidTra
 import com.example.flightgear_planner_api.air_data.entities.Procedure.Star.StarTransition;
 import com.example.flightgear_planner_api.air_data.entities.AirwaySegment.AirwaySegmentType;
 import com.example.flightgear_planner_api.air_data.interfaces.LandingZone;
+import com.example.flightgear_planner_api.api.v1.exceptions.ParseException;
 import com.example.flightgear_planner_api.dto.FlightplanDTO;
 import com.example.flightgear_planner_api.dto.PathSearchRequestDTO;
 import com.example.flightgear_planner_api.flightplan.Flightplan;
@@ -140,9 +141,7 @@ public class NavigationApi {
                         parseResult[0], parseResult[1],
                         parseResult[2], parseResult[3]));
             } catch (ParserConfigurationException | TransformerException e) {
-                // TODO Auto-generated catch block
-                e.printStackTrace();
-                return ResponseEntity.badRequest().build();
+                throw new ParseException("Problem while creating the XML flight plan.");
             }
         }
 
@@ -153,9 +152,7 @@ public class NavigationApi {
             dto = Flightplan.FlightPlanUtils.toDTO(fp, 0, 0, 0, 0);
             return ResponseEntity.ok(dto);
         } catch (ParserConfigurationException | TransformerException e) {
-            // TODO Auto-generated catch block
-            e.printStackTrace();
-            return ResponseEntity.badRequest().build();
+            throw new ParseException("Problem while creating the XML flight plan.");
         }
     }
 
