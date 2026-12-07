@@ -20,4 +20,8 @@ public interface DataLoader {
     CompletableFuture<List<AirwaySegment>> loadAirwaySegmentList();
 
     CompletableFuture<Map<String, Procedure>> loadProcedureMap();
+
+    CompletableFuture<Map<String, String>> loadIcaoMacroAreasData();
+
+    CompletableFuture<Map<String, String>> loadIcaoCountryPrefixesData();
 }

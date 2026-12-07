@@ -68,18 +68,21 @@ import com.example.flightgear_planner_api.air_data.enums.MapPointType;
 import com.example.flightgear_planner_api.air_data.interfaces.DataLoader;
 import com.example.flightgear_planner_api.utilities.EarthMath;
 
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+
 //TODO: add controls with exception for invalid lines.
 
 @Repository
 public class LocalDataLoader implements DataLoader {
-
-    // flight_data/apt.dat
 
     private static final String APT_FILE = "flight_data/apt.dat";
     private static final String NAV_FILE = "flight_data/nav.dat";
     private static final String FIX_FILE = "flight_data/fix.dat";
     private static final String AWY_FILE = "flight_data/awy.dat";
     private static final String PROCEDURE_FOLDER = "flight_data/procedures";
+    private static final String ICAO_MACRO_AREAS_FILE = "flight_data/icao_macro_areas.json";
+    private static final String ICAO_COUNTRY_PREFIX_FILE = "flight_data/icao_country_prefixes.json";
 
     /*****************
      * PORTS SECTION *
@@ -555,7 +558,6 @@ public class LocalDataLoader implements DataLoader {
     }
 
     @Override
-    @SuppressWarnings("CallToPrintStackTrace")
     public CompletableFuture<List<NavAid>> loadNavAidList() {
         return CompletableFuture.supplyAsync(() -> {
             List<NavAid> navList = new ArrayList<>();
@@ -822,7 +824,6 @@ public class LocalDataLoader implements DataLoader {
      ***************/
 
     @Override
-    @SuppressWarnings("CallToPrintStackTrace")
     public CompletableFuture<List<Fix>> loadFixList() {
         return CompletableFuture.supplyAsync(() -> {
             List<Fix> fixList = new ArrayList<>();
@@ -856,7 +857,6 @@ public class LocalDataLoader implements DataLoader {
      *******************/
 
     @Override
-    @SuppressWarnings("CallToPrintStackTrace")
     public CompletableFuture<List<AirwaySegment>> loadAirwaySegmentList() {
         return CompletableFuture.supplyAsync(() -> {
             List<AirwaySegment> segmentList = new ArrayList<>();
@@ -909,20 +909,7 @@ public class LocalDataLoader implements DataLoader {
      * PROCEDURE SECTION *
      *********************/
 
-    /*
-     * Tips:
-     * 
-     * // It shows the tags inside a sid
-     * if (icao.equals("SBBE")) {
-     * for (int i = 0; i < sidChildList.getLength(); i++) {
-     * if (sidChildList.item(i).getNodeType() == Node.ELEMENT_NODE)
-     * System.out.println(sidChildList.item(i).getNodeName());
-     * }
-     * }
-     */
-
     @Override
-    //@SuppressWarnings("CallToPrintStackTrace")
     public CompletableFuture<Map<String, Procedure>> loadProcedureMap() {
         return CompletableFuture.supplyAsync(() -> {
             Map<String, Procedure> procedureMap = new HashMap<>();
@@ -1262,6 +1249,32 @@ public class LocalDataLoader implements DataLoader {
         }
 
         return new ApproachTransition(approachTransitionName, List.copyOf(approachTransitionWaypointList));
+    }
+
+    /******************
+     * ICAO AREA DATA *
+     ******************/
+
+    @Override
+    public CompletableFuture<Map<String, String>> loadIcaoMacroAreasData() {
+        return CompletableFuture.supplyAsync(() -> {
+            ObjectMapper mapper = new ObjectMapper();
+            Map<String, String> icaoMacroAreas = mapper.readValue(new File(ICAO_MACRO_AREAS_FILE),
+                    new TypeReference<Map<String, String>>() {
+                    });
+            return icaoMacroAreas;
+        });
+    }
+
+    @Override
+    public CompletableFuture<Map<String, String>> loadIcaoCountryPrefixesData() {
+        return CompletableFuture.supplyAsync(() -> {
+            ObjectMapper mapper = new ObjectMapper();
+            Map<String, String> icaoMacroAreas = mapper.readValue(new File(ICAO_COUNTRY_PREFIX_FILE),
+                    new TypeReference<Map<String, String>>() {
+                    });
+            return icaoMacroAreas;
+        });
     }
 
 }

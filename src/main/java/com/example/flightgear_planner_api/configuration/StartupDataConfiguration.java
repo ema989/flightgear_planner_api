@@ -34,9 +34,12 @@ public class StartupDataConfiguration {
         CompletableFuture<List<NavAid>> navaidFuture = loader.loadNavAidList();
         CompletableFuture<List<AirwaySegment>> airwayFuture = loader.loadAirwaySegmentList();
         CompletableFuture<Map<String, Procedure>> procedureFuture = loader.loadProcedureMap();
+        CompletableFuture<Map<String, String>> icaoMacroAreasFuture = loader.loadIcaoMacroAreasData();
+        CompletableFuture<Map<String, String>> icaoCountryPrefixesFuture = loader.loadIcaoCountryPrefixesData();
         CompletableFuture<List<Plane>> planeFuture = planeLoader.loadPlanes();
 
-        CompletableFuture.allOf(portFuture, fixFuture, navaidFuture, airwayFuture, procedureFuture, planeFuture).join();
+        CompletableFuture.allOf(portFuture, fixFuture, navaidFuture, airwayFuture, procedureFuture,
+                icaoMacroAreasFuture, icaoCountryPrefixesFuture, planeFuture).join();
         log.info("Data loading completed.");
 
         log.info("AirDataManager initialize start.");
@@ -47,6 +50,8 @@ public class StartupDataConfiguration {
                 fixFuture.get(),
                 airwayFuture.get(),
                 procedureFuture.get(),
+                icaoMacroAreasFuture.get(),
+                icaoCountryPrefixesFuture.get(),
                 planeFuture.get()).join();
 
         log.info("AirDataManager initialized.");
@@ -59,7 +64,6 @@ public class StartupDataConfiguration {
 
         NavCalculator calculator = new NavCalculator();
         calculator.initialize(airDataManager).join();
-
 
         log.info("Route calculator initialization completed.");
         return calculator;

@@ -55,6 +55,8 @@ public final class AirDataManager {
     private Map<String, List<Intersection>> intersectionMap;
     private List<AirwaySegment> segmentList;
     private Map<String, Procedure> procedureMap;
+    private Map<String, String> icaoMacroAreasMap;
+    private Map<String, String> icaoCountryPrefixesMap;
     private List<Plane> planeList;
 
     /***************************
@@ -63,13 +65,15 @@ public final class AirDataManager {
 
     public CompletableFuture<Void> initialize(Map<String, Port> portMap, List<NavAid> navAidList,
             List<Fix> fixList, List<AirwaySegment> segmentList, Map<String, Procedure> procedureMap,
-            List<Plane> planeList) {
+            Map<String, String> icaoMacroAreasMap, Map<String, String> icaoCountryPrefixesMap, List<Plane> planeList) {
         return CompletableFuture.runAsync(() -> {
             Objects.requireNonNull(portMap, "portMap can't be null");
             Objects.requireNonNull(navAidList, "navAidList can't be null");
             Objects.requireNonNull(fixList, "fixMap can't be null");
             Objects.requireNonNull(segmentList, "segmentList can't be null");
             Objects.requireNonNull(procedureMap, "procedureMap can't be null");
+            Objects.requireNonNull(icaoMacroAreasMap, "icaoMacroAreasMap can't be null");
+            Objects.requireNonNull(icaoCountryPrefixesMap, "icaoCountryPrefixesMap can't be null");
             Objects.requireNonNull(planeList, "planeList can't be null");
 
             if (portMap.isEmpty())
@@ -91,6 +95,8 @@ public final class AirDataManager {
             this.intersectionMap = new HashMap<>();
             this.segmentList = segmentList;
             this.procedureMap = procedureMap;
+            this.icaoMacroAreasMap = icaoMacroAreasMap;
+            this.icaoCountryPrefixesMap = icaoCountryPrefixesMap;
             this.planeList = planeList;
 
             CompletableFuture<Void> normalizeFuture = normalizeData(navAidList)
@@ -444,6 +450,14 @@ public final class AirDataManager {
 
     public Map<? extends String, ? extends Procedure> getProcedureMap() {
         return procedureMap;
+    }
+
+    public Map<String, String> getIcaoMacroAreasMap() {
+        return icaoMacroAreasMap;
+    }
+
+    public Map<String, String> getIcaoCountryPrefixesMap() {
+        return icaoCountryPrefixesMap;
     }
 
     /**********************************
