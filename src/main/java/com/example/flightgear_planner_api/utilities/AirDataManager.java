@@ -667,6 +667,40 @@ public final class AirDataManager {
      * SEARCH METHOD SECTION *
      *************************/
 
+    public List<? extends Port> searchPort(String query) {
+        if (query == null || query.isBlank())
+            return List.of();
+
+        query = query.toLowerCase();
+
+        List<Port> resultList = new ArrayList<>();
+        String startRegEx = "^" + query + ".*";
+        String midRegEx = ".+" + query + ".*";
+
+        resultList.addAll(portMap.entrySet()
+                .stream()
+                .filter(e -> e.getKey().toLowerCase().matches(startRegEx))
+                .map(e -> e.getValue())
+                .toList());
+        resultList.addAll(portMap.entrySet()
+                .stream()
+                .filter(e -> e.getValue().getName().toLowerCase().matches(startRegEx))
+                .map(e -> e.getValue())
+                .toList());
+        resultList.addAll(portMap.entrySet()
+                .stream()
+                .filter(e -> e.getKey().toLowerCase().matches(midRegEx))
+                .map(e -> e.getValue())
+                .toList());
+        resultList.addAll(portMap.entrySet()
+                .stream()
+                .filter(e -> e.getValue().getName().toLowerCase().matches(midRegEx))
+                .map(e -> e.getValue())
+                .toList());
+
+        return List.copyOf(resultList);
+    }
+
     public List<? extends NavAid> getNavAids(String id) {
         return navAidMap.getOrDefault(id, List.of());
     }
