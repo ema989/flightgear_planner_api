@@ -1,6 +1,7 @@
 package com.example.flightgear_planner_api.api.v1;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -75,6 +76,14 @@ public class AirportApi {
         return ResponseEntity.ok(denominations);
     }
 
+    @GetMapping("/search")
+    public ResponseEntity<List<PortDenominationDTO>> searchPorts(@RequestParam String query) {
+        return ResponseEntity.ok(dataManager.searchPort(query)
+                .stream()
+                .map(port -> new PortDenominationDTO(port.getIcao(), port.getName()))
+                .toList());
+    }
+
     @GetMapping("/{ICAO}")
     public ResponseEntity<Port> getAirportInfo(@PathVariable @IcaoCode String ICAO) {
         log.info("[PORT INFO REQUEST] ICAO: {}", ICAO);
@@ -128,6 +137,32 @@ public class AirportApi {
         idList = dataManager.getLandingZoneIdByIcao(ICAO);
 
         return idList.isEmpty() ? ResponseEntity.notFound().build() : ResponseEntity.ok(idList);
+    }
+
+    /***** ICAO areas section *****/
+
+    @GetMapping(value = "/icao-macro-areas", params = "!code")
+    public ResponseEntity<Map<String, String>> getMacroAreasMap() {
+        return ResponseEntity.ok(dataManager.getIcaoMacroAreasMap());
+    }
+
+    @GetMapping(value = "/icao-country-prefixes", params = "!prefix")
+    public ResponseEntity<Map<String, String>> getCountryPrefixesMap() {
+        return ResponseEntity.ok(dataManager.getIcaoCountryPrefixesMap());
+    }
+
+    @GetMapping(value = "/icao-macro-areas", params = "code")
+    public ResponseEntity<String> getMacroAreaByCode(@RequestParam String code) {
+        return dataManager.getMacroAreaByCode(code)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    @GetMapping(value = "/icao-country-prefixes", params = "prefix")
+    public ResponseEntity<String> getCountryByPrefix(@RequestParam String prefix) {
+        return dataManager.getCountryByPrefixes(prefix)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     /***** Procedure section *****/

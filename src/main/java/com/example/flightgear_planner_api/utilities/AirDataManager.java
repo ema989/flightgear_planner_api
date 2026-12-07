@@ -854,6 +854,38 @@ public final class AirDataManager {
         return List.copyOf(allPoints);
     }
 
+    /******************
+     * ICAO AREA DATA *
+     ******************/
+
+    public Optional<String> getMacroAreaByCode(String areaCode) {
+        return Optional.ofNullable(icaoMacroAreasMap.get(areaCode));
+    }
+
+    public Optional<String> getCountryByPrefixes(String prefixCode) {
+        return Optional.ofNullable(icaoCountryPrefixesMap.get(prefixCode));
+    }
+
+    public List<? extends Port> getPortsByIcaoMacroArea(String areaCode) {
+        if (areaCode == null || !icaoMacroAreasMap.containsKey(areaCode))
+            return List.of();
+        return portMap.entrySet()
+                .stream()
+                .filter(e -> e.getKey().matches("^" + areaCode))
+                .map(e -> e.getValue())
+                .toList();
+    }
+
+    public List<? extends Port> getPortsByCountryPrefixArea(String prefixCode) {
+        if (prefixCode == null || !icaoCountryPrefixesMap.containsKey(prefixCode))
+            return List.of();
+        return portMap.entrySet()
+                .stream()
+                .filter(e -> e.getKey().matches("^" + prefixCode))
+                .map(e -> e.getValue())
+                .toList();
+    }
+
     /*********************
      * EXCEPTION SECTION *
      *********************/
