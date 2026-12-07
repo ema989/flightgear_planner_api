@@ -775,16 +775,15 @@ public final class AirDataManager {
     }
 
     public List<? extends MapPoint> search(String searchKey) {
-        List<MapPoint> allPoints;
+        if (searchKey == null || searchKey.isBlank())
+            return List.of();
+
+        List<MapPoint> allPoints = new ArrayList<>();
         String startRegEx = "^" + searchKey + ".*";
         String midRegEx = ".+" + searchKey + ".*";
 
-        if (searchKey == null)
-            return List.of();
-
         searchKey = searchKey.toLowerCase();
 
-        allPoints = new ArrayList<>();
         allPoints.addAll(portMap.values().stream()
                 .filter(port -> port.getIcao().toLowerCase().matches(startRegEx)
                         || port.getName().toLowerCase().matches(startRegEx))
