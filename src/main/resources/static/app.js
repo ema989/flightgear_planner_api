@@ -11,14 +11,14 @@
 
 const globalData = {
   flightplan: null,
-  routeIcao: null      // { dep, arr } usati nell'ultimo calcolo rotta riuscito
+  routeIcao: null      // { dep, arr } used in the last successful route calculation
 }
 
-let _routeCalcSeq = 0;         // scarta risposte di calcoli superati
-let _routeCalculator = null;   // assegnato in initUI(): calculateRoute()
+let _routeCalcSeq = 0;         // discard results from outdated calculations
+let _routeCalculator = null;   // assigned in initUI(): calculateRoute()
 
 // ══════════════════════════════════════════════════════════════
-//  MESSAGGI — status bar e log
+//  MESSAGES — status bar e log
 // ══════════════════════════════════════════════════════════════
 
 const MSG = {
@@ -38,55 +38,55 @@ const MSG = {
   STATUS_FUEL_ERROR: 'FUEL CALCULATION ERROR',
   STATUS_NET_ERROR: 'NETWORK ERROR',
 
-  // Log — inizializzazione
+  // Log — initializzation
   LOG_INIT: 'FlightMap Navigation System inizializzato.',
-  LOG_COMBO_LOAD_OK: (name) => `Combo "${name}" caricata.`,
-  LOG_COMBO_LOAD_FAIL: (name) => `Impossibile caricare la combo "${name}".`,
+  LOG_COMBO_LOAD_OK: (name) => `Combo "${name}" loaded.`,
+  LOG_COMBO_LOAD_FAIL: (name) => `Unable to load combo "${name}".`,
 
   // Log — ICAO
-  LOG_ICAO_CHECKING: (icao) => `Verifica ICAO: ${icao}...`,
-  LOG_ICAO_VALID: (icao) => `ICAO ${icao} verificato.`,
-  LOG_ICAO_INVALID: (icao) => `ICAO ${icao} non trovato nel database.`,
-  LOG_ICAO_NET_ERROR: (icao) => `Errore di rete durante la verifica di ${icao}.`,
-  LOG_LNDZONE_LOAD_OK: (icao) => `Landing zones caricate per ${icao}.`,
-  LOG_LNDZONE_LOAD_FAIL: (icao) => `Nessuna landing zone trovata per ${icao}.`,
+  LOG_ICAO_CHECKING: (icao) => `ICAO verification: ${icao}...`,
+  LOG_ICAO_VALID: (icao) => `ICAO ${icao} verified.`,
+  LOG_ICAO_INVALID: (icao) => `ICAO ${icao} not found in the database.`,
+  LOG_ICAO_NET_ERROR: (icao) => `Network error while checking ${icao}.`,
+  LOG_LNDZONE_LOAD_OK: (icao) => `Landing zones loaded for ${icao}.`,
+  LOG_LNDZONE_LOAD_FAIL: (icao) => `No landing zones found for ${icao}.`,
 
-  // Log — rotta
-  LOG_CALC_START: (dep, arr) => `Calcolo rotta: ${dep} → ${arr}`,
-  LOG_CALC_AUTO: (dep, arr) => `Ricalcolo automatico rotta: ${dep} → ${arr}`,
-  LOG_CALC_OK: (dep, arr, dist) => `Rotta ${dep} → ${arr} calcolata. Distanza totale: ${dist} nm.`,
-  LOG_CALC_ERROR: 'Rotta non trovata.',
-  LOG_CALC_NET_ERROR: 'Errore di rete durante il calcolo della rotta.',
+  // Log — route
+  LOG_CALC_START: (dep, arr) => `Route calculation: ${dep} → ${arr}`,
+  LOG_CALC_AUTO: (dep, arr) => `Automatic route recalculation: ${dep} → ${arr}`,
+  LOG_CALC_OK: (dep, arr, dist) => `Route ${dep} → ${arr} calculated. Total distance: ${dist} nm.`,
+  LOG_CALC_ERROR: 'Route not found.',
+  LOG_CALC_NET_ERROR: 'Network error while calculating the route.',
 
   // Log — cruise profile
   LOG_CRUISE_START: (spd, alt, clb, dsc) =>
     `Cruise profile: speed=${spd} alt=${alt}`
     + (clb ? ` clb=${clb}` : '')
     + (dsc ? ` dsc=${dsc}` : ''),
-  LOG_CRUISE_OK: 'Cruise profile applicato.',
-  LOG_CRUISE_ERROR: 'Dati del cruise profile non validi.',
-  LOG_CRUISE_NET_ERROR: 'Errore di rete durante l\'applicazione del cruise profile.',
+  LOG_CRUISE_OK: 'Cruise profile applied.',
+  LOG_CRUISE_ERROR: 'Invalid cruise profile data.',
+  LOG_CRUISE_NET_ERROR: 'Network error while applying the cruise profile.',
 
   // Log — fuel
-  LOG_FUEL_START: (plane) => `Calcolo carburante per: ${plane}`,
-  LOG_FUEL_OK: (plane, fuel) => `Carburante calcolato per ${plane}: ${fuel} lbs (${(fuel * 0.453592).toFixed(2)} Kg).`,
-  LOG_FUEL_NO_PLANE: 'Selezionare il tipo di aeromobile.',
-  LOG_FUEL_NET_ERROR: 'Errore di rete durante il calcolo del carburante.',
+  LOG_FUEL_START: (plane) => `Fuel calculation for: ${plane}`,
+  LOG_FUEL_OK: (plane, fuel) => `Fuel calculated for ${plane}: ${fuel} lbs (${(fuel * 0.453592).toFixed(2)} Kg).`,
+  LOG_FUEL_NO_PLANE: 'Select the aircraft type.',
+  LOG_FUEL_NET_ERROR: 'Network error while calculating fuel.',
 
   // METAR
-  METAR_LOADING: 'Ricerca in corso...',
-  METAR_NET_ERROR: 'Errore di rete: servizio non raggiungibile.',
-  METAR_NOT_FOUND: (icao) => `Nessun METAR disponibile per ${icao}.`,
-  METAR_SERVER_ERROR: (status) => `Errore del servizio (HTTP ${status}).`,
-  LOG_METAR_START: (icao) => `Richiesta METAR: ${icao}`,
-  LOG_METAR_OK: (icao) => `METAR ${icao} ricevuto.`,
-  LOG_METAR_NOT_FOUND: (icao) => `Nessun METAR disponibile per ${icao}.`,
-  LOG_METAR_NET_ERROR: (icao) => `Errore di rete durante la richiesta METAR per ${icao}.`,
-  LOG_METAR_SERVER_ERROR: (icao, status) => `Errore HTTP ${status} nella richiesta METAR per ${icao}.`,
+  METAR_LOADING: 'Searching...',
+  METAR_NET_ERROR: 'Network error: service unreachable.',
+  METAR_NOT_FOUND: (icao) => `No METAR available for ${icao}.`,
+  METAR_SERVER_ERROR: (status) => `Service error (HTTP ${status}).`,
+  LOG_METAR_START: (icao) => `METAR request: ${icao}`,
+  LOG_METAR_OK: (icao) => `METAR ${icao} received.`,
+  LOG_METAR_NOT_FOUND: (icao) => `No METAR available for ${icao}.`,
+  LOG_METAR_NET_ERROR: (icao) => `Network error during METAR request for ${icao}.`,
+  LOG_METAR_SERVER_ERROR: (icao, status) => `HTTP error ${status} in METAR request for ${icao}.`,
 };
 
 // ══════════════════════════════════════════════════════════════
-//  CONFIGURAZIONE
+//  CONFIGURATION
 // ══════════════════════════════════════════════════════════════
 
 const API_BASE = 'http://127.0.0.1:8080/api/v1';
@@ -114,17 +114,15 @@ const MAP_DEFAULT_CENTER = [45.0, 12.0];
 const MAP_DEFAULT_ZOOM = 6;
 
 // ── COMBOBOX — navigazione frecce ────────────────────────────
-// Le <select> native gestiscono già ↑/↓ con il focus.
-// Questo blocco assicura che un click su una combo le dia
-// immediatamente il focus per la navigazione da tastiera.
+// Native <select> elements already handle ↑/↓ keys when in focus.
+// This block ensures that clicking on a combo box immediately
+// gives it focus, enabling keyboard navigation.
 function initComboKeyNav() {
   document.querySelectorAll('select.field').forEach(function (sel) {
     sel.addEventListener('mousedown', function () {
-      // Il focus viene dato automaticamente dal browser;
-      // questo handler è un hook per future estensioni.
+      // Focus is handled automatically by the browser; this handler serves as a hook for future extensions.
     });
-    // Previene lo scroll della sidebar quando si usano le frecce
-    // mentre una combo ha il focus.
+    // Prevents the sidebar from scrolling when using the arrow keys while a combo box has focus.
     sel.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.stopPropagation();
@@ -134,7 +132,7 @@ function initComboKeyNav() {
 }
 
 // ══════════════════════════════════════════════════════════════
-//  STATO MAPPA
+//  MAP STATE
 // ══════════════════════════════════════════════════════════════
 
 let map;
@@ -147,10 +145,11 @@ const layers = {
 };
 
 // ══════════════════════════════════════════════════════════════
-//  STATO VALIDAZIONE ICAO
-//  Flag booleani che tracciano se dep e arr sono stati
-//  verificati con successo sull'endpoint /ports/{icao}.
-//  btnCalculate è abilitato SOLO se entrambi sono true.
+//  ICAO VALIDATION STATUS
+//  Boolean flags that track whether the departure (dep) and
+//  arrival (arr) locations have been successfully verified via
+//  the /ports/{icao} endpoint.
+//  btnCalculate is enabled ONLY if both are true.
 // ══════════════════════════════════════════════════════════════
 
 let _depIcaoValid = false;
@@ -161,7 +160,7 @@ function _updateCalculateButton() {
 }
 
 // ══════════════════════════════════════════════════════════════
-//  INIZIALIZZAZIONE MAPPA
+//  MAP INITIALIZZATION
 // ══════════════════════════════════════════════════════════════
 
 function initMap() {
@@ -194,7 +193,7 @@ function setTileLayer(type) {
 }
 
 // ══════════════════════════════════════════════════════════════
-//  MAPPA — FUNZIONI PUBBLICHE
+//  MAP — PUBLIC FUNCTIONS
 // ══════════════════════════════════════════════════════════════
 
 function resetMap(options) {
@@ -343,7 +342,7 @@ function showDialog(message) {
 }
 
 // ══════════════════════════════════════════════════════════════
-//  SIDEBAR — enable / disable granulare
+//  SIDEBAR — granular enable / disable 
 // ══════════════════════════════════════════════════════════════
 
 const SIDEBAR_FIELDS = [
@@ -371,7 +370,7 @@ function setAllFields(enabled) { setFields(SIDEBAR_FIELDS, enabled); }
 function isFieldEnabled(id) { const el = document.getElementById(id); return el ? !el.disabled : false; }
 
 // ══════════════════════════════════════════════════════════════
-//  SIDEBAR — lettura / scrittura valori
+//  SIDEBAR — reading / writing values
 // ══════════════════════════════════════════════════════════════
 
 function getSidebarValue(id) { const el = document.getElementById(id); return el ? el.value : null; }
@@ -379,7 +378,7 @@ function setSidebarValue(id, val) { const el = document.getElementById(id); if (
 function clearSidebarValue(id) { setSidebarValue(id, ''); }
 
 // ══════════════════════════════════════════════════════════════
-//  COMBO BOX — popolamento
+//  COMBO BOX — peopling
 // ══════════════════════════════════════════════════════════════
 
 function _normalizeItems(items) {
@@ -445,7 +444,7 @@ const populateAppTrans = function (i) { populateClearableCombo('appTrans', i); }
 const populatePlane = function (i) { populateCombo('plane', i); };
 
 // ══════════════════════════════════════════════════════════════
-//  API — chiamate al backend Spring Boot
+//  API — calls to the Spring Boot backend
 // ══════════════════════════════════════════════════════════════
 
 async function apiFetch(endpoint, options) {
@@ -472,17 +471,18 @@ async function apiFetch(endpoint, options) {
 }
 
 // ══════════════════════════════════════════════════════════════
-//  CAMPO ICAO
+//  ICAO FIELD
 //
-//  La verifica avviene tramite GET /ports/{icao}.
-//  - HTTP 200  → ICAO valido
-//  - HTTP 404  → ICAO non trovato → bordo rosso + tooltip
-//  - altri errori / rete → nessun errore mostrato (fail silente)
+//  Verification is performed via GET /ports/{icao}.
+//  - HTTP 200  → Valid ICAO
+//  - HTTP 404  → ICAO not found → red border + tooltip
+//  - Other errors / network issues → no error displayed (silent failure)
 //
-//  btnCalculate si abilita SOLO quando ENTRAMBI i campi ICAO
-//  sono stati verificati con esito positivo.
-//  Se un campo torna sotto i 4 caratteri il flag viene azzerato
-//  e btnCalculate si disabilita immediatamente.
+//  btnCalculate is enabled ONLY when BOTH ICAO fields have been
+//  successfully verified.
+//  If a field’s input drops below 4 characters, the
+//  corresponding flag is reset, and btnCalculate is immediately
+//  disabled.
 // ══════════════════════════════════════════════════════════════
 
 function initIcaoField(id, onComplete) {
@@ -493,14 +493,14 @@ function initIcaoField(id, onComplete) {
     const raw = el.value;
     const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-    // Correzione caratteri non validi
+    // Correction of invalid characters
     if (el.value !== clean) {
       const pos = Math.max(0, el.selectionStart - (raw.length - clean.length));
       el.value = clean;
       try { el.setSelectionRange(pos, pos); } catch (_) { }
     }
 
-    // Sotto i 4 caratteri: azzera errore e flag, disabilita Calculate
+    // Fewer than 4 characters: clear error and flag, disable Calculate
     if (clean.length < 4) {
       _clearIcaoError(el);
 
@@ -521,12 +521,12 @@ function initIcaoField(id, onComplete) {
         populateAppTrans([]);
       }
 
-      // Disabilita Calculate se uno dei due flag è falso
+      // Disable Calculate if either of the two flags is false
       _updateCalculateButton();
       return;
     }
 
-    // Al 4° carattere: verifica esistenza poi callback
+    // At the 4th character: check for existence, then callback
     if (clean.length === 4) {
       checkIcaoExistence(clean, el);
       if (typeof onComplete === 'function') onComplete(clean);
@@ -536,9 +536,9 @@ function initIcaoField(id, onComplete) {
 
 // ── checkIcaoExistence ────────────────────────────────────────
 //  GET /ports/{icao}
-//  404  → errore ICAO non trovato
-//  200  → ICAO valido
-//  altro / rete → fail silente (non blocca l'utente)
+//  404  → ICAO error not found
+//  200  → valid ICAO
+//  other / network → silent failure (does not block the user)
 // ─────────────────────────────────────────────────────────────
 async function checkIcaoExistence(icao, elOrId) {
   const el = typeof elOrId === 'string' ? document.getElementById(elOrId) : elOrId;
@@ -555,7 +555,7 @@ async function checkIcaoExistence(icao, elOrId) {
     );
 
     if (response.status === 404) {
-      _setIcaoError(el, 'Codice ICAO "' + icao + '" non trovato nel database.');
+      _setIcaoError(el, 'ICAO code "' + icao + '" not found in the database.');
       if (isDep) { _depIcaoValid = false; } else { _arrIcaoValid = false; }
       log(MSG.LOG_ICAO_INVALID(icao));
       setStatus(MSG.STATUS_ICAO_ERROR);
@@ -589,7 +589,7 @@ async function checkIcaoExistence(icao, elOrId) {
     }
 
   } catch (err) {
-    console.warn('[checkIcaoExistence] Errore di rete:', err.message);
+    console.warn('[checkIcaoExistence] Network error:', err.message);
     log(MSG.LOG_ICAO_NET_ERROR(icao));
     setStatus(MSG.STATUS_NET_ERROR);
   }
@@ -608,10 +608,10 @@ function _clearIcaoError(el) {
 }
 
 // ── Tooltip ICAO ──────────────────────────────────────────────
-//  Il tooltip viene inserito come figlio del .field-row
-//  genitore del campo, dopo l'ultimo elemento del row.
-//  In questo modo scorre sotto la riga intera senza
-//  modificare le dimensioni dei campi di input.
+//  The tooltip is inserted as a child of the field's parent
+//  .field-row, after the last element in that row.
+//  This allows it to flow beneath the entire row without
+//  altering the dimensions of the input fields.
 // ─────────────────────────────────────────────────────────────
 function _showIcaoTooltip(el, message) {
   _hideIcaoTooltip(el);
@@ -621,9 +621,9 @@ function _showIcaoTooltip(el, message) {
   tip.id = 'tooltip_' + el.id;
   tip.textContent = message;
 
-  // Inserito come ultimo figlio del .field-row:
-  // position:absolute lo porta sotto la riga senza
-  // influenzare il layout flex dei campi affiancati.
+  // Inserted as the last child of .field-row: position:absolute
+  // places it below the row without affecting the flex layout of
+  // the adjacent fields.
   const row = el.closest('.field-row');
   if (row) {
     row.appendChild(tip);
@@ -638,7 +638,7 @@ function _hideIcaoTooltip(el) {
 }
 
 // ══════════════════════════════════════════════════════════════
-//  SALVATAGGIO XML
+//  XML SAVING
 // ══════════════════════════════════════════════════════════════
 
 function buildXmlContent() {
@@ -659,8 +659,8 @@ function saveFlightPlanXml() {
       return;
     console.info("XML:\n" + xmlContent);
   } catch (err) {
-    console.error('[saveFlightPlanXml] Errore nella generazione XML:', err);
-    showDialog('Impossibile generare il file XML.');
+    console.error('[saveFlightPlanXml] Error during XML generation:', err);
+    showDialog('Unable to generate the XML file.');
     return;
   }
 
@@ -675,7 +675,7 @@ function saveFlightPlanXml() {
   a.click();
   document.body.removeChild(a);
 
-  // Libera la memoria dopo un breve ritardo
+  // Free the memory after a short delay
   setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
 
   log('Piano di volo salvato come: ' + filename);
@@ -689,8 +689,8 @@ function log(msg) {
   const el = document.getElementById('logOutput');
   if (el) {
     const ts = new Date().toTimeString().slice(0, 8);
-    // Crea una riga come nodo di testo puro: niente innerHTML,
-    // niente spell-check, niente sottolineature del browser.
+    // Create a line as a plain text node: no innerHTML, no
+    // spell-check, no browser underlines.
     const line = document.createElement('div');
     line.className = 'log-line';
     line.textContent = '[' + ts + '] ' + msg;
@@ -741,7 +741,7 @@ function initUI() {
     setTileLayer(e.target.value);
   });
 
-  // ── VALIDATORI CAMPI CRUISE PROFILE ──────────────────────
+  // ── CRUISE PROFILE FIELD VALIDATORS ───────────────────────
   function isValidSpeed(v) {
     if (!v || !v.trim()) return false;
     return /^\d+(\.\d+)?$/.test(v.trim()) && parseFloat(v) > 0;
@@ -798,8 +798,8 @@ function initUI() {
     calculateRoute({ auto: false });
   });
 
-  // auto = true → ricalcolo innescato dal cambio di landing zone:
-  // la vista della mappa (centro e zoom) resta invariata.
+  // auto = true → recalculation triggered by a change in landing
+  // zone: the map view (center and zoom level) remains unchanged.
   async function calculateRoute(opts) {
     const auto = !!(opts && opts.auto);
     const seq = ++_routeCalcSeq;
@@ -832,7 +832,7 @@ function initUI() {
       }
 
       const data = await response.json();
-      if (seq !== _routeCalcSeq) return;     // è partito un calcolo più recente
+      if (seq !== _routeCalcSeq) return;     // a more recent calculation has been initiated.
       console.info(data);
       globalData.flightplan = data;
       globalData.routeIcao = { dep: dep, arr: arr };
@@ -903,19 +903,19 @@ function initUI() {
     const dscRatio = getSidebarValue('dscRatio');
 
     if (!isValidSpeed(speed)) {
-      showDialog('Speed non valida. Inserire un numero positivo (es. 250 o 450.5).');
+      showDialog('Invalid speed. Enter a positive number (es. 250 o 450.5).');
       return;
     }
     if (!isValidAltitude(altitude)) {
-      showDialog('Altitude non valida. Inserire un intero positivo o un livello di volo (es. FL350).');
+      showDialog('Altitude non valida. Inserire un intero positivo o un livello di volo (ex. FL350).');
       return;
     }
     if (clbRatio && !isValidRatio(clbRatio)) {
-      showDialog('Clb ratio non valido. Inserire un intero positivo.');
+      showDialog('Invalid Clb ratio. Enter a positive integer.');
       return;
     }
     if (dscRatio && !isValidRatio(dscRatio)) {
-      showDialog('Dsc ratio non valido. Inserire un intero positivo.');
+      showDialog('Invalid Dsc ratio. Enter a positive integer.');
       return;
     }
 
@@ -991,7 +991,7 @@ function initUI() {
       }
 
     } catch (err) {
-      console.warn('[btnFuel] Errore di rete:', err.message);
+      console.warn('[btnFuel] Network error:', err.message);
       clearFuelBreakdown();
       log(MSG.LOG_FUEL_NET_ERROR);
       setStatus(MSG.STATUS_NET_ERROR);
@@ -1010,7 +1010,7 @@ async function fetchFlightType() {
     if (!response.ok) return [];
     return await response.json();
   } catch (err) {
-    console.warn('[fetchFlightType] Errore di rete:', err.message);
+    console.warn('[fetchFlightType] Network error:', err.message);
     return [];
   }
 }
@@ -1033,7 +1033,7 @@ async function fetchFlightPath() {
     if (!response.ok) return [];
     return await response.json();
   } catch (err) {
-    console.warn('[fetchFlightPath] Errore di rete:', err.message);
+    console.warn('[fetchFlightPath] Network error:', err.message);
     return [];
   }
 }
@@ -1056,7 +1056,7 @@ async function fetchLandingZonesByIcao(icao) {
     if (!response.ok) return [];
     return await response.json();
   } catch (err) {
-    console.warn('[fetchLandingZonesByIcao] Errore di rete:', err.message);
+    console.warn('[fetchLandingZonesByIcao] Network error:', err.message);
     return [];
   }
 }
@@ -1067,14 +1067,15 @@ async function fetchSidDenominations(icao, rnw) {
     if (!response.ok) return [];
     return await response.json();
   } catch (err) {
-    console.warn('[fetchSidDenominations] Errore di rete:', err.message);
+    console.warn('[fetchSidDenominations] Network error:', err.message);
     return [];
   }
 }
 
-// Ricalcolo automatico dopo il cambio di una landing zone:
-// parte solo se esiste già una rotta calcolata e dep/arr ICAO
-// sono gli stessi dell'ultimo calcolo. Non ricentra la mappa.
+// Automatic recalculation after changing a landing zone:
+// triggers only if a route has already been calculated and the
+// departure/arrival ICAO codes are the same as those from the
+// last calculation. Does not re-center the map.
 async function maybeAutoRecalcRoute() {
   const ref = globalData.routeIcao;
   if (!globalData.flightplan || !ref || typeof _routeCalculator !== 'function') return;
@@ -1094,7 +1095,7 @@ function setDepartureLandingZoneListener() {
   el.addEventListener('change', async () => {
     const seq = ++_depLzoneSeq;
     if (el.value === '__clear__') {
-      el.selectedIndex = 0;                  // il valore '__clear__' non deve finire nella richiesta
+      el.selectedIndex = 0;                  // the value '__clear__' must not be included in the request
       populateSid([]);
       populateSidTrans([]);
       setFields(['sid', 'sidTrans'], false);
@@ -1102,8 +1103,8 @@ function setDepartureLandingZoneListener() {
       return;
     }
     const sidArray = await fetchSidDenominations(icaoEl.value, el.value);
-    if (seq !== _depLzoneSeq) return;        // selezione superata
-    // La SID/transizione precedente non vale più per la nuova pista
+    if (seq !== _depLzoneSeq) return;        // selection passed
+    // The previous SID/transition is no longer valid for the new runway
     populateSid(sidArray);
     populateSidTrans([]);
     setField('sid', sidArray.length > 0);
@@ -1132,15 +1133,15 @@ function setSidListener() {
   el.addEventListener('change', async () => {
     const seq = ++_sidSeq;
     if (el.value === '__clear__') {
-      el.selectedIndex = 0;                  // '__clear__' non deve finire nella richiesta
+      el.selectedIndex = 0;                  // the value '__clear__' must not be included in the request
       populateSidTrans([]);
       setField('sidTrans', false);
       await maybeAutoRecalcRoute();
       return;
     }
     const sidTrArray = await fetchSidTransitionDenominations(icaoEl.value, el.value);
-    if (seq !== _sidSeq) return;             // selezione superata
-    // La transizione precedente non vale più per la nuova SID
+    if (seq !== _sidSeq) return;             // selection passed
+    // The previous transition no longer applies to the new SID
     populateSidTrans(sidTrArray);
     setField('sidTrans', sidTrArray.length > 0);
     await maybeAutoRecalcRoute();
@@ -1154,7 +1155,7 @@ async function fetchStarDenominations(icao, rnw) {
     if (!response.ok) return [];
     return await response.json();
   } catch (err) {
-    console.warn('[fetchStarDenominations] Errore di rete:', err.message);
+    console.warn('[fetchStarDenominations] Network error:', err.message);
     return [];
   }
 }
@@ -1165,7 +1166,7 @@ async function fetchApproachDenominations(icao) {
     if (!response.ok) return [];
     return await response.json();
   } catch (err) {
-    console.warn('[fetchApproachDenominations] Errore di rete:', err.message);
+    console.warn('[fetchApproachDenominations] Network error:', err.message);
     return [];
   }
 }
@@ -1177,7 +1178,7 @@ function setArriveLandingZoneListener() {
   el.addEventListener('change', async () => {
     const seq = ++_arrLzoneSeq;
     if (el.value === '__clear__') {
-      el.selectedIndex = 0;                  // il valore '__clear__' non deve finire nella richiesta
+      el.selectedIndex = 0;                  // the value '__clear__' must not be included in the request
       populateStar([]);
       populateStarTrans([]);
       populateApproach([]);
@@ -1187,10 +1188,10 @@ function setArriveLandingZoneListener() {
       return;
     }
     const starArray = await fetchStarDenominations(icaoEl.value, el.value);
-    if (seq !== _arrLzoneSeq) return;        // selezione superata
+    if (seq !== _arrLzoneSeq) return;        // selection passed
     const appArray = await fetchApproachDenominations(icaoEl.value);
     if (seq !== _arrLzoneSeq) return;
-    // STAR/approach e relative transizioni precedenti non valgono più
+    // The STAR/approach and any preceding transitions are no longer valid
     populateStar(starArray);
     populateStarTrans([]);
     populateApproach(appArray);
@@ -1209,7 +1210,7 @@ async function fetchStarTransitionDenominations(icao, star) {
     if (!response.ok) return [];
     return await response.json();
   } catch (err) {
-    console.warn('[fetchStarTransitionDenominations] Errore di rete:', err.message);
+    console.warn('[fetchStarTransitionDenominations] Network error:', err.message);
     return [];
   }
 }
@@ -1244,7 +1245,7 @@ async function fetchApproachTransitionDenominations(icao, app) {
     if (!response.ok) return [];
     return await response.json();
   } catch (err) {
-    console.warn('[fetchApproachTransitionDenominations] Errore di rete:', err.message);
+    console.warn('[fetchApproachTransitionDenominations] Network error:', err.message);
     return [];
   }
 }
@@ -1272,8 +1273,8 @@ function setApproachListener() {
   });
 }
 
-// Trans. di SID / STAR / Approach: nessuna richiesta di dati,
-// si ricalcola soltanto la rotta (senza ricentrare la mappa).
+// SID / STAR / Approach transition: no data request; only the
+// route is recalculated (without re-centering the map).
 function setTransitionListeners() {
   ['sidTrans', 'starTrans', 'appTrans'].forEach(function (id) {
     const el = document.getElementById(id);
@@ -1285,8 +1286,9 @@ function setTransitionListeners() {
   });
 }
 
-// Type e Path: nessuna richiesta di dati, si ricalcola soltanto
-// la rotta (se già calcolata e con gli stessi ICAO), senza ricentrare.
+// Type and Path: no data request; the route is simply
+// recalculated (if already calculated and using the same ICAO
+// codes), without re-centering.
 function setRouteOptionListeners() {
   ['flightType', 'flightPath'].forEach(function (id) {
     const el = document.getElementById(id);
@@ -1297,7 +1299,7 @@ function setRouteOptionListeners() {
   });
 }
 
-// options.keepView = true → non reimposta centro e zoom della mappa
+// options.keepView = true → does not reset the map's center and zoom
 function printRoute(data, options) {
   const waypointArray = data.waypoints;
   const coordsArray = new Array();
@@ -1482,7 +1484,7 @@ async function setPlaneComboBox() {
       log(MSG.LOG_COMBO_LOAD_FAIL('Plane'));
     }
   } catch (err) {
-    console.warn('[setPlaneComboBox] Errore di rete:', err.message);
+    console.warn('[setPlaneComboBox] Network error:', err.message);
     log(MSG.LOG_COMBO_LOAD_FAIL('Plane'));
   }
 }
@@ -1490,12 +1492,15 @@ async function setPlaneComboBox() {
 // ══════════════════════════════════════════════════════════════
 //  FUEL BREAKDOWN
 //
-//  Riceve il JSON di FuelDataDTO (valori in lbs, come nel log):
-//    taxi, climb, cruise, descend, contingency, reserve, total
-//  Ogni voce mostra lbs / kg e una barra proporzionale al totale.
-//  Il riquadro vive sotto CALCULATE FUEL (#fuelResult) e viene
-//  svuotato quando i dati diventano obsoleti (nuova rotta,
-//  nuovo cruise profile, nuovo calcolo o errore).
+//  Receives the FuelDataDTO JSON (values ​​in lbs, as in the
+//  log): taxi, climb, cruise, descend, contingency, reserve,
+//  total.
+//  Each entry displays the value in both lbs and kg, along with
+//  a bar proportional to the total.
+//  This section appears below the CALCULATE FUEL area
+//  (#fuelResult) and is cleared whenever the data becomes
+//  obsolete (e.g., due to a new route, a new cruise profile, a
+//  new calculation, or an error).
 // ══════════════════════════════════════════════════════════════
 
 const LB_TO_KG = 0.453592;
@@ -1536,7 +1541,7 @@ function renderFuelBreakdown(data) {
 
   const parts = FUEL_ROWS.map(function (r) { return _fuelNum(data[r.key]); });
   let total = _fuelNum(data.total);
-  if (total == null) {                       // fallback: somma delle voci presenti
+  if (total == null) {                       // fallback: sum of the items present
     total = parts.reduce(function (a, v) { return a + (v || 0); }, 0);
   }
 
@@ -1568,18 +1573,18 @@ function renderFuelBreakdown(data) {
 // ══════════════════════════════════════════════════════════════
 //  METAR WIDGET
 //
-//  Pulsante nella topbar (#metarToggle) che apre/chiude il
-//  pannello flottante #metarPanel.
-//  Richiesta: GET /utils/metar?ICAO=XXXX  (API_BASE + endpoint)
+//  Button in the topbar (#metarToggle) that opens/closes the
+//  floating panel #metarPanel.
+//  Request: GET /utils/metar?ICAO=XXXX (API_BASE + endpoint)
 //
-//  Il backend restituisce il JSON dell'API AviationWeather
-//  (https://aviationweather.gov/data/api/): in genere un array
-//  con un solo oggetto. Campi usati:
-//    icaoId, name, fltCat, obsTime (epoch s), wdir, wspd, wgst,
-//    visib, clouds[{cover,base}], cover, vertVis, temp, dewp,
-//    altim (hPa), wxString, rawOb
-//  Tutti i valori sono trattati come opzionali.
-//  Il contenuto remoto viene inserito solo via textContent.
+//  The backend returns JSON from the AviationWeather API
+//  (https://aviationweather.gov/data/api/): typically an array
+//  containing a single object. Fields used: icaoId, name,
+//  fltCat, obsTime (epoch s), wdir, wspd, wgst, visib, cloud
+//  [{cover,base}], cover, vertVis, temp, dewp, altim (hPa),
+//  wxString, rawOb.
+//  All values ​​are treated as optional.
+//  Remote content is inserted exclusively via textContent.
 // ══════════════════════════════════════════════════════════════
 
 let _metarReqId = 0;
@@ -1624,7 +1629,7 @@ async function searchMetar() {
   const icao = input.value.trim().toUpperCase();
   if (icao.length !== 4) return;
 
-  const reqId = ++_metarReqId;   // scarta risposte di ricerche superate
+  const reqId = ++_metarReqId;   // discard results from outdated searches
   searchBtn.disabled = true;
   _metarShowMessage(MSG.METAR_LOADING, 'info');
   log(MSG.LOG_METAR_START(icao));
@@ -1682,7 +1687,7 @@ function _metarRender(o, fallbackIcao) {
   const box = document.getElementById('metarResult');
   box.replaceChildren();
 
-  // Header: ICAO + nome + flight category
+  // Header: ICAO + name + flight category
   const head = _mk('div', 'metar-head');
   const title = _mk('div', 'metar-title');
   title.appendChild(_mk('span', 'metar-icao', o.icaoId || fallbackIcao));
@@ -1695,7 +1700,7 @@ function _metarRender(o, fallbackIcao) {
   }
   box.appendChild(head);
 
-  // Griglia dati
+  // Data grid
   const grid = _mk('div', 'metar-grid');
   function cell(label, lines, wide) {
     const c = _mk('div', 'metar-cell' + (wide ? ' wide' : ''));
@@ -1722,7 +1727,7 @@ function _metarRender(o, fallbackIcao) {
   if (o.rawOb) box.appendChild(_mk('div', 'metar-raw', String(o.rawOb)));
 }
 
-// ── Formattatori ─────────────────────────────────────────────
+// ── Formatters ───────────────────────────────────────────────
 
 function _metarWind(o) {
   if (o.wspd == null || o.wspd === '') return '—';
@@ -1738,7 +1743,7 @@ function _metarWind(o) {
 }
 
 function _metarVis(v) {
-  // AviationWeather: statute miles, stringa tipo "6+" quando >= 6 SM
+  // AviationWeather: statute miles, string like "6+" when >= 6 SM
   if (v == null || v === '') return '—';
   const sm = parseFloat(v);
   if (isNaN(sm)) return String(v);
@@ -1756,7 +1761,7 @@ function _metarTemp(o) {
 function _metarQnh(altim) {
   if (altim == null || altim === '' || isNaN(Number(altim))) return '—';
   const n = Number(altim);
-  const hpa = n < 100 ? n * 33.8639 : n;     // difensivo: se arriva in inHg
+  const hpa = n < 100 ? n * 33.8639 : n;     // defensive: if it reaches inHg
   const inhg = hpa / 33.8639;
   return Math.round(hpa) + ' hPa (' + inhg.toFixed(2) + ' inHg)';
 }
@@ -1812,22 +1817,22 @@ document.addEventListener('DOMContentLoaded', async function () {
 });
 
 // ══════════════════════════════════════════════════════════════
-//  ICONE AERONAUTICHE
+//  AERONAUTICAL ICONS
 //
-//  Ogni funzione restituisce una stringa SVG inline che può
-//  essere passata direttamente ad addCustomMarker() come
-//  parametro iconHtmlOrUrl.
+//  Each function returns an inline SVG string that can be
+//  passed directly to addCustomMarker() as the iconHtmlOrUrl
+//  parameter.
 //
-//  Uso:
+//  Usage:
 //    addCustomMarker(lat, lng, iconFix(), [28, 28], 'PODET');
-//    addCustomMarker(lat, lng, iconVor('#534AB7'), [32, 32], 'VOR');
+//    addCustomMarker(lat, lng, iconVor('#534AB7'), [32, 32],
+//    'VOR');
 //
-//  Tutte le funzioni accettano un parametro opzionale color
-//  (stringa colore CSS). Se omesso viene usato il colore
-//  convenzionale ICAO.
+//  All functions accept an optional 'color' parameter (a CSS
+//  color string). If omitted, the standard ICAO color is used.
 //
-//  Dimensione consigliata per addCustomMarker: [28, 28]
-//  Per aeroporti: [32, 32]
+//  Recommended size for addCustomMarker: [28, 28]
+//  For airports: [32, 32]
 // ══════════════════════════════════════════════════════════════
 
 // ── Helper interno ─────────────────────────────────────────
@@ -1842,8 +1847,8 @@ function _svgWrap(content, size) {
 
 // ──────────────────────────────────────────────────────────────
 //  FIX
-//  Triangolo vuoto, verde ICAO.
-//  Rappresenta un punto di riporto (intersection fix).
+//  Empty triangle, ICAO green.
+//  Represents a reporting point (intersection fix).
 // ──────────────────────────────────────────────────────────────
 function iconFix(color) {
   color = color || '#1D9E75';
@@ -1856,7 +1861,7 @@ function iconFix(color) {
 
 // ──────────────────────────────────────────────────────────────
 //  NDB  (Non-Directional Beacon)
-//  Cerchio + dot centrale + antenna.
+//  Circle + central dot + antenna.
 // ──────────────────────────────────────────────────────────────
 function iconNdb(color) {
   color = color || '#185FA5';
@@ -1871,7 +1876,7 @@ function iconNdb(color) {
 
 // ──────────────────────────────────────────────────────────────
 //  NDB-DME
-//  Quadrato ruotato 45° (DME) + cerchio + dot (NDB).
+//  Square rotated 45° (DME) + circle + dot (NDB).
 // ──────────────────────────────────────────────────────────────
 function iconNdbDme(color) {
   color = color || '#185FA5';
@@ -1887,7 +1892,7 @@ function iconNdbDme(color) {
 
 // ──────────────────────────────────────────────────────────────
 //  LDA  (Localizer-type Directional Aid)
-//  Triangolo + rettangolo pieno alla base (freccia direzionale).
+//  Triangle + solid rectangle at the base (directional arrow).
 // ──────────────────────────────────────────────────────────────
 function iconLda(color) {
   color = color || '#1D9E75';
@@ -1901,7 +1906,7 @@ function iconLda(color) {
 
 // ──────────────────────────────────────────────────────────────
 //  SDF  (Simplified Directional Facility)
-//  Come LDA ma con perimetro tratteggiato.
+//  Like LDA, but with a dashed outline.
 // ──────────────────────────────────────────────────────────────
 function iconSdf(color) {
   color = color || '#1D9E75';
@@ -1916,7 +1921,7 @@ function iconSdf(color) {
 
 // ──────────────────────────────────────────────────────────────
 //  DME  (Distance Measuring Equipment)
-//  Quadrato ruotato 45° (diamante vuoto).
+//  Square rotated 45° (hollow diamond).
 // ──────────────────────────────────────────────────────────────
 function iconDme(color) {
   color = color || '#1D9E75';
@@ -1930,7 +1935,7 @@ function iconDme(color) {
 
 // ──────────────────────────────────────────────────────────────
 //  VOR  (VHF Omnidirectional Range)
-//  Esagono (rosa dei venti stilizzata) + dot centrale.
+//  Hexagon (stylized compass rose) + central dot.
 // ──────────────────────────────────────────────────────────────
 function iconVor(color) {
   color = color || '#534AB7';
@@ -1944,7 +1949,7 @@ function iconVor(color) {
 
 // ──────────────────────────────────────────────────────────────
 //  VOR-NDB  (VOR co-located with NDB)
-//  Esagono VOR + cerchio interno (NDB).
+//  VOR hexagon + inner circle (NDB).
 // ──────────────────────────────────────────────────────────────
 function iconVorNdb(color) {
   color = color || '#534AB7';
@@ -1959,7 +1964,7 @@ function iconVorNdb(color) {
 
 // ──────────────────────────────────────────────────────────────
 //  VORTAC  (VOR + TACAN)
-//  Esagono VOR + triangolo interno pieno (TACAN).
+//  VOR hexagon + solid inner triangle (TACAN).
 // ──────────────────────────────────────────────────────────────
 function iconVortac(color) {
   color = color || '#534AB7';
@@ -1973,7 +1978,7 @@ function iconVortac(color) {
 
 // ──────────────────────────────────────────────────────────────
 //  SID WAYPOINT
-//  Triangolo pieno, verde (Standard Instrument Departure).
+//  Solid green triangle (Standard Instrument Departure).
 // ──────────────────────────────────────────────────────────────
 function iconSidWaypoint(color) {
   color = color || '#1D9E75';
@@ -1986,7 +1991,7 @@ function iconSidWaypoint(color) {
 
 // ──────────────────────────────────────────────────────────────
 //  STAR WAYPOINT
-//  Triangolo pieno invertito, arancione (Standard Arrival Route).
+//  Inverted solid triangle, orange (Standard Arrival Route).
 // ──────────────────────────────────────────────────────────────
 function iconStarWaypoint(color) {
   color = color || '#D85A30';
@@ -1999,7 +2004,8 @@ function iconStarWaypoint(color) {
 
 // ──────────────────────────────────────────────────────────────
 //  APPROACH WAYPOINT
-//  Diamante pieno, ambra (Final Approach Fix e simili).
+//  Full-scale deflection (diamond), amber (Final Approach Fix
+//  and similar).
 // ──────────────────────────────────────────────────────────────
 function iconApproachWaypoint(color) {
   color = color || '#BA7517';
@@ -2011,8 +2017,8 @@ function iconApproachWaypoint(color) {
 }
 
 // ──────────────────────────────────────────────────────────────
-//  WAYPOINT GENERICO
-//  Triangolo vuoto, grigio.
+//  GENERIC WAYPOINT
+//  Empty, gray triangle.
 // ──────────────────────────────────────────────────────────────
 function iconWaypoint(color) {
   color = color || '#888780';
@@ -2025,8 +2031,8 @@ function iconWaypoint(color) {
 
 // ──────────────────────────────────────────────────────────────
 //  RUNWAY START
-//  Rettangolo con freccia verso l'alto: indica la soglia
-//  di inizio pista (threshold).
+//  Rectangle with an upward-pointing arrow: indicates the
+//  runway threshold.
 // ──────────────────────────────────────────────────────────────
 function iconRunwayStart(color) {
   color = color || '#185FA5';
@@ -2049,8 +2055,8 @@ function iconRunwayStart(color) {
 
 // ──────────────────────────────────────────────────────────────
 //  RUNWAY END
-//  Rettangolo con freccia verso il basso: indica la fine
-//  della pista (stopway / displaced threshold).
+//  Rectangle with a downward-pointing arrow: indicates the
+//  end of the runway (stopway / displaced threshold).
 // ──────────────────────────────────────────────────────────────
 function iconRunwayEnd(color) {
   color = color || '#185FA5';
@@ -2073,7 +2079,7 @@ function iconRunwayEnd(color) {
 
 // ──────────────────────────────────────────────────────────────
 //  HELIPAD
-//  Rettangolo con lettera H interna, blu.
+//  Rectangle with the letter H inside, blue.
 // ──────────────────────────────────────────────────────────────
 function iconHelipad(color) {
   color = color || '#185FA5';
@@ -2089,13 +2095,13 @@ function iconHelipad(color) {
 }
 
 // ──────────────────────────────────────────────────────────────
-//  INTERSEZIONE DI AEROVIA
-//  Stella a 5 punte, convenzione ICAO per i punti in cui
-//  più aerovie si intersecano.
+//  AIRWAY INTERSECTION
+//  Five-pointed star, an ICAO convention for points where
+//  multiple airways intersect.
 //
-//  variant: 'outline'  — stella vuota (default, standard ICAO)
-//           'filled'   — stella piena
-//           'cross'    — cerchio con X interna
+//  variant: 'outline'  — empty star (default, ICAO standard)
+//           'filled'   — full star
+//           'cross'    — circle with an X inside
 // ──────────────────────────────────────────────────────────────
 function iconIntersection(color, variant) {
   color = color || '#D85A30';
@@ -2123,8 +2129,9 @@ function iconIntersection(color, variant) {
 }
 
 // ──────────────────────────────────────────────────────────────
-//  AEROPORTO
-//  Cerchio con croce piste + diagonali attenuate, rosso.
+//  AIRPORT
+//  Circle with a cross representing runways, plus fainter
+//  diagonal lines; red.
 // ──────────────────────────────────────────────────────────────
 function iconAirport(color) {
   color = color || '#A32D2D';
