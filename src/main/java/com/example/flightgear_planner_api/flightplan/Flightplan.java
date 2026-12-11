@@ -472,14 +472,6 @@ public class Flightplan {
                              */
 
                             if (currPoint.getCoordinates().equals(intWp.getCoordinates())) {
-                                System.out.println("INTERCEPT " + currPoint.getId());
-                                System.out.printf("%f %f %f %f %f %f", currPoint.getCoordinates().getLatitude(),
-                                        currPoint.getCoordinates().getLongitude(),
-                                        intWp.getRadialToIntercept() + declination,
-                                        prevPoint.getCoordinates().getLatitude(),
-                                        prevPoint.getCoordinates().getLongitude(),
-                                        intWp.getHeadingCourseValue() + declination);
-
                                 switch (intWp.getType()) {
                                     case DME_INTERCEPT:
                                         depTempList.set(i, new IntcWaypoint(currPoint, intWp.getDmeToIntercept(),
