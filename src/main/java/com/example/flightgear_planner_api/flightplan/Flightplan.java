@@ -173,7 +173,8 @@ public class Flightplan {
 
     public static class Builder {
 
-        private final static TSAGeoMag geoMag = new TSAGeoMag();
+        // See interception section of departure and arrive waypoints.
+        // private final static TSAGeoMag geoMag = new TSAGeoMag();
 
         private AirDataManager dataManager;
         private NavCalculator navCalculator;
@@ -461,11 +462,24 @@ public class Flightplan {
                         for (int i = depIndex; i < depTempList.size(); i++) {
                             MapPoint currPoint = depTempList.get(i).getPoint();
                             MapPoint prevPoint = depTempList.get(i - 1).getPoint();
-                            double declination = geoMag.getDeclination(
-                                    currPoint.getCoordinates().getLatitude(),
-                                    currPoint.getCoordinates().getLongitude());
+                            double declination = 0d;
+
+                            // Evaluate to use for magnetic course: check if it works.
+                            /*
+                             * double declination = geoMag.getDeclination(
+                             * currPoint.getCoordinates().getLatitude(),
+                             * currPoint.getCoordinates().getLongitude());
+                             */
 
                             if (currPoint.getCoordinates().equals(intWp.getCoordinates())) {
+                                System.out.println("INTERCEPT " + currPoint.getId());
+                                System.out.printf("%f %f %f %f %f %f", currPoint.getCoordinates().getLatitude(),
+                                        currPoint.getCoordinates().getLongitude(),
+                                        intWp.getRadialToIntercept() + declination,
+                                        prevPoint.getCoordinates().getLatitude(),
+                                        prevPoint.getCoordinates().getLongitude(),
+                                        intWp.getHeadingCourseValue() + declination);
+
                                 switch (intWp.getType()) {
                                     case DME_INTERCEPT:
                                         depTempList.set(i, new IntcWaypoint(currPoint, intWp.getDmeToIntercept(),
@@ -474,7 +488,8 @@ public class Flightplan {
                                                         currPoint.getCoordinates().getLongitude(),
                                                         prevPoint.getCoordinates().getLatitude(),
                                                         prevPoint.getCoordinates().getLongitude(),
-                                                        intWp.getHeadingCourseValue(), intWp.getDmeToIntercept())));
+                                                        intWp.getHeadingCourseValue(),
+                                                        intWp.getDmeToIntercept())));
                                         break;
                                     case INTERCEPT:
                                         depTempList.set(i, new IntcWaypoint(
@@ -605,9 +620,14 @@ public class Flightplan {
                         for (int i = arrIndex; i < arrTempList.size(); i++) {
                             MapPoint currPoint = arrTempList.get(i).getPoint();
                             MapPoint prevPoint = arrTempList.get(i - 1).getPoint();
-                            double declination = geoMag.getDeclination(
-                                    currPoint.getCoordinates().getLatitude(),
-                                    currPoint.getCoordinates().getLongitude());
+                            double declination = 0d;
+
+                            // Evaluate to use for magnetic course: check if it works.
+                            /*
+                             * declination = geoMag.getDeclination(
+                             * currPoint.getCoordinates().getLatitude(),
+                             * currPoint.getCoordinates().getLongitude());
+                             */
 
                             if (currPoint.getCoordinates().equals(intWp.getCoordinates())) {
                                 switch (intWp.getType()) {
