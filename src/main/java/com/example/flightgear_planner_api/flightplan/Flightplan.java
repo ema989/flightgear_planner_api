@@ -53,10 +53,11 @@ public class Flightplan {
 
     private static final List<Type> procedureWaypointTypes = List.of(
             Type.NORMAL,
-            Type.RUNWAY,
-            Type.INTERCEPT,
-            Type.VOR_RADIAL_INTERCEPT,
-            Type.DME_INTERCEPT);
+            Type.RUNWAY
+    // Type.INTERCEPT,
+    // Type.VOR_RADIAL_INTERCEPT,
+    // Type.DME_INTERCEPT
+    );
     private static final List<MapPointType> procedureMapPointTypes = Arrays.asList(
             MapPointType.SID_WAYPOINT,
             MapPointType.SID_TRANSITION_WAYPOINT,
