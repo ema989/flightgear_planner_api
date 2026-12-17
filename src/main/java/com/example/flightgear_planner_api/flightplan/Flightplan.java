@@ -45,7 +45,6 @@ import com.example.flightgear_planner_api.dto.FlightplanDTO;
 import com.example.flightgear_planner_api.dto.WaypointDTO;
 import com.example.flightgear_planner_api.utilities.AirDataManager;
 import com.example.flightgear_planner_api.utilities.EarthMath;
-import com.example.flightgear_planner_api.utilities.IntcCalculator;
 import com.example.flightgear_planner_api.utilities.NavCalculator;
 import com.example.flightgear_planner_api.utilities.NavCalculator.PathAlgorithm;
 import com.example.flightgear_planner_api.utilities.TSAGeoMag;
@@ -172,9 +171,6 @@ public class Flightplan {
     }
 
     public static class Builder {
-
-        // See interception section of departure and arrive waypoints.
-        // private final static TSAGeoMag geoMag = new TSAGeoMag();
 
         private AirDataManager dataManager;
         private NavCalculator navCalculator;
@@ -401,12 +397,10 @@ public class Flightplan {
 
         private List<Waypoint> generateDepartureWaypoints() {
             List<Waypoint> depTempList = new ArrayList<>();
-            List<ProcedureWaypoint> intcTempList;
 
             if (fromLndZone == null)
                 depTempList.add(new Waypoint(from));
             else {
-                intcTempList = new ArrayList<>();
                 depTempList.addAll(
                         getLandingZonePoints(fromLndZone).stream()
                                 .map(Waypoint::new)
@@ -418,11 +412,6 @@ public class Flightplan {
                             // .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
                             .map(Waypoint::new)
                             .toList());
-                    intcTempList.addAll(
-                            sidRnwTransition.getWaypointList()
-                                    .stream()
-                                    .filter(w -> interceptTypes.contains(w.getType()))
-                                    .toList());
                 }
                 if (sid != null) {
                     depTempList.addAll(
@@ -431,11 +420,6 @@ public class Flightplan {
                                     .filter(w -> procedureTypes.contains(w.getType()))
                                     // .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
                                     .map(Waypoint::new)
-                                    .toList());
-                    intcTempList.addAll(
-                            sid.getWaypointList()
-                                    .stream()
-                                    .filter(w -> interceptTypes.contains(w.getType()))
                                     .toList());
                 }
                 if (sidTransition != null) {
@@ -446,76 +430,9 @@ public class Flightplan {
                                     // .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
                                     .map(Waypoint::new)
                                     .toList());
-                    intcTempList.addAll(
-                            sidTransition.getWaypointList()
-                                    .stream()
-                                    .filter(w -> interceptTypes.contains(w.getType()))
-                                    .toList());
                 }
 
                 removeDuplicates(depTempList);
-
-                if (!depTempList.isEmpty() && !intcTempList.isEmpty()) {
-                    int depIndex = 1;
-
-                    for (ProcedureWaypoint intWp : intcTempList) {
-                        for (int i = depIndex; i < depTempList.size(); i++) {
-                            MapPoint currPoint = depTempList.get(i).getPoint();
-                            MapPoint prevPoint = depTempList.get(i - 1).getPoint();
-                            double declination = 0d;
-
-                            // Evaluate to use for magnetic course: check if it works.
-                            /*
-                             * double declination = geoMag.getDeclination(
-                             * currPoint.getCoordinates().getLatitude(),
-                             * currPoint.getCoordinates().getLongitude());
-                             */
-
-                            if (currPoint.getCoordinates().equals(intWp.getCoordinates())) {
-                                switch (intWp.getType()) {
-                                    case DME_INTERCEPT:
-                                        depTempList.set(i, new IntcWaypoint(currPoint, intWp.getDmeToIntercept(),
-                                                IntcCalculator.radialForDmeIntercept(
-                                                        currPoint.getCoordinates().getLatitude(),
-                                                        currPoint.getCoordinates().getLongitude(),
-                                                        prevPoint.getCoordinates().getLatitude(),
-                                                        prevPoint.getCoordinates().getLongitude(),
-                                                        intWp.getHeadingCourseValue(),
-                                                        intWp.getDmeToIntercept())));
-                                        break;
-                                    case INTERCEPT:
-                                        depTempList.set(i, new IntcWaypoint(
-                                                currPoint,
-                                                intWp.getRadialToIntercept(),
-                                                IntcCalculator.distanceNm(
-                                                        currPoint.getCoordinates().getLatitude(),
-                                                        currPoint.getCoordinates().getLongitude(),
-                                                        intWp.getRadialToIntercept() + declination,
-                                                        prevPoint.getCoordinates().getLatitude(),
-                                                        prevPoint.getCoordinates().getLongitude(),
-                                                        intWp.getHeadingCourseValue() + declination)));
-                                        break;
-                                    case VOR_RADIAL_INTERCEPT:
-                                        depTempList.set(i, new IntcWaypoint(
-                                                currPoint,
-                                                intWp.getRadialToIntercept(),
-                                                IntcCalculator.distanceNm(
-                                                        currPoint.getCoordinates().getLatitude(),
-                                                        currPoint.getCoordinates().getLongitude(),
-                                                        intWp.getRadialToIntercept() + declination,
-                                                        prevPoint.getCoordinates().getLatitude(),
-                                                        prevPoint.getCoordinates().getLongitude(),
-                                                        intWp.getHeadingCourseValue() + declination)));
-                                        break;
-                                    default:
-                                        break;
-
-                                }
-                                depIndex = i;
-                            }
-                        }
-                    }
-                }
             }
 
             return depTempList;
@@ -523,13 +440,10 @@ public class Flightplan {
 
         private List<Waypoint> generateArriveWaypoints() {
             List<Waypoint> arrTempList = new ArrayList<>();
-            List<ProcedureWaypoint> intcTempList;
 
             if (toLndZone == null)
                 arrTempList.add(new Waypoint(to));
             else {
-                intcTempList = new ArrayList<>();
-
                 if (starTransition != null) {
                     arrTempList.addAll(
                             starTransition.getWaypointList()
@@ -537,11 +451,6 @@ public class Flightplan {
                                     .filter(w -> procedureTypes.contains(w.getType()))
                                     .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
                                     .map(Waypoint::new)
-                                    .toList());
-                    intcTempList.addAll(
-                            starTransition.getWaypointList()
-                                    .stream()
-                                    .filter(w -> interceptTypes.contains(w.getType()))
                                     .toList());
                 }
                 if (star != null) {
@@ -552,11 +461,6 @@ public class Flightplan {
                                     .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
                                     .map(Waypoint::new)
                                     .toList());
-                    intcTempList.addAll(
-                            star.getWaypointList()
-                                    .stream()
-                                    .filter(w -> interceptTypes.contains(w.getType()))
-                                    .toList());
                 }
                 if (starRnwTransition != null) {
                     arrTempList.addAll(starRnwTransition.getWaypointList()
@@ -565,11 +469,6 @@ public class Flightplan {
                             .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
                             .map(Waypoint::new)
                             .toList());
-                    intcTempList.addAll(
-                            starRnwTransition.getWaypointList()
-                                    .stream()
-                                    .filter(w -> interceptTypes.contains(w.getType()))
-                                    .toList());
                 }
                 if (approachTransition != null) {
                     arrTempList.addAll(approachTransition.getWaypointList()
@@ -578,11 +477,6 @@ public class Flightplan {
                             .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
                             .map(Waypoint::new)
                             .toList());
-                    intcTempList.addAll(
-                            approachTransition.getWaypointList()
-                                    .stream()
-                                    .filter(w -> interceptTypes.contains(w.getType()))
-                                    .toList());
                 }
                 if (approach != null) {
                     arrTempList.addAll(approach.getWaypointList()
@@ -591,80 +485,13 @@ public class Flightplan {
                             .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
                             .map(Waypoint::new)
                             .toList());
-                    intcTempList.addAll(
-                            approach.getWaypointList()
-                                    .stream()
-                                    .filter(w -> interceptTypes.contains(w.getType()))
-                                    .toList());
                 }
-
                 arrTempList.addAll(
                         getLandingZonePoints(toLndZone).stream()
                                 .map(Waypoint::new)
                                 .toList());
 
                 removeDuplicates(arrTempList);
-
-                if (!arrTempList.isEmpty() && !intcTempList.isEmpty()) {
-                    int arrIndex = 1;
-
-                    for (ProcedureWaypoint intWp : intcTempList) {
-                        for (int i = arrIndex; i < arrTempList.size(); i++) {
-                            MapPoint currPoint = arrTempList.get(i).getPoint();
-                            MapPoint prevPoint = arrTempList.get(i - 1).getPoint();
-                            double declination = 0d;
-
-                            // Evaluate to use for magnetic course: check if it works.
-                            /*
-                             * declination = geoMag.getDeclination(
-                             * currPoint.getCoordinates().getLatitude(),
-                             * currPoint.getCoordinates().getLongitude());
-                             */
-
-                            if (currPoint.getCoordinates().equals(intWp.getCoordinates())) {
-                                switch (intWp.getType()) {
-                                    case DME_INTERCEPT:
-                                        arrTempList.set(i, new IntcWaypoint(currPoint, intWp.getDmeToIntercept(),
-                                                IntcCalculator.radialForDmeIntercept(
-                                                        currPoint.getCoordinates().getLatitude(),
-                                                        currPoint.getCoordinates().getLongitude(),
-                                                        prevPoint.getCoordinates().getLatitude(),
-                                                        prevPoint.getCoordinates().getLongitude(),
-                                                        intWp.getHeadingCourseValue(), intWp.getDmeToIntercept())));
-                                        break;
-                                    case INTERCEPT:
-                                        arrTempList.set(i, new IntcWaypoint(
-                                                currPoint,
-                                                intWp.getRadialToIntercept(),
-                                                IntcCalculator.distanceNm(
-                                                        currPoint.getCoordinates().getLatitude(),
-                                                        currPoint.getCoordinates().getLongitude(),
-                                                        intWp.getRadialToIntercept() + declination,
-                                                        prevPoint.getCoordinates().getLatitude(),
-                                                        prevPoint.getCoordinates().getLongitude(),
-                                                        intWp.getHeadingCourseValue() + declination)));
-                                        break;
-                                    case VOR_RADIAL_INTERCEPT:
-                                        arrTempList.set(i, new IntcWaypoint(
-                                                currPoint,
-                                                intWp.getRadialToIntercept(),
-                                                IntcCalculator.distanceNm(
-                                                        currPoint.getCoordinates().getLatitude(),
-                                                        currPoint.getCoordinates().getLongitude(),
-                                                        intWp.getRadialToIntercept() + declination,
-                                                        prevPoint.getCoordinates().getLatitude(),
-                                                        prevPoint.getCoordinates().getLongitude(),
-                                                        intWp.getHeadingCourseValue() + declination)));
-                                        break;
-                                    default:
-                                        break;
-
-                                }
-                                arrIndex = i;
-                            }
-                        }
-                    }
-                }
             }
 
             return arrTempList;

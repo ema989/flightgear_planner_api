@@ -90,10 +90,6 @@ public class Waypoint {
         return restrictionType;
     }
 
-    public WaypointType getType() {
-        return WaypointType.WAYPOINT;
-    }
-
     protected void setDistance(double distance) {
         this.distance = distance;
     }
