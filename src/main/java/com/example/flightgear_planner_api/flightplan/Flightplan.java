@@ -51,13 +51,21 @@ import com.example.flightgear_planner_api.utilities.TSAGeoMag;
 
 public class Flightplan {
 
-    private static final List<Type> procedureTypes = List.of(
+    private static final List<Type> procedureWaypointTypes = List.of(
             Type.NORMAL,
-            Type.RUNWAY);
-    private static final List<Type> interceptTypes = List.of(
+            Type.RUNWAY,
             Type.INTERCEPT,
             Type.VOR_RADIAL_INTERCEPT,
             Type.DME_INTERCEPT);
+    private static final List<MapPointType> procedureMapPointTypes = Arrays.asList(
+            MapPointType.SID_WAYPOINT,
+            MapPointType.SID_TRANSITION_WAYPOINT,
+            MapPointType.SID_RUNWAY_TRANSITION,
+            MapPointType.STAR_WAYPOINT,
+            MapPointType.STAR_TRANSITION_WAYPOINT,
+            MapPointType.STAR_RUNWAY_TRANSITION,
+            MapPointType.APPROACH_WAYPOINT,
+            MapPointType.APPROACH_TRANSITION_WAYPOINT);
 
     private String name;
     private String description;
@@ -408,8 +416,7 @@ public class Flightplan {
                 if (sidRnwTransition != null) {
                     depTempList.addAll(sidRnwTransition.getWaypointList()
                             .stream()
-                            .filter(w -> procedureTypes.contains(w.getType()))
-                            // .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
+                            .filter(w -> procedureWaypointTypes.contains(w.getType()))
                             .map(Waypoint::new)
                             .toList());
                 }
@@ -417,8 +424,7 @@ public class Flightplan {
                     depTempList.addAll(
                             sid.getWaypointList()
                                     .stream()
-                                    .filter(w -> procedureTypes.contains(w.getType()))
-                                    // .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
+                                    .filter(w -> procedureWaypointTypes.contains(w.getType()))
                                     .map(Waypoint::new)
                                     .toList());
                 }
@@ -426,8 +432,7 @@ public class Flightplan {
                     depTempList.addAll(
                             sidTransition.getWaypointList()
                                     .stream()
-                                    .filter(w -> procedureTypes.contains(w.getType()))
-                                    // .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
+                                    .filter(w -> procedureWaypointTypes.contains(w.getType()))
                                     .map(Waypoint::new)
                                     .toList());
                 }
@@ -448,7 +453,7 @@ public class Flightplan {
                     arrTempList.addAll(
                             starTransition.getWaypointList()
                                     .stream()
-                                    .filter(w -> procedureTypes.contains(w.getType()))
+                                    .filter(w -> procedureWaypointTypes.contains(w.getType()))
                                     .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
                                     .map(Waypoint::new)
                                     .toList());
@@ -457,7 +462,7 @@ public class Flightplan {
                     arrTempList.addAll(
                             star.getWaypointList()
                                     .stream()
-                                    .filter(w -> procedureTypes.contains(w.getType()))
+                                    .filter(w -> procedureWaypointTypes.contains(w.getType()))
                                     .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
                                     .map(Waypoint::new)
                                     .toList());
@@ -465,7 +470,7 @@ public class Flightplan {
                 if (starRnwTransition != null) {
                     arrTempList.addAll(starRnwTransition.getWaypointList()
                             .stream()
-                            .filter(w -> procedureTypes.contains(w.getType()))
+                            .filter(w -> procedureWaypointTypes.contains(w.getType()))
                             .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
                             .map(Waypoint::new)
                             .toList());
@@ -473,7 +478,7 @@ public class Flightplan {
                 if (approachTransition != null) {
                     arrTempList.addAll(approachTransition.getWaypointList()
                             .stream()
-                            .filter(w -> procedureTypes.contains(w.getType()))
+                            .filter(w -> procedureWaypointTypes.contains(w.getType()))
                             .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
                             .map(Waypoint::new)
                             .toList());
@@ -481,7 +486,7 @@ public class Flightplan {
                 if (approach != null) {
                     arrTempList.addAll(approach.getWaypointList()
                             .stream()
-                            .filter(w -> procedureTypes.contains(w.getType()))
+                            .filter(w -> procedureWaypointTypes.contains(w.getType()))
                             .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
                             .map(Waypoint::new)
                             .toList());
@@ -531,16 +536,6 @@ public class Flightplan {
 
     public static class FlightPlanUtils {
 
-        private static final List<MapPointType> procedureTypeCheckArray = Arrays.asList(
-                MapPointType.SID_WAYPOINT,
-                MapPointType.SID_TRANSITION_WAYPOINT,
-                MapPointType.SID_RUNWAY_TRANSITION,
-                MapPointType.STAR_WAYPOINT,
-                MapPointType.STAR_TRANSITION_WAYPOINT,
-                MapPointType.STAR_RUNWAY_TRANSITION,
-                MapPointType.APPROACH_WAYPOINT,
-                MapPointType.APPROACH_TRANSITION_WAYPOINT);
-
         private final static TSAGeoMag geoMag = new TSAGeoMag();
 
         private static void populateWaypoints(AirDataManager dataManager, List<Waypoint> wpList) {
@@ -573,7 +568,7 @@ public class Flightplan {
 
         private static void setAltitudeConstraints(List<Waypoint> wpList) {
             wpList.forEach(wp -> {
-                if (!procedureTypeCheckArray.contains(wp.getPoint().getMapPointType()))
+                if (!procedureMapPointTypes.contains(wp.getPoint().getMapPointType()))
                     return;
                 ProcedureWaypoint pWp = (ProcedureWaypoint) wp.getPoint();
                 wp.setAltitudeRestriction(pWp.getAltitude());
