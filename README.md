@@ -131,6 +131,12 @@ This project incorporates third-party open data, public APIs, and public-domain 
 
    * Aircraft average hourly fuel burn values and ICAO macro-area/country prefix JSON mappings were compiled specifically for simulation use as indicative estimates.
 
+## Screenshots
+
+![Screenshot of the web interface 1](docs/screenshots/web-interface-1.png)
+![Screenshot of the web interface 2](docs/screenshots/web-interface-2.png)
+![Screenshot of the web interface 3](docs/screenshots/web-interface-3.png)
+
 ## License
 
 This project is licensed under the **GNU General Public License v3.0 or later (`GPL-3.0-or-later`)**.
