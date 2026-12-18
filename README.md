@@ -58,28 +58,40 @@ For detailed information on available REST endpoints, request parameters, and re
 
 * **Maven 3.9+** (or the included Maven Wrapper `./mvnw`)
 
+* **Git LFS** (required because the `apt.dat` dataset exceeds 100 MB and is tracked via Git Large File Storage)
+
 * **Docker** (optional, for containerized execution)
 
 ### Running Locally with Maven
 
-1. Clone the repository:
+1. Install and initialize Git LFS (if you haven't already):
+
+   ```bash
+   sudo apt update && sudo apt install git-lfs
+   git lfs install
+   ```
+
+2. Clone the repository and fetch the LFS-tracked `apt.dat` file:
 
    ```bash
    git clone https://github.com/ema989/flightgear_planner_api.git
    cd flightgear_planner_api
+   git lfs pull
    ```
 
-2. Build and run the application:
+3. Build and run the application using Maven Wrapper:
 
    ```bash
    ./mvnw spring-boot:run
    ```
+   *(On Windows, use `mvnw.cmd spring-boot:run`.)*
 
-3. Once started, the API and web interface will be available by default at:
+4. Once started, the API and web interface will be available by default at:
 
    ```text
-   http://127.0.0.1:8080
+   http://localhost:8080
    ```
+
 
 ### Running with Docker
 
