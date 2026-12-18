@@ -497,18 +497,12 @@ public class LocalDataLoader implements DataLoader {
      * NAV SECTION *
      ***************/
 
-    private synchronized void addNavAidToList(NavAid navAid, List<NavAid> list) {
-        if (navAid != null)
-            list.add(navAid);
-    }
-
     @Override
     public CompletableFuture<List<NavAid>> loadNavAidList() {
         return CompletableFuture.supplyAsync(() -> {
             List<NavAid> navList = new ArrayList<>();
 
-            try (Stream<String> navAidStream = Files.lines(Path.of(NAV_FILE), Charset.forName("ISO-8859-1"))
-                    .parallel()) {
+            try (Stream<String> navAidStream = Files.lines(Path.of(NAV_FILE), Charset.forName("ISO-8859-1"))) {
                 navAidStream.forEach(line -> {
                     if (line.matches("^2\\s+.*")) {
                         Ndb ndb = elaborateNdb(line);
@@ -555,7 +549,6 @@ public class LocalDataLoader implements DataLoader {
                             navList.add(dme);
                     }
                 });
-                navAidStream.close();
             } catch (IOException e) {
                 e.printStackTrace();
             }
@@ -780,7 +773,7 @@ public class LocalDataLoader implements DataLoader {
         return CompletableFuture.supplyAsync(() -> {
             List<Fix> fixList = new ArrayList<>();
 
-            try (Stream<String> fixStream = Files.lines(Path.of(FIX_FILE), Charset.forName("UTF-8")).parallel()) {
+            try (Stream<String> fixStream = Files.lines(Path.of(FIX_FILE), Charset.forName("UTF-8"))) {
                 fixStream.forEach(line -> {
                     if (!line.matches("^\\s?-?[0-9]{2}\\.[0-9]{6}.*"))
                         return;
@@ -791,11 +784,8 @@ public class LocalDataLoader implements DataLoader {
                     String id = splitted[2];
                     Fix fix = new Fix(id, coordinates);
 
-                    synchronized (fixList) {
-                        fixList.add(fix);
-                    }
+                    fixList.add(fix);
                 });
-                fixStream.close();
             } catch (IOException e) {
                 e.printStackTrace();
             }
@@ -813,8 +803,7 @@ public class LocalDataLoader implements DataLoader {
         return CompletableFuture.supplyAsync(() -> {
             List<AirwaySegment> segmentList = new ArrayList<>();
 
-            try (Stream<String> airwaySegmentStream = Files.lines(Path.of(AWY_FILE), Charset.forName("UTF-8"))
-                    .parallel()) {
+            try (Stream<String> airwaySegmentStream = Files.lines(Path.of(AWY_FILE), Charset.forName("UTF-8"))) {
                 airwaySegmentStream.forEach(line -> {
                     if (!line.matches("^[0-9A-Z]{2,5}\\s+[-]?[0-9]{1,3}.*"))
                         return;
@@ -844,11 +833,8 @@ public class LocalDataLoader implements DataLoader {
                         }
                     }
 
-                    synchronized (segmentList) {
-                        segmentList.add(airwaySegment);
-                    }
+                    segmentList.add(airwaySegment);
                 });
-                airwaySegmentStream.close();
             } catch (IOException e) {
                 e.printStackTrace();
             }
@@ -873,13 +859,12 @@ public class LocalDataLoader implements DataLoader {
                     if (!Files.isDirectory(path))
                         filePathList.add(path);
                 }
-                stream.close();
             } catch (IOException e) {
                 e.printStackTrace();
             }
 
             // Elaborate the procedure files
-            filePathList.parallelStream().forEach(path -> {
+            filePathList.forEach(path -> {
                 Procedure newProcedure;
                 List<Sid> sidList = new ArrayList<>();
                 List<Star> starList = new ArrayList<>();
@@ -915,10 +900,7 @@ public class LocalDataLoader implements DataLoader {
 
                     newProcedure = new Procedure(icao, List.copyOf(sidList), List.copyOf(starList),
                             List.copyOf(approachList));
-
-                    synchronized (procedureMap) {
-                        procedureMap.put(icao, newProcedure);
-                    }
+                    procedureMap.put(icao, newProcedure);
                 } catch (ParserConfigurationException | SAXException | IOException e) {
                     e.printStackTrace();
                 }
