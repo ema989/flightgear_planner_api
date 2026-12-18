@@ -512,40 +512,47 @@ public class LocalDataLoader implements DataLoader {
                 navAidStream.forEach(line -> {
                     if (line.matches("^2\\s+.*")) {
                         Ndb ndb = elaborateNdb(line);
-                        addNavAidToList(ndb, navList);
+                        if (ndb != null)
+                            navList.add(ndb);
                         return;
                     }
                     if (line.matches("^3\\s+.*")) {
                         Vor vor = elaborateVor(line);
-                        addNavAidToList(vor, navList);
+                        if (vor != null)
+                            navList.add(vor);
                         return;
                     }
                     if (line.matches("^4\\s+.*")) {
                         Localizer loc = elaborateIlsLocalizer(line);
-                        addNavAidToList(loc, navList);
+                        if (loc != null)
+                            navList.add(loc);
                         return;
                     }
                     if (line.matches("^5\\s+.*")) {
                         Localizer loc = elaborateOtherLocalizer(line);
-                        addNavAidToList(loc, navList);
+                        if (loc != null)
+                            navList.add(loc);
                         return;
                     }
                     if (line.matches("^6\\s+.*")) {
                         Glideslope gli = elaborateGlideslope(line);
-                        addNavAidToList(gli, navList);
+                        if (gli != null)
+                            navList.add(gli);
                         return;
                     }
                     if (line.matches("^7\\s+.*") ||
                             line.matches("^8\\s+.*") ||
                             line.matches("^9\\s+.*")) {
                         MarkerBeacon mkr = elaborateMarkerBeacon(line);
-                        addNavAidToList(mkr, navList);
+                        if (mkr != null)
+                            navList.add(mkr);
                         return;
                     }
                     if (line.matches("^12\\s+.*") ||
                             line.matches("^13\\s+.*")) {
                         Dme dme = elaborateDme(line);
-                        addNavAidToList(dme, navList);
+                        if (dme != null)
+                            navList.add(dme);
                     }
                 });
                 navAidStream.close();
