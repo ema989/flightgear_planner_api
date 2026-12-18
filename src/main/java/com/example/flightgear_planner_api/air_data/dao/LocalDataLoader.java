@@ -5,6 +5,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.LineNumberReader;
+import java.io.SequenceInputStream;
 import java.nio.charset.Charset;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
@@ -16,7 +17,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.stream.Stream;
 
 import javax.xml.XMLConstants;
@@ -76,7 +76,8 @@ import tools.jackson.databind.ObjectMapper;
 @Repository
 public class LocalDataLoader implements DataLoader {
 
-    private static final String APT_FILE = "flight_data/apt.dat";
+    private static final String APT_FILE_1 = "flight_data/apt.dat.part1";
+    private static final String APT_FILE_2 = "flight_data/apt.dat.part2";
     private static final String NAV_FILE = "flight_data/nav.dat";
     private static final String FIX_FILE = "flight_data/fix.dat";
     private static final String AWY_FILE = "flight_data/awy.dat";
@@ -88,84 +89,30 @@ public class LocalDataLoader implements DataLoader {
      * PORTS SECTION *
      *****************/
 
-    private ConcurrentLinkedQueue<Integer> portIndexQueue;
-
-    @SuppressWarnings("CallToPrintStackTrace")
-    private void createPortIndexQueue() {
-        List<Integer> indexList = new ArrayList<>();
-        String currentLine;
-
-        try (LineNumberReader reader = new LineNumberReader(
-                new InputStreamReader(new FileInputStream(APT_FILE), "UTF-8"))) {
-            while ((currentLine = reader.readLine()) != null) {
-                if (currentLine.matches("^1\\s+.*")) {
-                    indexList.add(reader.getLineNumber() - 1);
-                    continue;
-                }
-                if (currentLine.matches("^16\\s+.*")) {
-                    indexList.add(reader.getLineNumber() - 1);
-                    continue;
-                }
-                if (currentLine.matches("^17\\s+.*"))
-                    indexList.add(reader.getLineNumber() - 1);
-            }
-            reader.close();
-            portIndexQueue = new ConcurrentLinkedQueue<>(indexList);
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-    }
-
     @Override
     public CompletableFuture<Map<String, Port>> loadPortMap() {
-        createPortIndexQueue();
-
         return CompletableFuture.supplyAsync(() -> {
             Map<String, Port> portMap = new HashMap<>();
+            String currentLine = null;
 
-            @SuppressWarnings("CallToPrintStackTrace")
-            Runnable work = () -> {
-                try (LineNumberReader reader = new LineNumberReader(
-                        new InputStreamReader(new FileInputStream(APT_FILE), "UTF-8"))) {
-                    int currentIndex = 0;
-                    String currentLine = null;
-
-                    Integer portToWork;
-
-                    while (true) {
-                        portToWork = portIndexQueue.poll();
-                        if (portToWork == null)
-                            break;
-
-                        while (currentIndex != portToWork) {
-                            currentIndex = reader.getLineNumber();
-                            currentLine = reader.readLine();
-                        }
-
-                        if (currentLine != null && currentLine.matches("^1\\s+.*")) {
-                            elaborateAirport(currentLine, reader, portMap);
-                            continue;
-                        }
-                        if (currentLine != null && currentLine.matches("^16\\s+.*")) {
-                            elaborateSeaport(currentLine, reader, portMap);
-                            continue;
-                        }
-                        if (currentLine != null && currentLine.matches("^17\\s+.*"))
-                            elaborateHeliport(currentLine, reader, portMap);
+            try (LineNumberReader reader = new LineNumberReader(
+                    new InputStreamReader(new SequenceInputStream(new FileInputStream(APT_FILE_1),
+                            new FileInputStream(APT_FILE_2)), "UTF-8"))) {
+                while ((currentLine = reader.readLine()) != null) {
+                    if (currentLine != null && currentLine.matches("^1\\s+.*")) {
+                        elaborateAirport(currentLine, reader, portMap);
+                        continue;
                     }
-
-                    reader.close();
-                } catch (IOException e) {
-                    e.printStackTrace();
+                    if (currentLine != null && currentLine.matches("^16\\s+.*")) {
+                        elaborateSeaport(currentLine, reader, portMap);
+                        continue;
+                    }
+                    if (currentLine != null && currentLine.matches("^17\\s+.*"))
+                        elaborateHeliport(currentLine, reader, portMap);
                 }
-            };
-
-            int proc = Runtime.getRuntime().availableProcessors();
-            List<CompletableFuture<Void>> workers = new ArrayList<>(proc);
-            for (int i = 0; i < proc; i++) {
-                workers.add(CompletableFuture.runAsync(work));
+            } catch (IOException e) {
+                e.printStackTrace();
             }
-            CompletableFuture.allOf(workers.toArray(CompletableFuture[]::new)).join();
 
             return Map.copyOf(portMap);
         });
@@ -296,9 +243,8 @@ public class LocalDataLoader implements DataLoader {
 
         Port airport = new Port(icao, name, elevation, towerCoordinates, PortType.AIRPORT, landRnwList, helipadList,
                 waterRnwList, radioList);
-        synchronized (portMap) {
-            portMap.put(icao, airport);
-        }
+
+        portMap.put(icao, airport);
     }
 
     private void elaborateSeaport(String firstLine, LineNumberReader reader, Map<String, Port> portMap)
@@ -404,9 +350,8 @@ public class LocalDataLoader implements DataLoader {
 
         Port seaport = new Port(icao, name, elevation, towerCoordinates, PortType.SEAPORT, List.of(), List.of(),
                 waterRnwList, radioList);
-        synchronized (portMap) {
-            portMap.put(icao, seaport);
-        }
+
+        portMap.put(icao, seaport);
     }
 
     private void elaborateHeliport(String firstLine, LineNumberReader reader, Map<String, Port> portMap)
@@ -543,9 +488,9 @@ public class LocalDataLoader implements DataLoader {
 
         Port heliport = new Port(icao, name, elevation, towerCoordinates, PortType.HELIPORT, landRnwList, helipadList,
                 waterRnwList, radioList);
-        synchronized (portMap) {
-            portMap.put(icao, heliport);
-        }
+
+        portMap.put(icao, heliport);
+
     }
 
     /***************
