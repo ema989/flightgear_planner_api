@@ -36,7 +36,7 @@ The project also includes a lightweight web interface (HTML/CSS/JavaScript) to i
 
 ## API Documentation
 
-For detailed information on available REST endpoints, request parameters, and response formats, see the [API Documentation](API.md).
+For detailed information on available REST endpoints, request parameters, and response formats, see the [API Documentation](docs/API.md).
 
 ## Tech Stack
 
