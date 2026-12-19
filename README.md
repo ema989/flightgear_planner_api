@@ -79,7 +79,7 @@ For detailed information on available REST endpoints, request parameters, and re
 3. Once started, the API and web interface will be available by default at:
 
    ```text
-   http://localhost:8080
+   http://127.0.0.1:8080
    ```
 
 
