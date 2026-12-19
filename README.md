@@ -121,6 +121,15 @@ This project incorporates third-party open data, public APIs, and public-domain 
 
    * Aircraft average hourly fuel burn values and ICAO macro-area/country prefix JSON mappings were compiled specifically for simulation use as indicative estimates.
 
+6. **Interactive Map & Tiles:**
+
+   * Map rendering powered by [Leaflet](https://leafletjs.com/) (**BSD 2-Clause License**).
+   * Map tile layers (fetched live by the client browser, subject to each provider's terms):
+     * **Standard:** [OpenStreetMap](https://www.openstreetmap.org/copyright) (**ODbL** — `© OpenStreetMap contributors`).
+     * **Topo:** [OpenTopoMap](https://opentopomap.org/) (**CC-BY-SA**, built on OpenStreetMap/SRTM data).
+     * **Satellite:** Esri World Imagery (`Tiles © Esri`).
+     * **Dark:** [CARTO](https://carto.com/attributions) (`© CARTO` — *currently requires an API key to display tiles*).
+
 ## Screenshots
 
 ![Screenshot of the web interface 1](docs/screenshots/web-interface-1.png)
