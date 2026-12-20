@@ -12,6 +12,7 @@ import com.example.flightgear_planner_api.air_data.entities.Procedure.Sid.SidTra
 import com.example.flightgear_planner_api.air_data.entities.Procedure.Star.StarTransition;
 import com.example.flightgear_planner_api.air_data.entities.AirwaySegment.AirwaySegmentType;
 import com.example.flightgear_planner_api.air_data.interfaces.LandingZone;
+import com.example.flightgear_planner_api.air_data.interfaces.MapPoint;
 import com.example.flightgear_planner_api.api.v1.exceptions.ParseException;
 import com.example.flightgear_planner_api.dto.FlightplanDTO;
 import com.example.flightgear_planner_api.dto.PathSearchRequestDTO;
@@ -21,6 +22,7 @@ import com.example.flightgear_planner_api.utilities.FlightUtilities;
 import com.example.flightgear_planner_api.utilities.NavCalculator;
 import com.example.flightgear_planner_api.utilities.NavCalculator.PathAlgorithm;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -91,6 +93,8 @@ public class NavigationApi {
         Optional<Approach> app = dataManager.getApproach(arrPort.getIcao(), request.approach());
         Optional<ApproachTransition> appTr = dataManager.getApproachTransition(app.orElse(null), request.approachTr());
 
+        List<MapPoint> reservedPoints = new ArrayList<>();
+
         // Settings section
 
         AirwaySegmentType type;
@@ -103,6 +107,25 @@ public class NavigationApi {
         } catch (IllegalArgumentException | NullPointerException e) {
             return ResponseEntity.badRequest().build();
         }
+
+        // It serves to ensure that the SID, STAR, and Approach waypoints do not
+        // overlap.
+        if (sid.isPresent())
+            reservedPoints.addAll(sid.get().getWaypointList());
+        if (sidTr.isPresent())
+            reservedPoints.addAll(sidTr.get().getWaypointList());
+        if (sidRnwTransition.isPresent())
+            reservedPoints.addAll(sidRnwTransition.get().getWaypointList());
+        if (star.isPresent())
+            reservedPoints.addAll(star.get().getWaypointList());
+        if (starTr.isPresent())
+            reservedPoints.addAll(starTr.get().getWaypointList());
+        if (starRnwTransition.isPresent())
+            reservedPoints.addAll(starRnwTransition.get().getWaypointList());
+        if (app.isPresent())
+            reservedPoints.addAll(app.get().getWaypointList());
+        if (appTr.isPresent())
+            reservedPoints.addAll(appTr.get().getWaypointList());
 
         // Flightplan generation secition
 
@@ -121,7 +144,11 @@ public class NavigationApi {
                 .addApproach(app.orElse(null))
                 .setAirwaySegmentType(type)
                 .setPathAlgorithm(algo)
+                .setReservedPoints(reservedPoints)
                 .build();
+
+        if (fp == null)
+            return ResponseEntity.notFound().build(); // Non fa scattare route not found nella web ui.
 
         if (withProfile) {
             int[] parseResult = parseProfileData(

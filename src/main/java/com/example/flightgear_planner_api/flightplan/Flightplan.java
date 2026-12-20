@@ -198,6 +198,7 @@ public class Flightplan {
         private ApproachTransition approachTransition;
         private AirwaySegmentType airwayType;
         private PathAlgorithm pathAlgorithm;
+        private List<MapPoint> reservedPoints;
 
         public Builder(AirDataManager dataManager, NavCalculator navCalculator) {
             this.dataManager = Objects.requireNonNull(dataManager, "dataManager can't be null");
@@ -276,6 +277,11 @@ public class Flightplan {
             return this;
         }
 
+        public Builder setReservedPoints(List<MapPoint> reservedPoints) {
+            this.reservedPoints = reservedPoints;
+            return this;
+        }
+
         public Flightplan build() {
             MapPoint depPoint;
             MapPoint arrPoint;
@@ -286,7 +292,10 @@ public class Flightplan {
 
             depPoint = getDepartureMapPoint();
             arrPoint = getArriveMapPoint();
-            route = new ArrayList<>(navCalculator.generateRoute(depPoint, arrPoint, airwayType, pathAlgorithm));
+            route = new ArrayList<>(navCalculator.generateRoute(depPoint, arrPoint, airwayType, pathAlgorithm,
+                    reservedPoints == null ? List.of() : reservedPoints));
+            if (route.isEmpty())
+                return null;
             route.removeFirst();
             route.removeLast();
             wpList = createWaypointList(route);

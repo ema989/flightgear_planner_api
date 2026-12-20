@@ -148,16 +148,19 @@ public class NavCalculator {
      ************************/
 
     public synchronized List<MapPoint> generateRoute(MapPoint depPoint, MapPoint arrPoint, AirwaySegmentType airwayType,
-            PathAlgorithm pathAlgorithm) {
+            PathAlgorithm pathAlgorithm, List<MapPoint> reservedPoints) {
         log.info("Start of route calculation from {} to {}.", depPoint.getId(), arrPoint.getId());
 
         Objects.requireNonNull(depPoint, "depPoint can't be null");
         Objects.requireNonNull(arrPoint, "arrPoint can't be null");
         Objects.requireNonNull(airwayType, "airwayType can't be null");
         Objects.requireNonNull(pathAlgorithm, "pathAlgorithm can't be null");
+        Objects.requireNonNull(reservedPoints, "reservedPoints can't be null");
 
         Node depNode;
         Node arrNode;
+
+        List<MapPoint> resPoints;
 
         boolean routeFound;
         List<Node> routePath;
@@ -172,6 +175,18 @@ public class NavCalculator {
             connectNode(depNode);
         if (arrNode.type.equals(NodeType.TEMP))
             connectNode(arrNode);
+
+        /* Set reserved points section */
+
+        final Node dNode = depNode;
+        final Node aNode = arrNode;
+
+        resPoints = new ArrayList<>(reservedPoints);
+        resPoints.removeIf(
+                rPoint -> rPoint.getId().equals(dNode.id) && rPoint.getCoordinates().equals(dNode.coordinates));
+        resPoints.removeIf(
+                rPoint -> rPoint.getId().equals(aNode.id) && rPoint.getCoordinates().equals(aNode.coordinates));
+        setReservedNodes(resPoints);
 
         /* Route calculation section */
 
@@ -237,6 +252,19 @@ public class NavCalculator {
         });
     }
 
+    private void setReservedNodes(List<MapPoint> reservedPoints) {
+        reservedPoints.stream().forEach(rp -> {
+            if (!graphMap.containsKey(rp.getId()))
+                return;
+
+            List<Node> nodeList = graphMap.get(rp.getId());
+            nodeList.forEach(node -> {
+                if (node.coordinates.equals(rp.getCoordinates()))
+                    node.isReserved = true;
+            });
+        });
+    }
+
     private void disconnectNode(Node nodeToDisconnect) {
         if (nodeToDisconnect == null || nodeToDisconnect.type.equals(NodeType.STATIC))
             return;
@@ -252,6 +280,7 @@ public class NavCalculator {
         graphMap.values().parallelStream().forEach(list -> list.forEach(node -> {
             node.distance = Double.MAX_VALUE;
             node.previousNode = null;
+            node.isReserved = false;
         }));
     }
 
@@ -269,6 +298,9 @@ public class NavCalculator {
             currentNode.legs.forEach(leg -> {
                 double penalty = 0d;
                 double newDistance;
+
+                if (leg.nextNode.isReserved)
+                    return;
 
                 if (segmentType == AirwaySegmentType.HIGH && leg.type == AirwaySegmentType.LOW)
                     penalty = 50d;
@@ -298,6 +330,9 @@ public class NavCalculator {
 
         while (!open.isEmpty()) {
             Node currentNode = open.poll();
+
+            if (currentNode.isReserved)
+                continue;
 
             if (closed.contains(currentNode))
                 continue;
@@ -351,6 +386,7 @@ public class NavCalculator {
         private Node previousNode;
         private double distance = Double.MAX_VALUE;
         private NodeType type = NodeType.STATIC;
+        private boolean isReserved = false;
 
         public Node(MapPoint point) {
             Objects.requireNonNull(point, "point can't be null");
