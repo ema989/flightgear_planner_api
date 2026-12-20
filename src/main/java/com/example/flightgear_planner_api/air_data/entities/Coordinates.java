@@ -7,7 +7,7 @@ public class Coordinates {
     private double longitude;
 
     public Coordinates(double latitude, double longitude) {
-        if (latitude < -180d || latitude > 180d)
+        if (latitude < -90d || latitude > 90d)
             throw new IllegalArgumentException("latitude isn't valid");
         if (longitude < -180d || longitude > 180d)
             throw new IllegalArgumentException("longitude isn't valid");
