@@ -2217,7 +2217,7 @@
 					<AltitudeRestriction>at</AltitudeRestriction>
 					<Hdg_Crs>1</Hdg_Crs>
 					<Hdg_Crs_value>159</Hdg_Crs_value>
-					<RadialtoIntercept>1897</RadialtoIntercept>
+					<RadialtoIntercept>189</RadialtoIntercept>
 					<Sp_Turn>Left</Sp_Turn>
 				</RwyTr_Waypoint>
 			</RunwayTransition>
