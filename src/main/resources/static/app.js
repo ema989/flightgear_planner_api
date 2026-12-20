@@ -1299,8 +1299,106 @@ function setRouteOptionListeners() {
   });
 }
 
+// Builds the popup HTML for an airport (PORT) point.
+// Accepts both the PORT waypoint point and the /ports/{icao} response.
+function buildPortPopupHtml(point) {
+  const portId = point.id != null ? point.id : point.icao;
+  let radioArr = point.radioStationList;
+  let landRnwArr = point.landRnwList;
+  let waterRnwArr = point.waterRnwlist;
+  let helipadArr = point.helipadList;
+
+  let radioText = '';
+  let rnwText = '';
+  let waterText = '';
+  let heliText = '';
+
+  if (radioArr != null && radioArr.length > 0) {
+    radioText += '<hr>Radios:';
+    for (let i = 0; i < radioArr.length; i++)
+      radioText += `<br>&nbsp;${radioArr[i].denomination}: ${radioArr[i].frequency}`;
+  }
+
+  if (landRnwArr != null && landRnwArr.length > 0) {
+    for (let i = 0; i < landRnwArr.length; i++) {
+      let navAidArr = landRnwArr[i].navAidList;
+      rnwText += `<hr>Designation: ${landRnwArr[i].designation}`;
+      if (navAidArr != null) {
+        rnwText += '<br>&nbsp;Nav aids:';
+        for (let j = 0; j < navAidArr.length; j++) {
+          if (navAidArr[j].navAidType === 'ILS_CAT_I' || navAidArr[j].navAidType === 'ILS_CAT_II' || navAidArr[j].navAidType === 'ILS_CAT_III') {
+            rnwText += `<br>&nbsp;&nbsp;Type: ${navAidArr[j].navAidType}`;
+            rnwText += `<br>&nbsp;&nbsp;&nbsp;Frequency: ${navAidArr[j].frequency}`;
+            rnwText += `<br>&nbsp;&nbsp;&nbsp;Bearing: ${navAidArr[j].bearing.toFixed(0)}`;
+            rnwText += `<br>&nbsp;&nbsp;&nbsp;Range: ${navAidArr[j].range}`;
+          }
+        }
+      }
+    }
+  }
+
+  if (waterRnwArr != null && waterRnwArr.length > 0) {
+    for (let i = 0; i < waterRnwArr.length; i++) {
+      waterText += `<hr>Designation: ${waterRnwArr[i].designation}`;
+      waterText += `<br>&nbsp;Perimeter buoys: ${waterRnwArr[i].perimeterBuoys}`;
+    }
+  }
+
+  if (helipadArr != null && helipadArr.length > 0) {
+    for (let i = 0; i < helipadArr.length; i++) {
+      heliText += `<hr>Designation: ${helipadArr[i].designation}`;
+      heliText += `<br>&nbsp;True heading: ${helipadArr[i].trueHeading}`;
+    }
+  }
+
+  return `<div><h1>${portId} (${point.portType})</h1><hr>Name: ${point.name}<br>Elevation: ${point.elevation}${radioText}${rnwText}${waterText}${heliText}</div>`;
+}
+
+// Fetches an airport via GET /ports/{icao}; returns null on failure.
+async function fetchPortInfo(icao) {
+  try {
+    const response = await fetch(API_BASE + '/ports/' + encodeURIComponent(icao));
+    if (!response.ok) return null;
+    return await response.json();
+  } catch (err) {
+    console.warn('[fetchPortInfo] Network error:', err.message);
+    return null;
+  }
+}
+
+let _printRouteSeq = 0;   // discards late airport responses after a redraw
+
+// If the first/last waypoint of the route is not an airport, the
+// departure/arrival airport (data.from / data.to) is fetched and
+// drawn on the map with its icon and information popup.
+async function addEndpointAirports(data, waypointArray, printSeq) {
+  if (!waypointArray || waypointArray.length === 0) return;
+
+  const endpoints = [
+    { icao: data.from, wp: waypointArray[0] },
+    { icao: data.to, wp: waypointArray[waypointArray.length - 1] }
+  ];
+  const done = new Set();
+
+  for (const ep of endpoints) {
+    const icao = ep.icao ? String(ep.icao).trim().toUpperCase() : '';
+    if (!icao || done.has(icao)) continue;
+    done.add(icao);
+    if (ep.wp && ep.wp.point && ep.wp.point.mapPointType === 'PORT') continue;
+
+    const port = await fetchPortInfo(icao);
+    if (printSeq !== _printRouteSeq) return;   // map was redrawn in the meantime
+    if (!port) continue;
+
+    const c = port.coordinates;
+    if (!c || c.latitude == null || c.longitude == null) continue;
+    addCustomMarker(c.latitude, c.longitude, iconAirport(), [30, 30], buildPortPopupHtml(port));
+  }
+}
+
 // options.keepView = true → does not reset the map's center and zoom
 function printRoute(data, options) {
+  const printSeq = ++_printRouteSeq;
   const waypointArray = data.waypoints;
   const coordsArray = new Array();
   var point;
@@ -1387,59 +1485,10 @@ function printRoute(data, options) {
         }
         break;
 
-      case "PORT": {
-        let radioArr = point.radioStationList;
-        let landRnwArr = point.landRnwList;
-        let waterRnwArr = point.waterRnwlist;
-        let helipadArr = point.helipadList;
-
-        let radioText = '';
-        let rnwText = '';
-        let waterText = '';
-        let heliText = '';
-
-        if (radioArr != null && radioArr.length > 0) {
-          radioText += '<hr>Radios:';
-          for (let i = 0; i < radioArr.length; i++)
-            radioText += `<br>&nbsp;${radioArr[i].denomination}: ${radioArr[i].frequency}`;
-        }
-
-        if (landRnwArr != null && landRnwArr.length > 0) {
-          for (let i = 0; i < landRnwArr.length; i++) {
-            let navAidArr = landRnwArr[i].navAidList;
-            rnwText += `<hr>Designation: ${landRnwArr[i].designation}`;
-            if (navAidArr != null) {
-              rnwText += '<br>&nbsp;Nav aids:';
-              for (let j = 0; j < navAidArr.length; j++) {
-                if (navAidArr[j].navAidType === 'ILS_CAT_I' || navAidArr[j].navAidType === 'ILS_CAT_II' || navAidArr[j].navAidType === 'ILS_CAT_III') {
-                  rnwText += `<br>&nbsp;&nbsp;Type: ${navAidArr[j].navAidType}`;
-                  rnwText += `<br>&nbsp;&nbsp;&nbsp;Frequency: ${navAidArr[j].frequency}`;
-                  rnwText += `<br>&nbsp;&nbsp;&nbsp;Bearing: ${navAidArr[j].bearing.toFixed(0)}`;
-                  rnwText += `<br>&nbsp;&nbsp;&nbsp;Range: ${navAidArr[j].range}`;
-                }
-              }
-            }
-          }
-        }
-
-        if (waterRnwArr != null && waterRnwArr.length > 0) {
-          for (let i = 0; i < waterRnwArr.length; i++) {
-            waterText += `<hr>Designation: ${waterRnwArr[i].designation}`;
-            waterText += `<br>&nbsp;Perimeter buoys: ${waterRnwArr[i].perimeterBuoys}`;
-          }
-        }
-
-        if (helipadArr != null && helipadArr.length > 0) {
-          for (let i = 0; i < helipadArr.length; i++) {
-            heliText += `<hr>Designation: ${helipadArr[i].designation}`;
-            heliText += `<br>&nbsp;True heading: ${helipadArr[i].trueHeading}`;
-          }
-        }
-
-        text = `<div><h1>${point.id} (${point.portType})</h1><hr>Name: ${point.name}<br>Elevation: ${point.elevation}${radioText}${rnwText}${waterText}${heliText}</div>`;
+      case "PORT":
+        text = buildPortPopupHtml(point);
         icon = iconAirport();
         break;
-      }
 
       case "SID_WAYPOINT":
       case "SID_TRANSITION_WAYPOINT":
@@ -1471,6 +1520,7 @@ function printRoute(data, options) {
   }
 
   addPolyline(coordsArray);
+  addEndpointAirports(data, waypointArray, printSeq);
 }
 
 async function setPlaneComboBox() {
