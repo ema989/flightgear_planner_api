@@ -24,6 +24,7 @@ import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 
 import com.example.flightgear_planner_api.air_data.entities.AirwaySegment.AirwaySegmentType;
+import com.example.flightgear_planner_api.air_data.entities.Coordinates;
 import com.example.flightgear_planner_api.air_data.entities.CustomMapPoint;
 import com.example.flightgear_planner_api.air_data.entities.Helipad;
 import com.example.flightgear_planner_api.air_data.entities.LandRunway;
@@ -46,6 +47,7 @@ import com.example.flightgear_planner_api.dto.WaypointDTO;
 import com.example.flightgear_planner_api.utilities.AirDataManager;
 import com.example.flightgear_planner_api.utilities.EarthMath;
 import com.example.flightgear_planner_api.utilities.NavCalculator;
+import com.example.flightgear_planner_api.utilities.ProcedureGeometry;
 import com.example.flightgear_planner_api.utilities.NavCalculator.PathAlgorithm;
 import com.example.flightgear_planner_api.utilities.TSAGeoMag;
 
@@ -53,11 +55,14 @@ public class Flightplan {
 
     private static final List<Type> procedureWaypointTypes = List.of(
             Type.NORMAL,
-            Type.RUNWAY
-    // Type.INTERCEPT,
-    // Type.VOR_RADIAL_INTERCEPT,
-    // Type.DME_INTERCEPT
-    );
+            Type.RUNWAY,
+            Type.INTERCEPT,
+            Type.VOR_RADIAL_INTERCEPT,
+            Type.DME_INTERCEPT);
+    private static final List<Type> interceptWaypointTypes = List.of(
+            Type.INTERCEPT,
+            Type.VOR_RADIAL_INTERCEPT,
+            Type.DME_INTERCEPT);
     private static final List<MapPointType> procedureMapPointTypes = Arrays.asList(
             MapPointType.SID_WAYPOINT,
             MapPointType.SID_TRANSITION_WAYPOINT,
@@ -415,99 +420,191 @@ public class Flightplan {
 
         private List<Waypoint> generateDepartureWaypoints() {
             List<Waypoint> depTempList = new ArrayList<>();
+            List<Waypoint> wpToRemove = new ArrayList<>();
 
-            if (fromLndZone == null)
+            if (fromLndZone == null) {
                 depTempList.add(new Waypoint(from));
-            else {
-                depTempList.addAll(
-                        getLandingZonePoints(fromLndZone).stream()
-                                .map(Waypoint::new)
-                                .toList());
-                if (sidRnwTransition != null) {
-                    depTempList.addAll(sidRnwTransition.getWaypointList()
-                            .stream()
-                            .filter(w -> procedureWaypointTypes.contains(w.getType()))
+                return depTempList;
+            }
+
+            depTempList.addAll(
+                    getLandingZonePoints(fromLndZone).stream()
                             .map(Waypoint::new)
                             .toList());
-                }
-                if (sid != null) {
-                    depTempList.addAll(
-                            sid.getWaypointList()
-                                    .stream()
-                                    .filter(w -> procedureWaypointTypes.contains(w.getType()))
-                                    .map(Waypoint::new)
-                                    .toList());
-                }
-                if (sidTransition != null) {
-                    depTempList.addAll(
-                            sidTransition.getWaypointList()
-                                    .stream()
-                                    .filter(w -> procedureWaypointTypes.contains(w.getType()))
-                                    .map(Waypoint::new)
-                                    .toList());
+            if (sidRnwTransition != null) {
+                depTempList.addAll(sidRnwTransition.getWaypointList()
+                        .stream()
+                        .filter(w -> procedureWaypointTypes.contains(w.getType()))
+                        .map(Waypoint::new)
+                        .toList());
+            }
+            if (sid != null) {
+                depTempList.addAll(
+                        sid.getWaypointList()
+                                .stream()
+                                .filter(w -> procedureWaypointTypes.contains(w.getType()))
+                                .map(Waypoint::new)
+                                .toList());
+            }
+            if (sidTransition != null) {
+                depTempList.addAll(
+                        sidTransition.getWaypointList()
+                                .stream()
+                                .filter(w -> procedureWaypointTypes.contains(w.getType()))
+                                .map(Waypoint::new)
+                                .toList());
+            }
+
+            removeDuplicates(depTempList);
+
+            for (int i = 1; i < depTempList.size(); i++) {
+                Waypoint prevPoint = depTempList.get(i - 1);
+                Waypoint currPoint = depTempList.get(i);
+                ProcedureWaypoint currProcWp;
+
+                if (!procedureMapPointTypes.contains(currPoint.getPoint().getMapPointType()))
+                    continue;
+                currProcWp = (ProcedureWaypoint) currPoint.getPoint();
+                if (!interceptWaypointTypes.contains(currProcWp.getType()))
+                    continue;
+
+                Coordinates intcCoords = null;
+                ProcedureWaypoint newProcedureWaypoint;
+
+                switch (currProcWp.getType()) {
+                    case DME_INTERCEPT:
+                        intcCoords = ProcedureGeometry.calculateDmeIntercept(
+                                prevPoint.getCoordinates(),
+                                currPoint.getCoordinates(),
+                                currProcWp.getHeadingCourseValue(),
+                                currProcWp.getDmeToIntercept());
+                        break;
+                    case INTERCEPT:
+                    case VOR_RADIAL_INTERCEPT:
+                        intcCoords = ProcedureGeometry.calculateVorIntercept(
+                                prevPoint.getCoordinates(),
+                                currPoint.getCoordinates(),
+                                currProcWp.getHeadingCourseValue(),
+                                currProcWp.getRadialToIntercept());
+                        break;
+                    default:
+                        break;
                 }
 
-                removeDuplicates(depTempList);
+                newProcedureWaypoint = makeProcedureWaypointForInterception(currProcWp, intcCoords);
+
+                if (newProcedureWaypoint == null)
+                    wpToRemove.add(currPoint);
+                else
+                    depTempList.set(i, new Waypoint(newProcedureWaypoint));
             }
+
+            depTempList.removeAll(wpToRemove);
 
             return depTempList;
         }
 
         private List<Waypoint> generateArriveWaypoints() {
             List<Waypoint> arrTempList = new ArrayList<>();
+            List<Waypoint> wpToRemove = new ArrayList<>();
 
-            if (toLndZone == null)
+            if (toLndZone == null) {
                 arrTempList.add(new Waypoint(to));
-            else {
-                if (starTransition != null) {
-                    arrTempList.addAll(
-                            starTransition.getWaypointList()
-                                    .stream()
-                                    .filter(w -> procedureWaypointTypes.contains(w.getType()))
-                                    .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
-                                    .map(Waypoint::new)
-                                    .toList());
-                }
-                if (star != null) {
-                    arrTempList.addAll(
-                            star.getWaypointList()
-                                    .stream()
-                                    .filter(w -> procedureWaypointTypes.contains(w.getType()))
-                                    .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
-                                    .map(Waypoint::new)
-                                    .toList());
-                }
-                if (starRnwTransition != null) {
-                    arrTempList.addAll(starRnwTransition.getWaypointList()
-                            .stream()
-                            .filter(w -> procedureWaypointTypes.contains(w.getType()))
-                            .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
-                            .map(Waypoint::new)
-                            .toList());
-                }
-                if (approachTransition != null) {
-                    arrTempList.addAll(approachTransition.getWaypointList()
-                            .stream()
-                            .filter(w -> procedureWaypointTypes.contains(w.getType()))
-                            .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
-                            .map(Waypoint::new)
-                            .toList());
-                }
-                if (approach != null) {
-                    arrTempList.addAll(approach.getWaypointList()
-                            .stream()
-                            .filter(w -> procedureWaypointTypes.contains(w.getType()))
-                            .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
-                            .map(Waypoint::new)
-                            .toList());
-                }
+                return arrTempList;
+            }
+
+            if (starTransition != null) {
                 arrTempList.addAll(
-                        getLandingZonePoints(toLndZone).stream()
+                        starTransition.getWaypointList()
+                                .stream()
+                                .filter(w -> procedureWaypointTypes.contains(w.getType()))
+                                .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
                                 .map(Waypoint::new)
                                 .toList());
-
-                removeDuplicates(arrTempList);
             }
+            if (star != null) {
+                arrTempList.addAll(
+                        star.getWaypointList()
+                                .stream()
+                                .filter(w -> procedureWaypointTypes.contains(w.getType()))
+                                .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
+                                .map(Waypoint::new)
+                                .toList());
+            }
+            if (starRnwTransition != null) {
+                arrTempList.addAll(starRnwTransition.getWaypointList()
+                        .stream()
+                        .filter(w -> procedureWaypointTypes.contains(w.getType()))
+                        .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
+                        .map(Waypoint::new)
+                        .toList());
+            }
+            if (approachTransition != null) {
+                arrTempList.addAll(approachTransition.getWaypointList()
+                        .stream()
+                        .filter(w -> procedureWaypointTypes.contains(w.getType()))
+                        .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
+                        .map(Waypoint::new)
+                        .toList());
+            }
+            if (approach != null) {
+                arrTempList.addAll(approach.getWaypointList()
+                        .stream()
+                        .filter(w -> procedureWaypointTypes.contains(w.getType()))
+                        .takeWhile(w -> !w.getType().equals(Type.RUNWAY))
+                        .map(Waypoint::new)
+                        .toList());
+            }
+            arrTempList.addAll(
+                    getLandingZonePoints(toLndZone).stream()
+                            .map(Waypoint::new)
+                            .toList());
+
+            removeDuplicates(arrTempList);
+
+            for (int i = 1; i < arrTempList.size(); i++) {
+                Waypoint prevPoint = arrTempList.get(i - 1);
+                Waypoint currPoint = arrTempList.get(i);
+                ProcedureWaypoint currProcWp;
+
+                if (!procedureMapPointTypes.contains(currPoint.getPoint().getMapPointType()))
+                    continue;
+                currProcWp = (ProcedureWaypoint) currPoint.getPoint();
+                if (!interceptWaypointTypes.contains(currProcWp.getType()))
+                    continue;
+
+                Coordinates intcCoords = null;
+                ProcedureWaypoint newProcedureWaypoint;
+
+                switch (currProcWp.getType()) {
+                    case DME_INTERCEPT:
+                        intcCoords = ProcedureGeometry.calculateDmeIntercept(
+                                prevPoint.getCoordinates(),
+                                currPoint.getCoordinates(),
+                                currProcWp.getHeadingCourseValue(),
+                                currProcWp.getDmeToIntercept());
+                        break;
+                    case INTERCEPT:
+                    case VOR_RADIAL_INTERCEPT:
+                        intcCoords = ProcedureGeometry.calculateVorIntercept(
+                                prevPoint.getCoordinates(),
+                                currPoint.getCoordinates(),
+                                currProcWp.getHeadingCourseValue(),
+                                currProcWp.getRadialToIntercept());
+                        break;
+                    default:
+                        break;
+                }
+
+                newProcedureWaypoint = makeProcedureWaypointForInterception(currProcWp, intcCoords);
+
+                if (newProcedureWaypoint == null)
+                    wpToRemove.add(currPoint);
+                else
+                    arrTempList.set(i, new Waypoint(newProcedureWaypoint));
+            }
+
+            arrTempList.removeAll(wpToRemove);
 
             return arrTempList;
         }
@@ -528,6 +625,31 @@ public class Flightplan {
                 return;
 
             indexesToDelete.reversed().forEach(index -> wplist.remove(index.intValue()));
+        }
+
+        private ProcedureWaypoint makeProcedureWaypointForInterception(ProcedureWaypoint currProcWp,
+                Coordinates intcCoords) {
+            return new ProcedureWaypoint(
+                    currProcWp.getSequentialId(),
+                    currProcWp.getName(),
+                    Type.NORMAL,
+                    intcCoords,
+                    currProcWp.getSpeed(),
+                    currProcWp.getAltitude(),
+                    currProcWp.getAltitudeConsuetude(),
+                    currProcWp.getAltitudeRestriction(),
+                    currProcWp.getFlytype(),
+                    currProcWp.getHeadingCourse(),
+                    currProcWp.getHeadingCourseValue(),
+                    currProcWp.getRadialToIntercept(),
+                    currProcWp.getDmeToIntercept(),
+                    currProcWp.getSpecialTurn(),
+                    currProcWp.getHldRadOrInbd(),
+                    currProcWp.getHldRadValue(),
+                    currProcWp.getHldTurn(),
+                    currProcWp.getHldTimeOrDist(),
+                    currProcWp.getHldTdValue(),
+                    currProcWp.getMapPointType());
         }
 
         public class MissedPropertyException extends RuntimeException {
