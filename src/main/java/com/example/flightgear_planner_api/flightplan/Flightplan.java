@@ -188,6 +188,7 @@ public class Flightplan {
 
         private AirDataManager dataManager;
         private NavCalculator navCalculator;
+        private TSAGeoMag geoMag = new TSAGeoMag();
 
         private Port from;
         private LandingZone fromLndZone;
@@ -470,13 +471,15 @@ public class Flightplan {
 
                 Coordinates intcCoords = null;
                 ProcedureWaypoint newProcedureWaypoint = null;
+                double declination = geoMag.getDeclination(currProcWp.getCoordinates().getLatitude(),
+                        currProcWp.getCoordinates().getLongitude());
 
                 switch (currProcWp.getType()) {
                     case DME_INTERCEPT:
                         intcCoords = ProcedureGeometry.calculateDmeIntercept(
                                 prevPoint.getCoordinates(),
                                 currPoint.getCoordinates(),
-                                currProcWp.getHeadingCourseValue(),
+                                magneticToTrue(currProcWp.getHeadingCourseValue(), declination),
                                 currProcWp.getDmeToIntercept());
                         break;
                     case INTERCEPT:
@@ -484,8 +487,8 @@ public class Flightplan {
                         intcCoords = ProcedureGeometry.calculateVorIntercept(
                                 prevPoint.getCoordinates(),
                                 currPoint.getCoordinates(),
-                                currProcWp.getHeadingCourseValue(),
-                                currProcWp.getRadialToIntercept());
+                                magneticToTrue(currProcWp.getHeadingCourseValue(), declination),
+                                magneticToTrue(currProcWp.getRadialToIntercept(), declination));
                         break;
                     default:
                         break;
@@ -576,13 +579,15 @@ public class Flightplan {
 
                 Coordinates intcCoords = null;
                 ProcedureWaypoint newProcedureWaypoint = null;
+                double declination = geoMag.getDeclination(currProcWp.getCoordinates().getLatitude(),
+                        currProcWp.getCoordinates().getLongitude());
 
                 switch (currProcWp.getType()) {
                     case DME_INTERCEPT:
                         intcCoords = ProcedureGeometry.calculateDmeIntercept(
                                 prevPoint.getCoordinates(),
                                 currPoint.getCoordinates(),
-                                currProcWp.getHeadingCourseValue(),
+                                magneticToTrue(currProcWp.getHeadingCourseValue(), declination),
                                 currProcWp.getDmeToIntercept());
                         break;
                     case INTERCEPT:
@@ -590,8 +595,8 @@ public class Flightplan {
                         intcCoords = ProcedureGeometry.calculateVorIntercept(
                                 prevPoint.getCoordinates(),
                                 currPoint.getCoordinates(),
-                                currProcWp.getHeadingCourseValue(),
-                                currProcWp.getRadialToIntercept());
+                                magneticToTrue(currProcWp.getHeadingCourseValue(), declination),
+                                magneticToTrue(currProcWp.getRadialToIntercept(), declination));
                         break;
                     default:
                         break;
@@ -627,6 +632,10 @@ public class Flightplan {
                 return;
 
             indexesToDelete.reversed().forEach(index -> wplist.remove(index.intValue()));
+        }
+
+        private double magneticToTrue(double magnetic, double variation) {
+            return (magnetic + variation + 360) % 360;
         }
 
         private ProcedureWaypoint makeProcedureWaypointForInterception(ProcedureWaypoint currProcWp,
