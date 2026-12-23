@@ -812,6 +812,7 @@ function initUI() {
 
     clearFuelBreakdown();
     clearCruiseEstTime();
+    clearRouteLength();
     log(auto ? MSG.LOG_CALC_AUTO(dep, arr) : MSG.LOG_CALC_START(dep, arr));
     setStatus(MSG.STATUS_CALCULATING);
 
@@ -838,6 +839,7 @@ function initUI() {
       globalData.flightplan = data;
       globalData.routeIcao = { dep: dep, arr: arr };
       printRoute(data, { keepView: auto });
+      renderRouteLength(data.length);
 
       const dist = data.length != null ? data.length.toFixed(1) : '—';
       log(MSG.LOG_CALC_OK(dep, arr, dist));
@@ -922,6 +924,7 @@ function initUI() {
 
     clearFuelBreakdown();
     clearCruiseEstTime();
+    clearRouteLength();
     log(MSG.LOG_CRUISE_START(speed, altitude, clbRatio, dscRatio));
     setStatus(MSG.STATUS_CRUISE_CALC);
 
@@ -946,6 +949,7 @@ function initUI() {
       console.info(data);
       globalData.flightplan = data;
       printRoute(data, { keepView: true });
+      renderRouteLength(data.length);
       renderCruiseEstTime(data.estTime);
 
       log(MSG.LOG_CRUISE_OK);
@@ -1540,6 +1544,36 @@ async function setPlaneComboBox() {
     console.warn('[setPlaneComboBox] Network error:', err.message);
     log(MSG.LOG_COMBO_LOAD_FAIL('Plane'));
   }
+}
+
+function clearRouteLength() {
+  const box = document.getElementById('routeLengthResult');
+  if (!box) return;
+  box.replaceChildren();
+  box.hidden = true;
+}
+
+function formatRouteLength(lengthNm) {
+  const length = Number(lengthNm);
+  if (!isFinite(length) || length < 0) return null;
+  return `${length.toFixed(1)} NM`;
+}
+
+function renderRouteLength(lengthNm) {
+  const box = document.getElementById('routeLengthResult');
+  if (!box) return;
+
+  const formattedLength = formatRouteLength(lengthNm);
+  if (!formattedLength) {
+    clearRouteLength();
+    return;
+  }
+
+  box.replaceChildren(
+    _mk('span', 'route-length-label', 'ROUTE LENGTH'),
+    _mk('span', 'route-length-value', formattedLength)
+  );
+  box.hidden = false;
 }
 
 function clearCruiseEstTime() {

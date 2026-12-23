@@ -1045,6 +1045,34 @@ body.sidebar-closed #map {
   display: none;
 }
 
+.route-length {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.route-length[hidden] {
+  display: none;
+}
+
+.route-length-label {
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+}
+
+.route-length-value {
+  color: var(--accent-cyan);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
 .est-time-label {
   letter-spacing: 0.1em;
   color: var(--text-secondary);
