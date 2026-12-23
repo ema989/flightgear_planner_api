@@ -789,19 +789,58 @@ public class Flightplan {
                     .sum();
         }
 
-        public static double getCruiseTime(Flightplan flightplan, int cruiseSpeedTas, int cruiseAltitudeFt,
-                int climbRatio,
-                int descendRatio) {
+        public static double getFlightTimeHours(Flightplan flightplan, int cruiseSpeedTas, int cruiseAltitudeFt,
+                int climbRatioFpm, int descendRatioFpm) {
             Objects.requireNonNull(flightplan, "flightplan can't be null");
 
-            double cruiseLen = getCruiseLength(flightplan);
-            double climbTime = climbRatio == 0d ? 0d : (double) cruiseAltitudeFt / (double) climbRatio / 60d;
-            double descendTime = descendRatio == 0 ? 0 : ((double) cruiseAltitudeFt / (double) descendRatio / 60d);
-            double climbLength = (double) cruiseSpeedTas * climbTime;
-            double descendLength = (double) cruiseSpeedTas * descendTime;
-            double cruiseLength = cruiseLen - climbLength - descendLength;
+            if (cruiseSpeedTas <= 0)
+                throw new IllegalArgumentException("cruiseSpeedTas must be positive");
 
-            return cruiseLength / cruiseSpeedTas;
+            double totalDistanceNm;
+            double climbTimeHours;
+            double descendTimeHours;
+            double climbSpeedTas;
+            double descendSpeedTas;
+            double climbDistanceNm;
+            double descendDistanceNm;
+            double remainingDistanceNm;
+            double cruiseTimeHours;
+
+            totalDistanceNm = getCruiseLength(flightplan);
+            if (totalDistanceNm <= 0d || cruiseAltitudeFt <= 0) {
+                return 0d;
+            }
+
+            climbTimeHours = climbRatioFpm > 0
+                    ? cruiseAltitudeFt / (double) climbRatioFpm / 60d
+                    : 0d;
+            descendTimeHours = descendRatioFpm > 0
+                    ? cruiseAltitudeFt / (double) descendRatioFpm / 60d
+                    : 0d;
+            climbSpeedTas = cruiseSpeedTas * 0.75;
+            descendSpeedTas = cruiseSpeedTas * 0.85;
+            climbDistanceNm = climbSpeedTas * climbTimeHours;
+            descendDistanceNm = descendSpeedTas * descendTimeHours;
+            remainingDistanceNm = totalDistanceNm - climbDistanceNm - descendDistanceNm;
+
+            // Short-haul flight: does not reach cruising altitude; climb and descent phases
+            // are scaled proportionally.
+            if (remainingDistanceNm <= 0d) {
+                double requiredDistanceNm;
+                double scale;
+
+                requiredDistanceNm = climbDistanceNm + descendDistanceNm;
+                if (requiredDistanceNm <= 0d) {
+                    return totalDistanceNm / cruiseSpeedTas;
+                }
+                scale = totalDistanceNm / requiredDistanceNm;
+
+                return (climbTimeHours + descendTimeHours) * scale;
+            }
+
+            cruiseTimeHours = remainingDistanceNm / cruiseSpeedTas;
+
+            return climbTimeHours + cruiseTimeHours + descendTimeHours;
         }
 
         public static FlightplanDTO toDTO(Flightplan flightplan, int cruiseSpeedTas, int cruiseAltitudeFt,
@@ -810,8 +849,9 @@ public class Flightplan {
             Objects.requireNonNull(flightplan, "flightplan can't be null.");
 
             double length = getCruiseLength(flightplan);
-            double estTime = getCruiseTime(flightplan, cruiseSpeedTas, cruiseAltitudeFt,
-                    climbRatio, descendRatio);
+            double estTime = cruiseSpeedTas <= 0 ? 0d
+                    : getFlightTimeHours(flightplan, cruiseSpeedTas, cruiseAltitudeFt,
+                            climbRatio, descendRatio);
             List<WaypointDTO> wpList = flightplan.waypointList.stream()
                     .map(waypoint -> Objects.requireNonNull(waypoint, "waypoint can't be null").toDTO())
                     .toList();
