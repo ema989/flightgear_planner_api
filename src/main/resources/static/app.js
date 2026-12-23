@@ -811,6 +811,7 @@ function initUI() {
     }
 
     clearFuelBreakdown();
+    clearCruiseEstTime();
     log(auto ? MSG.LOG_CALC_AUTO(dep, arr) : MSG.LOG_CALC_START(dep, arr));
     setStatus(MSG.STATUS_CALCULATING);
 
@@ -920,6 +921,7 @@ function initUI() {
     }
 
     clearFuelBreakdown();
+    clearCruiseEstTime();
     log(MSG.LOG_CRUISE_START(speed, altitude, clbRatio, dscRatio));
     setStatus(MSG.STATUS_CRUISE_CALC);
 
@@ -944,6 +946,7 @@ function initUI() {
       console.info(data);
       globalData.flightplan = data;
       printRoute(data, { keepView: true });
+      renderCruiseEstTime(data.estTime);
 
       log(MSG.LOG_CRUISE_OK);
       setStatus(MSG.STATUS_CRUISE_OK);
@@ -1537,6 +1540,42 @@ async function setPlaneComboBox() {
     console.warn('[setPlaneComboBox] Network error:', err.message);
     log(MSG.LOG_COMBO_LOAD_FAIL('Plane'));
   }
+}
+
+function clearCruiseEstTime() {
+  const box = document.getElementById('estTimeResult');
+  if (!box) return;
+  box.replaceChildren();
+  box.hidden = true;
+}
+
+function formatEstTime(estTimeHours) {
+  const hoursValue = Number(estTimeHours);
+  if (!isFinite(hoursValue) || hoursValue < 0) return null;
+
+  let totalMinutes = Math.round(hoursValue * 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+
+  return `${String(hours).padStart(2, '0')}:`
+    + String(minutes).padStart(2, '0');
+}
+
+function renderCruiseEstTime(estTimeHours) {
+  const box = document.getElementById('estTimeResult');
+  if (!box) return;
+
+  const formattedTime = formatEstTime(estTimeHours);
+  if (!formattedTime) {
+    clearCruiseEstTime();
+    return;
+  }
+
+  box.replaceChildren(
+    _mk('span', 'est-time-label', 'EST. TIME'),
+    _mk('span', 'est-time-value', formattedTime)
+  );
+  box.hidden = false;
 }
 
 // ══════════════════════════════════════════════════════════════

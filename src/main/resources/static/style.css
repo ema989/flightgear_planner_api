@@ -1027,3 +1027,31 @@ body.sidebar-closed #map {
   font-size: 14px;
   color: var(--accent-amber);
 }
+
+.cruise-est-time {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.cruise-est-time[hidden] {
+  display: none;
+}
+
+.est-time-label {
+  letter-spacing: 0.1em;
+  color: var(--text-secondary);
+}
+
+.est-time-value {
+  color: var(--accent-cyan);
+  font-size: 14px;
+  white-space: nowrap;
+}
