@@ -469,7 +469,7 @@ public class Flightplan {
                     continue;
 
                 Coordinates intcCoords = null;
-                ProcedureWaypoint newProcedureWaypoint;
+                ProcedureWaypoint newProcedureWaypoint = null;
 
                 switch (currProcWp.getType()) {
                     case DME_INTERCEPT:
@@ -491,9 +491,10 @@ public class Flightplan {
                         break;
                 }
 
-                newProcedureWaypoint = makeProcedureWaypointForInterception(currProcWp, intcCoords);
+                if (intcCoords != null)
+                    newProcedureWaypoint = makeProcedureWaypointForInterception(currProcWp, intcCoords);
 
-                if (newProcedureWaypoint == null)
+                if (intcCoords == null || newProcedureWaypoint == null)
                     wpToRemove.add(currPoint);
                 else
                     depTempList.set(i, new Waypoint(newProcedureWaypoint));
@@ -574,7 +575,7 @@ public class Flightplan {
                     continue;
 
                 Coordinates intcCoords = null;
-                ProcedureWaypoint newProcedureWaypoint;
+                ProcedureWaypoint newProcedureWaypoint = null;
 
                 switch (currProcWp.getType()) {
                     case DME_INTERCEPT:
@@ -596,9 +597,10 @@ public class Flightplan {
                         break;
                 }
 
-                newProcedureWaypoint = makeProcedureWaypointForInterception(currProcWp, intcCoords);
+                if (intcCoords != null)
+                    newProcedureWaypoint = makeProcedureWaypointForInterception(currProcWp, intcCoords);
 
-                if (newProcedureWaypoint == null)
+                if (intcCoords == null || newProcedureWaypoint == null)
                     wpToRemove.add(currPoint);
                 else
                     arrTempList.set(i, new Waypoint(newProcedureWaypoint));
