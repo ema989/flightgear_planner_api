@@ -148,7 +148,7 @@ public class NavigationApi {
                 .build();
 
         if (fp == null)
-            return ResponseEntity.notFound().build(); // Non fa scattare route not found nella web ui.
+            return ResponseEntity.notFound().build();
 
         if (withProfile) {
             int[] parseResult = parseProfileData(
