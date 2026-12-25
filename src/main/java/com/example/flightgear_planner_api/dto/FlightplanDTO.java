@@ -9,6 +9,8 @@ public record FlightplanDTO(
 		Double length,
 		Double estTime,
 
-		List<WaypointDTO> waypoints,
+		List<WaypointDTO> depWaypoints,
+		List<WaypointDTO> routeWaypoints,
+		List<WaypointDTO> arrWaypoints,
 		String xmlBase64Flightplan) {
 }

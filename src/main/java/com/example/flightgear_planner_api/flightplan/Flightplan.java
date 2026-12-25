@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Stream;
 
 import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
@@ -88,7 +89,9 @@ public class Flightplan {
     private String starTransitionRunway;
     private String approachTransition;
     private String approach;
-    private List<Waypoint> waypointList;
+    private List<Waypoint> departureList;
+    private List<Waypoint> routeList;
+    private List<Waypoint> arriveList;
 
     private Flightplan(
             String from,
@@ -103,7 +106,9 @@ public class Flightplan {
             String starRunwayTransition,
             String approachTransition,
             String approach,
-            List<Waypoint> waypointList) {
+            List<Waypoint> departureList,
+            List<Waypoint> routeList,
+            List<Waypoint> arriveList) {
         this.from = from;
         this.fromLndZone = fromLndZone;
         this.to = to;
@@ -113,7 +118,9 @@ public class Flightplan {
         this.starTransition = sidTransition;
         this.approachTransition = approachTransition;
         this.approach = approach;
-        this.waypointList = waypointList;
+        this.departureList = departureList;
+        this.routeList = routeList;
+        this.arriveList = arriveList;
     }
 
     public Optional<String> getName() {
@@ -176,8 +183,8 @@ public class Flightplan {
         return Optional.ofNullable(approach);
     }
 
-    public List<Waypoint> getWaypointList() {
-        return waypointList;
+    public List<Waypoint> getRouteList() {
+        return routeList;
     }
 
     public static Builder builder(AirDataManager dataManager, NavCalculator navCalculator) {
@@ -292,7 +299,7 @@ public class Flightplan {
             MapPoint depPoint;
             MapPoint arrPoint;
             List<MapPoint> route;
-            List<Waypoint> wpList;
+            RouteResult routeResult;
 
             checkMinimumProperties();
 
@@ -304,8 +311,9 @@ public class Flightplan {
                 return null;
             route.removeFirst();
             route.removeLast();
-            wpList = createWaypointList(route);
-            FlightPlanUtils.populateWaypoints(dataManager, wpList);
+            routeResult = createWaypointList(route);
+            FlightPlanUtils.populateWaypoints(dataManager, Stream
+                    .of(routeResult.departure, routeResult.route, routeResult.arrive).flatMap(List::stream).toList());
 
             return new Flightplan(
                     from.getIcao(),
@@ -320,7 +328,9 @@ public class Flightplan {
                     (starRnwTransition == null) ? null : starRnwTransition.getRunway(),
                     (approachTransition == null) ? null : approachTransition.getName(),
                     (approach == null) ? null : approach.getName(),
-                    wpList);
+                    routeResult.departure,
+                    routeResult.route,
+                    routeResult.arrive);
         }
 
         private void checkMinimumProperties() {
@@ -356,12 +366,11 @@ public class Flightplan {
             return to;
         }
 
-        private List<Waypoint> createWaypointList(List<MapPoint> mapPointList) {
-            List<Waypoint> wpList = new ArrayList<>();
+        private RouteResult createWaypointList(List<MapPoint> mapPointList) {
+            List<Waypoint> routeWaypoints = new ArrayList<>();
             List<Waypoint> depWaypoints = generateDepartureWaypoints();
             List<Waypoint> arrWaypoints = generateArriveWaypoints();
 
-            wpList.addAll(depWaypoints);
             for (int i = 0; i < mapPointList.size(); i++) {
                 if (i == 0) {
                     MapPoint lastDepPoint = depWaypoints.getLast().getPoint();
@@ -377,11 +386,10 @@ public class Flightplan {
                             && lastMidPoint.getCoordinates().equals(firstArrPoint.getCoordinates()))
                         continue;
                 }
-                wpList.add(new Waypoint(mapPointList.get(i)));
+                routeWaypoints.add(new Waypoint(mapPointList.get(i)));
             }
-            wpList.addAll(arrWaypoints);
 
-            return wpList;
+            return new RouteResult(depWaypoints, routeWaypoints, arrWaypoints);
         }
 
         private List<MapPoint> getLandingZonePoints(LandingZone landingZone) {
@@ -663,6 +671,12 @@ public class Flightplan {
                     currProcWp.getMapPointType());
         }
 
+        public record RouteResult(
+                List<Waypoint> departure,
+                List<Waypoint> route,
+                List<Waypoint> arrive) {
+        }
+
         public class MissedPropertyException extends RuntimeException {
 
             public MissedPropertyException() {
@@ -724,7 +738,7 @@ public class Flightplan {
             Objects.requireNonNull(flightplan, "flightplan can't be null");
             Objects.requireNonNull(dataManager, "dataManager can't be null");
 
-            List<Waypoint> waypointList = flightplan.waypointList;
+            List<Waypoint> waypointList = flightplan.routeList;
             Waypoint currPoint;
             Waypoint prevPoint;
             double time_in_min;
@@ -795,7 +809,7 @@ public class Flightplan {
 
         public static double getCruiseLength(Flightplan flightplan) {
             Objects.requireNonNull(flightplan, "flightplan can't be null");
-            return flightplan.waypointList.stream()
+            return flightplan.routeList.stream()
                     .mapToDouble(waypoint -> Objects.requireNonNull(waypoint).getDistance())
                     .sum();
         }
@@ -863,8 +877,17 @@ public class Flightplan {
             double estTime = cruiseSpeedTas <= 0 ? 0d
                     : getFlightTimeHours(flightplan, cruiseSpeedTas, cruiseAltitudeFt,
                             climbRatio, descendRatio);
-            List<WaypointDTO> wpList = flightplan.waypointList.stream()
+            List<WaypointDTO> depWpList = flightplan.departureList
+                    .stream()
+                    .map(wp -> Objects.requireNonNull(wp, "departure waypoint can't be null").toDTO())
+                    .toList();
+            List<WaypointDTO> wpList = flightplan.routeList
+                    .stream()
                     .map(waypoint -> Objects.requireNonNull(waypoint, "waypoint can't be null").toDTO())
+                    .toList();
+            List<WaypointDTO> arrWpList = flightplan.arriveList
+                    .stream()
+                    .map(wp -> Objects.requireNonNull(wp, "arrive waypoint can't be null").toDTO())
                     .toList();
             String base64Xml = Base64.getEncoder().encodeToString(getXml(flightplan).getBytes(StandardCharsets.UTF_8));
 
@@ -873,7 +896,9 @@ public class Flightplan {
                     flightplan.to,
                     length == 0 ? null : length,
                     estTime == 0 ? null : estTime,
+                    depWpList,
                     wpList,
+                    arrWpList,
                     base64Xml == null || base64Xml.isBlank() ? null : base64Xml);
         }
 
@@ -992,7 +1017,8 @@ public class Flightplan {
                     }
 
                     AtomicInteger index = new AtomicInteger(1);
-                    flightplan.waypointList.stream()
+                    Stream.of(flightplan.departureList, flightplan.routeList, flightplan.arriveList)
+                            .flatMap(List::stream)
                             .filter(currWp -> !typesToExclude.contains(currWp.getPoint().getMapPointType()))
                             .forEach(fCurrWp -> {
                                 fCurrWp.getWaypointAsXmlElement(doc).ifPresent(element -> {

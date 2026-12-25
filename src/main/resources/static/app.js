@@ -1406,7 +1406,7 @@ async function addEndpointAirports(data, waypointArray, printSeq) {
 // options.keepView = true → does not reset the map's center and zoom
 function printRoute(data, options) {
   const printSeq = ++_printRouteSeq;
-  const waypointArray = data.waypoints;
+  const waypointArray = Array.prototype.concat(data.depWaypoints, data.routeWaypoints, data.arrWaypoints);
   const coordsArray = new Array();
   var point;
   var pointType = null;
