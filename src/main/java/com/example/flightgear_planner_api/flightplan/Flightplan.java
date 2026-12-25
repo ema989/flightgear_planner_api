@@ -3,7 +3,6 @@ package com.example.flightgear_planner_api.flightplan;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
@@ -64,7 +63,7 @@ public class Flightplan {
             Type.INTERCEPT,
             Type.VOR_RADIAL_INTERCEPT,
             Type.DME_INTERCEPT);
-    private static final List<MapPointType> procedureMapPointTypes = Arrays.asList(
+    private static final List<MapPointType> procedureMapPointTypes = List.of(
             MapPointType.SID_WAYPOINT,
             MapPointType.SID_TRANSITION_WAYPOINT,
             MapPointType.SID_RUNWAY_TRANSITION,
@@ -73,6 +72,11 @@ public class Flightplan {
             MapPointType.STAR_RUNWAY_TRANSITION,
             MapPointType.APPROACH_WAYPOINT,
             MapPointType.APPROACH_TRANSITION_WAYPOINT);
+    private static final List<MapPointType> portOrLndzPointTypes = List.of(
+            MapPointType.PORT,
+            MapPointType.LANDING_ZONE_START,
+            MapPointType.LANDING_ZONE_END,
+            MapPointType.LANDING_ZONE_HELIPAD);
 
     private String name;
     private String description;
@@ -742,7 +746,7 @@ public class Flightplan {
             Waypoint currPoint;
             Waypoint prevPoint;
             double time_in_min;
-            double currAltitude = Double.NaN;
+            double currAltitude = (double) dataManager.getPort(flightplan.from).get().getElevation();
 
             waypointList = Stream.of(flightplan.departureList, flightplan.routeList, flightplan.arriveList)
                     .flatMap(List::stream).toList();
@@ -752,19 +756,8 @@ public class Flightplan {
                     currPoint = waypointList.get(i);
 
                     // LandingZone
-                    if (currPoint.getPoint().getMapPointType().equals(MapPointType.PORT) ||
-                            currPoint.getPoint().getMapPointType().equals(MapPointType.LANDING_ZONE_START) ||
-                            currPoint.getPoint().getMapPointType().equals(MapPointType.LANDING_ZONE_END) ||
-                            currPoint.getPoint().getMapPointType().equals(MapPointType.LANDING_ZONE_HELIPAD)) {
-                        if (i < 2) {
-                            currAltitude = dataManager.getPort(flightplan.from).get().getElevation();
-                            currPoint.setAltitude((int) Math.round(currAltitude));
-                        } else {
-                            currAltitude = dataManager.getPort(flightplan.to).get().getElevation();
-                            currPoint.setAltitude((int) Math.round(currAltitude));
-                        }
-                        continue;
-                    }
+                    if (portOrLndzPointTypes.contains(currPoint.getPoint().getMapPointType()))
+                        currPoint.setAltitude((int) Math.round(currAltitude));
 
                     // Climb and cruise
                     if (currAltitude < cruiseAltitudeFt) {
@@ -775,6 +768,13 @@ public class Flightplan {
                             default -> (currPoint.getDistance() / (cruiseSpeedTas * 0.75)) * 60;
                         };
                         currAltitude = currAltitude + climbRatio * time_in_min;
+                        if (procedureMapPointTypes.contains(currPoint.getPoint().getMapPointType())) {
+                            ProcedureWaypoint pWp = (ProcedureWaypoint) currPoint.getPoint();
+                            int altitudeRestriction = pWp.getAltitude();
+
+                            if ((double) altitudeRestriction > currAltitude)
+                                currAltitude = (double) altitudeRestriction;
+                        }
                         if (currAltitude >= cruiseAltitudeFt)
                             currAltitude = cruiseAltitudeFt;
                     }
@@ -785,26 +785,43 @@ public class Flightplan {
 
             if (descendRatio > 0) {
                 // Descend
+                currAltitude = (double) dataManager.getPort(flightplan.to).get().getElevation();
                 for (int i = waypointList.size() - 1; i >= 1; i--) {
                     currPoint = waypointList.get(i);
-                    prevPoint = waypointList.get(i - 1);
-                    currAltitude = currPoint.getAltitude();
 
-                    if (prevPoint.getPoint().getMapPointType().equals(MapPointType.LANDING_ZONE_START))
+                    if (portOrLndzPointTypes.contains(currPoint.getPoint().getMapPointType())) {
+                        currPoint.setAltitude((int) Math.round(currAltitude));
                         continue;
+                    }
+
+                    prevPoint = waypointList.get(i + 1);
 
                     time_in_min = switch (currPoint.getPoint().getMapPointType()) {
-                        case STAR_TRANSITION_WAYPOINT -> (currPoint.getDistance() / (cruiseSpeedTas * 0.75)) * 60;
-                        case STAR_WAYPOINT -> (currPoint.getDistance() / (cruiseSpeedTas * 0.65)) * 60;
-                        case STAR_RUNWAY_TRANSITION -> (currPoint.getDistance() / (cruiseSpeedTas * 0.65)) * 60;
-                        case APPROACH_TRANSITION_WAYPOINT -> (currPoint.getDistance() / (cruiseSpeedTas * 0.55)) * 60;
-                        case APPROACH_WAYPOINT -> (currPoint.getDistance() / (cruiseSpeedTas * 0.55)) * 60;
-                        default -> (currPoint.getDistance() / (cruiseSpeedTas * 0.85)) * 60;
+                        case STAR_TRANSITION_WAYPOINT -> (prevPoint.getDistance() / (cruiseSpeedTas *
+                                0.75)) * 60;
+                        case STAR_WAYPOINT -> (prevPoint.getDistance() / (cruiseSpeedTas * 0.65)) *
+                                60;
+                        case STAR_RUNWAY_TRANSITION -> (prevPoint.getDistance() / (cruiseSpeedTas *
+                                0.60)) * 60;
+                        case APPROACH_TRANSITION_WAYPOINT -> (prevPoint.getDistance() /
+                                (cruiseSpeedTas * 0.55)) * 60;
+                        case APPROACH_WAYPOINT -> (prevPoint.getDistance() / (cruiseSpeedTas * 0.55))
+                                * 60;
+                        default -> (prevPoint.getDistance() / (cruiseSpeedTas * 0.85)) * 60;
                     };
                     currAltitude = currAltitude + descendRatio * time_in_min;
-                    if (currAltitude > prevPoint.getAltitude() || currAltitude > cruiseAltitudeFt)
+                    if (procedureMapPointTypes.contains(currPoint.getPoint().getMapPointType())) {
+                        ProcedureWaypoint pWp = (ProcedureWaypoint) currPoint.getPoint();
+                        int altitudeRestriction = pWp.getAltitude();
+
+                        if ((double) altitudeRestriction > currAltitude)
+                            currAltitude = (double) altitudeRestriction;
+                    }
+                    if (currAltitude > cruiseAltitudeFt) {
+                        currPoint.setAltitude((int) Math.round(currAltitude));
                         break;
-                    prevPoint.setAltitude((int) Math.round(currAltitude));
+                    }
+                    currPoint.setAltitude((int) Math.round(currAltitude));
                 }
             }
         }
