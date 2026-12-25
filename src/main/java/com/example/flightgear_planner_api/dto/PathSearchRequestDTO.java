@@ -16,5 +16,5 @@ public record PathSearchRequestDTO(
         String speed,
         String altitude,
         String climbRate,
-        String descendRatio) {
+        String descendRate) {
 }

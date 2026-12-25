@@ -155,7 +155,7 @@ public class NavigationApi {
                     request.altitude(),
                     request.speed(),
                     request.climbRate(),
-                    request.descendRatio());
+                    request.descendRate());
 
             if (parseResult.length == 0)
                 return ResponseEntity.badRequest().build();

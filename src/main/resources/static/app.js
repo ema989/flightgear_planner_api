@@ -875,7 +875,7 @@ function initUI() {
       speed: getSidebarValue('speed').trim(),
       altitude: getSidebarValue('altitude').trim(),
       climbRate: getSidebarValue('clbRatio').trim(),
-      descendRatio: getSidebarValue('dscRatio').trim()
+      descendRate: getSidebarValue('dscRatio').trim()
     };
   }
 
