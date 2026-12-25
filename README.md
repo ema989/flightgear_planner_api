@@ -28,6 +28,10 @@ The project also includes a lightweight web interface (HTML/CSS/JavaScript) to i
 
 * **FlightGear XML Flight Plan Export:** Export and download generated flight plans as XML files compatible with FlightGear's Route Manager.
 
+* **Waypoint Table:** View the complete calculated route in a dedicated web-interface table, including waypoint ID and type, coordinates, altitude, distance, bearing, magnetic declination, and airway.
+
+* **Waypoint PDF Export:** Download the waypoint table as a PDF in A4 landscape format, with paginated results and a fixed layout optimized for printing.
+
 * **ICAO Region & Country Mapping:** Lookup of ICAO macro-areas and country prefixes.
 
 * **Built-in Web Frontend:** Simple HTML/CSS/JS client interface served alongside the REST API.
@@ -121,7 +125,11 @@ This project incorporates third-party open data, public APIs, and public-domain 
 
    * Aircraft average hourly fuel burn values and ICAO macro-area/country prefix JSON mappings were compiled specifically for simulation use as indicative estimates.
 
-6. **Interactive Map & Tiles:**
+6. **PDF Generation:**
+
+   * The waypoint table is exported in the browser with [jsPDF](https://github.com/parallax/jsPDF), distributed under the MIT License.
+
+7. **Interactive Map & Tiles:**
 
    * Map rendering powered by [Leaflet](https://leafletjs.com/) (**BSD 2-Clause License**).
    * Map tile layers (fetched live by the client browser, subject to each provider's terms):
@@ -135,6 +143,9 @@ This project incorporates third-party open data, public APIs, and public-domain 
 ![Screenshot of the web interface 1](docs/screenshots/web-interface-1.png)
 ![Screenshot of the web interface 2](docs/screenshots/web-interface-2.png)
 ![Screenshot of the web interface 3](docs/screenshots/web-interface-3.png)
+![Screenshot of the web interface 4](docs/screenshots/web-interface-4.png)
+![Screenshot of the web interface 5](docs/screenshots/web-interface-5.png)
+![PDF example](docs/screenshots/pdf-example.png)
 
 ## License
 
