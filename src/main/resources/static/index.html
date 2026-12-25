@@ -29,6 +29,8 @@
       <span class="logo-sub">NAVIGATION SYSTEM</span>
     </div>
     <div class="topbar-right">
+      <button class="topbar-btn" id="waypointToggle" title="Waypoint table" aria-expanded="false"
+        aria-controls="waypointPanel">WAYPOINTS</button>
       <button class="topbar-btn" id="metarToggle" title="METAR" aria-expanded="false"
         aria-controls="metarPanel">METAR</button>
       <span class="status-indicator" id="statusIndicator">● READY</span>
@@ -192,6 +194,42 @@
   </section>
 
   <!-- ══════════════════════════════════════════════════
+       WAYPOINT TABLE PANEL
+  ══════════════════════════════════════════════════ -->
+  <section class="waypoint-panel" id="waypointPanel" aria-label="Waypoint table" hidden>
+    <div class="waypoint-panel-head">
+      <div>
+        <div class="section-label">WAYPOINTS</div>
+        <div class="waypoint-count" id="waypointCount">0 points</div>
+      </div>
+      <div class="waypoint-actions">
+        <button class="waypoint-export" id="waypointExport" type="button" disabled>EXPORT PDF</button>
+        <button class="waypoint-close" id="waypointClose" title="Close" aria-label="Close waypoint table">&times;</button>
+      </div>
+    </div>
+    <div class="waypoint-table-wrap">
+      <table class="waypoint-table" id="waypointTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>ID</th>
+            <th>Type</th>
+            <th>Latitude</th>
+            <th>Longitude</th>
+            <th>Altitude</th>
+            <th>Distance</th>
+            <th>Bearing</th>
+            <th>Mag. declination</th>
+            <th>Airway</th>
+          </tr>
+        </thead>
+        <tbody id="waypointTableBody"></tbody>
+      </table>
+      <div class="waypoint-empty" id="waypointEmpty">No route calculated.</div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════════════════════════════
        ALERT DIALOG
   ══════════════════════════════════════════════════ -->
   <div class="dialog-backdrop" id="dialogBackdrop" aria-hidden="true">
@@ -209,6 +247,7 @@
 
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
   <script src="app.js"></script>
 </body>
 

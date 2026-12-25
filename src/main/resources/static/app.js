@@ -813,6 +813,7 @@ function initUI() {
     clearFuelBreakdown();
     clearCruiseEstTime();
     clearRouteLength();
+    clearWaypointTable();
     log(auto ? MSG.LOG_CALC_AUTO(dep, arr) : MSG.LOG_CALC_START(dep, arr));
     setStatus(MSG.STATUS_CALCULATING);
 
@@ -1403,10 +1404,226 @@ async function addEndpointAirports(data, waypointArray, printSeq) {
   }
 }
 
+function initWaypointTable() {
+  const toggle = document.getElementById('waypointToggle');
+  const panel = document.getElementById('waypointPanel');
+  const closeBtn = document.getElementById('waypointClose');
+  const exportBtn = document.getElementById('waypointExport');
+  if (!toggle || !panel || !closeBtn) return;
+
+  function setOpen(open) {
+    panel.hidden = !open;
+    toggle.classList.toggle('active', open);
+    toggle.setAttribute('aria-expanded', String(open));
+  }
+
+  toggle.addEventListener('click', function () { setOpen(panel.hidden); });
+  closeBtn.addEventListener('click', function () { setOpen(false); toggle.focus(); });
+  panel.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { setOpen(false); toggle.focus(); }
+  });
+  if (exportBtn) exportBtn.addEventListener('click', exportWaypointTable);
+}
+
+function exportWaypointTable() {
+  const table = document.getElementById('waypointTable');
+  const exportBtn = document.getElementById('waypointExport');
+  if (!table || !exportBtn || exportBtn.disabled) return;
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    showDialog('Unable to export PDF: PDF library unavailable.');
+    return;
+  }
+
+  const route = globalData.routeIcao || {};
+  const dep = route.dep || 'DEP';
+  const arr = route.arr || 'ARR';
+
+  // align: allineamento di intestazione e valori; widths in mm (totale 277)
+  const columns = [
+    { title: '#', width: 10, align: 'right' },
+    { title: 'ID', width: 24, align: 'left', bold: true },
+    { title: 'TYPE', width: 46, align: 'left' },
+    { title: 'LATITUDE', width: 27, align: 'right' },
+    { title: 'LONGITUDE', width: 27, align: 'right' },
+    { title: 'ALTITUDE', width: 23, align: 'right' },
+    { title: 'DISTANCE', width: 25, align: 'right' },
+    { title: 'BEARING', width: 21, align: 'right' },
+    { title: 'MAG. DECL.', width: 26, align: 'right' },
+    { title: 'AIRWAY', width: 48, align: 'left' }
+  ];
+
+  const rows = [];
+  table.querySelectorAll('tbody tr').forEach(function (row) {
+    const values = Array.from(row.querySelectorAll('td'), function (cell) {
+      return String(cell.textContent || '').replace(/\s+/g, ' ').trim();
+    });
+    if (values.length === columns.length) rows.push(values);
+  });
+  if (rows.length === 0) return;
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
+
+  const pageWidth = doc.internal.pageSize.getWidth();
+  const pageHeight = doc.internal.pageSize.getHeight();
+  const margin = 10;
+  const right = pageWidth - margin;
+  const padding = 2;
+  const fontSize = 8.5;
+  const lineHeight = 3.6;
+  const bottomLimit = pageHeight - 14;
+  const generated = new Date().toLocaleString();
+
+  // Solo linee e testo nero: nessun riempimento, lo sfondo resta il bianco del foglio
+  function rule(y, weight, gray) {
+    doc.setDrawColor(gray);
+    doc.setLineWidth(weight);
+    doc.line(margin, y, right, y);
+  }
+
+  function drawCells(cells, y, isHeader) {
+    let x = margin;
+    columns.forEach(function (column, index) {
+      doc.setFont('helvetica', isHeader || column.bold ? 'bold' : 'normal');
+      doc.setFontSize(isHeader ? 7.5 : fontSize);
+      const textX = column.align === 'right' ? x + column.width - padding : x + padding;
+      doc.text(cells[index], textX, y, { align: column.align });
+      x += column.width;
+    });
+  }
+
+  // Intestazione di pagina e della tabella; restituisce la y della prima riga
+  function drawPageHeader() {
+    doc.setTextColor(0);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(18);
+    doc.text(`${dep} \u2013 ${arr}`, margin, 16);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(9);
+    doc.text('Waypoint table', margin, 22);
+    doc.text(`${rows.length} ${rows.length === 1 ? 'point' : 'points'}`, right, 16, { align: 'right' });
+    doc.text(`Generated: ${generated}`, right, 22, { align: 'right' });
+
+    rule(26, 0.6, 0);
+    drawCells(columns.map(function (c) { return c.title; }), 31, true);
+    rule(33.5, 0.3, 0);
+    return 33.5;
+  }
+
+  let y = drawPageHeader();
+
+  rows.forEach(function (row) {
+    // I valori lunghi vanno a capo invece di essere troncati
+    const cells = row.map(function (value, index) {
+      doc.setFont('helvetica', columns[index].bold ? 'bold' : 'normal');
+      doc.setFontSize(fontSize);
+      return doc.splitTextToSize(value, columns[index].width - padding * 2);
+    });
+    const lines = Math.max.apply(null, cells.map(function (c) { return c.length; }));
+    const height = 3.4 + lines * lineHeight;
+
+    if (y + height > bottomLimit) {
+      doc.addPage();
+      y = drawPageHeader();
+    }
+
+    drawCells(cells, y + 4.7, false);
+    y += height;
+    rule(y, 0.15, 190);
+  });
+
+  // Numerazione finale, quando il totale delle pagine è noto
+  const pageCount = doc.getNumberOfPages();
+  for (let page = 1; page <= pageCount; page++) {
+    doc.setPage(page);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(0);
+    doc.text(`FlightMap  |  ${dep} \u2013 ${arr}`, margin, pageHeight - 7);
+    doc.text(`Page ${page} of ${pageCount}`, right, pageHeight - 7, { align: 'right' });
+  }
+
+  doc.save(`waypoints_${dep}_${arr}.pdf`);
+}
+
+function clearWaypointTable() {
+  const body = document.getElementById('waypointTableBody');
+  const count = document.getElementById('waypointCount');
+  const empty = document.getElementById('waypointEmpty');
+  const exportBtn = document.getElementById('waypointExport');
+  if (body) body.replaceChildren();
+  if (count) count.textContent = '0 points';
+  if (empty) empty.classList.add('visible');
+  if (exportBtn) exportBtn.disabled = true;
+}
+
+function formatWaypointNumber(value, digits) {
+  const number = Number(value);
+  return isFinite(number) ? number.toFixed(digits) : '\u2014';
+}
+
+function renderWaypointTable(data) {
+  const body = document.getElementById('waypointTableBody');
+  const count = document.getElementById('waypointCount');
+  const empty = document.getElementById('waypointEmpty');
+  if (!body || !data) return;
+
+  const waypoints = Array.prototype.concat(
+    data.depWaypoints || [],
+    data.routeWaypoints || [],
+    data.arrWaypoints || []
+  );
+
+  body.replaceChildren();
+  waypoints.forEach(function (wp, index) {
+    const point = wp && wp.point ? wp.point : {};
+    const coordinates = point.coordinates || {};
+    const type = point.navAidType
+      ? `${point.mapPointType || 'WAYPOINT'} / ${point.navAidType}`
+      : (point.mapPointType || 'WAYPOINT');
+    const distance = wp && wp.distance != null
+      ? `${formatWaypointNumber(wp.distance, 2)} NM`
+      : '\u2014';
+    const bearing = wp && wp.bearing != null
+      ? `${formatWaypointNumber(wp.bearing, 1)}\u00B0`
+      : '\u2014';
+    const magneticDeclination = wp && wp.magneticDeclination != null
+      ? `${formatWaypointNumber(wp.magneticDeclination, 2)}\u00B0`
+      : '\u2014';
+
+    const row = document.createElement('tr');
+    const values = [
+      index + 1,
+      point.id != null ? point.id : '\u2014',
+      type,
+      formatWaypointNumber(coordinates.latitude, 5),
+      formatWaypointNumber(coordinates.longitude, 5),
+      wp && wp.altitude != null ? wp.altitude : '\u2014',
+      distance,
+      bearing,
+      magneticDeclination,
+      wp && wp.airway != null && wp.airway !== '' ? wp.airway : '\u2014'
+    ];
+    values.forEach(function (value) {
+      const cell = document.createElement('td');
+      cell.textContent = String(value);
+      row.appendChild(cell);
+    });
+    body.appendChild(row);
+  });
+
+  if (count) count.textContent = `${waypoints.length} ${waypoints.length === 1 ? 'point' : 'points'}`;
+  if (empty) empty.classList.toggle('visible', waypoints.length === 0);
+  const exportBtn = document.getElementById('waypointExport');
+  if (exportBtn) exportBtn.disabled = waypoints.length === 0;
+}
+
 // options.keepView = true → does not reset the map's center and zoom
 function printRoute(data, options) {
   const printSeq = ++_printRouteSeq;
   const waypointArray = Array.prototype.concat(data.depWaypoints, data.routeWaypoints, data.arrWaypoints);
+  renderWaypointTable(data);
   const coordsArray = new Array();
   var point;
   var pointType = null;
@@ -1919,6 +2136,7 @@ function _metarTime(o) {
 document.addEventListener('DOMContentLoaded', async function () {
   initMap();
   initUI();
+  initWaypointTable();
   initMetarWidget();
   initComboKeyNav();
   await setFlightTypeComboBox();

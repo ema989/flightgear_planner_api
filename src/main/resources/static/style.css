@@ -819,6 +819,152 @@ body.sidebar-closed #map {
   scrollbar-color: var(--border-bright) transparent;
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   WAYPOINT TABLE
+═══════════════════════════════════════════════════════════════ */
+.waypoint-panel {
+  position: fixed;
+  top: calc(var(--topbar-h) + 10px);
+  right: 16px;
+  z-index: 940;
+  width: min(820px, calc(100vw - 32px));
+  max-height: calc(100vh - var(--topbar-h) - 90px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  animation: icaoTooltipIn 0.18s ease forwards;
+}
+
+.waypoint-panel[hidden] {
+  display: none;
+}
+
+.waypoint-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.waypoint-count {
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-secondary);
+}
+
+.waypoint-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.waypoint-export {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  color: var(--accent-cyan);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.waypoint-export:hover:not(:disabled) {
+  border-color: var(--accent-cyan);
+  background: var(--bg-surface);
+}
+
+.waypoint-export:disabled {
+  color: var(--text-muted);
+  cursor: default;
+  opacity: 0.65;
+}
+
+.waypoint-close {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: var(--radius);
+}
+
+.waypoint-close:hover {
+  color: var(--accent-cyan);
+  background: var(--bg-surface);
+}
+
+.waypoint-table-wrap {
+  position: relative;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-bright) transparent;
+}
+
+.waypoint-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.waypoint-table th,
+.waypoint-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.waypoint-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.waypoint-table th:nth-child(1),
+.waypoint-table th:nth-child(2),
+.waypoint-table th:nth-child(3),
+.waypoint-table th:nth-child(10),
+.waypoint-table td:nth-child(1),
+.waypoint-table td:nth-child(2),
+.waypoint-table td:nth-child(3),
+.waypoint-table td:nth-child(10) {
+  text-align: left;
+}
+
+.waypoint-table tbody tr:hover {
+  background: var(--bg-surface);
+}
+
+.waypoint-empty {
+  display: none;
+  padding: 22px 12px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.waypoint-empty.visible {
+  display: block;
+}
+
 .metar-result:empty {
   display: none;
 }
