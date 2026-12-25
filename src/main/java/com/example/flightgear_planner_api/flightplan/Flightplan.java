@@ -738,12 +738,14 @@ public class Flightplan {
             Objects.requireNonNull(flightplan, "flightplan can't be null");
             Objects.requireNonNull(dataManager, "dataManager can't be null");
 
-            List<Waypoint> waypointList = flightplan.routeList;
+            List<Waypoint> waypointList;
             Waypoint currPoint;
             Waypoint prevPoint;
             double time_in_min;
             double currAltitude = Double.NaN;
 
+            waypointList = Stream.of(flightplan.departureList, flightplan.routeList, flightplan.arriveList)
+                    .flatMap(List::stream).toList();
             if (climbRatio > 0) {
                 // Climb
                 for (int i = 0; i < waypointList.size(); i++) {
