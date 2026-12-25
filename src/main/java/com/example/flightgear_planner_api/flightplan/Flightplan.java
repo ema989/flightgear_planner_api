@@ -78,9 +78,6 @@ public class Flightplan {
             MapPointType.LANDING_ZONE_END,
             MapPointType.LANDING_ZONE_HELIPAD);
 
-    private String name;
-    private String description;
-    private String comments;
     private String from;
     private String fromLndZone;
     private String to;
@@ -125,18 +122,6 @@ public class Flightplan {
         this.departureList = departureList;
         this.routeList = routeList;
         this.arriveList = arriveList;
-    }
-
-    public Optional<String> getName() {
-        return Optional.ofNullable(name);
-    }
-
-    public Optional<String> getDescription() {
-        return Optional.ofNullable(description);
-    }
-
-    public Optional<String> getComments() {
-        return Optional.ofNullable(comments);
     }
 
     public String getFrom() {
