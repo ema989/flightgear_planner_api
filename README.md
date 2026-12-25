@@ -30,6 +30,8 @@ The project also includes a lightweight web interface (HTML/CSS/JavaScript) to i
 
 * **Waypoint Table:** View the complete calculated route in a dedicated web-interface table, including waypoint ID and type, coordinates, altitude, distance, bearing, magnetic declination, and airway.
 
+* **Interactive Route Editing:** Add or delete eligible route waypoints from the table. Search database points by ID/name or insert a custom point using `@ADD_CUSTOM:id,lat,lon` (the ID is optional).
+
 * **Waypoint PDF Export:** Download the waypoint table as a PDF in A4 landscape format, with paginated results and a fixed layout optimized for printing.
 
 * **ICAO Region & Country Mapping:** Lookup of ICAO macro-areas and country prefixes.

@@ -820,41 +820,48 @@ body.sidebar-closed #map {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   WAYPOINT TABLE
+   WAYPOINT TABLE AND EDITOR
 ═══════════════════════════════════════════════════════════════ */
 .waypoint-panel {
   position: fixed;
   top: calc(var(--topbar-h) + 10px);
   right: 16px;
   z-index: 940;
-  width: min(820px, calc(100vw - 32px));
-  max-height: calc(100vh - var(--topbar-h) - 90px);
+  width: min(1120px, calc(100vw - 32px));
+  max-height: calc(100vh - var(--topbar-h) - 40px);
   display: flex;
   flex-direction: column;
   background: var(--bg-panel);
   border: 1px solid var(--border-bright);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
-  animation: icaoTooltipIn 0.18s ease forwards;
 }
 
-.waypoint-panel[hidden] {
+.waypoint-panel[hidden],
+.waypoint-edit-backdrop[hidden] {
   display: none;
 }
 
-.waypoint-panel-head {
+.waypoint-panel-head,
+.waypoint-edit-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 12px 8px;
+  gap: 12px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--border);
 }
 
-.waypoint-count {
-  margin-top: 2px;
+.waypoint-count,
+.waypoint-help,
+.waypoint-edit-hint {
+  color: var(--text-secondary);
   font-family: var(--font-mono);
   font-size: 10px;
-  color: var(--text-secondary);
+}
+
+.waypoint-count {
+  margin-top: 3px;
 }
 
 .waypoint-actions {
@@ -863,40 +870,20 @@ body.sidebar-closed #map {
   gap: 6px;
 }
 
-.waypoint-export {
-  height: 26px;
-  padding: 0 8px;
-  border: 1px solid var(--border-bright);
-  border-radius: var(--radius);
-  background: var(--bg-input);
-  color: var(--accent-cyan);
-  font-family: var(--font-mono);
+.waypoint-action {
+  padding: 6px 9px;
   font-size: 10px;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-}
-
-.waypoint-export:hover:not(:disabled) {
-  border-color: var(--accent-cyan);
-  background: var(--bg-surface);
-}
-
-.waypoint-export:disabled {
-  color: var(--text-muted);
-  cursor: default;
-  opacity: 0.65;
 }
 
 .waypoint-close {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border: none;
+  border-radius: var(--radius);
   background: transparent;
   color: var(--text-secondary);
-  font-size: 18px;
-  line-height: 1;
+  font-size: 20px;
   cursor: pointer;
-  border-radius: var(--radius);
 }
 
 .waypoint-close:hover {
@@ -913,7 +900,7 @@ body.sidebar-closed #map {
 
 .waypoint-table {
   width: 100%;
-  min-width: 760px;
+  min-width: 900px;
   border-collapse: collapse;
   font-family: var(--font-mono);
   font-size: 11px;
@@ -934,22 +921,26 @@ body.sidebar-closed #map {
   background: var(--bg-surface);
   color: var(--text-secondary);
   font-weight: 600;
-  letter-spacing: 0.04em;
 }
 
-.waypoint-table th:nth-child(1),
-.waypoint-table th:nth-child(2),
-.waypoint-table th:nth-child(3),
+.waypoint-table th:nth-child(-n+3),
 .waypoint-table th:nth-child(10),
-.waypoint-table td:nth-child(1),
-.waypoint-table td:nth-child(2),
-.waypoint-table td:nth-child(3),
+.waypoint-table td:nth-child(-n+3),
 .waypoint-table td:nth-child(10) {
   text-align: left;
 }
 
-.waypoint-table tbody tr:hover {
+.waypoint-table tbody tr[data-route-index] {
+  cursor: pointer;
+}
+
+.waypoint-table tbody tr[data-route-index]:hover,
+.waypoint-table tbody tr.selected {
   background: var(--bg-surface);
+}
+
+.waypoint-table tbody tr.read-only {
+  color: var(--text-secondary);
 }
 
 .waypoint-empty {
@@ -963,6 +954,101 @@ body.sidebar-closed #map {
 
 .waypoint-empty.visible {
   display: block;
+}
+
+.waypoint-help {
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+}
+
+.waypoint-edit-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.68);
+}
+
+.waypoint-edit-dialog {
+  width: min(540px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.waypoint-edit-label {
+  display: block;
+  padding: 12px 12px 5px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.waypoint-search {
+  display: flex;
+  gap: 7px;
+  padding: 0 12px;
+}
+
+.waypoint-search .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.waypoint-edit-hint {
+  padding: 7px 12px;
+}
+
+.waypoint-candidates {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 0 12px;
+}
+
+.waypoint-candidate {
+  width: 100%;
+  padding: 8px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.waypoint-candidate:hover,
+.waypoint-candidate.selected {
+  border-color: var(--accent-cyan);
+  background: var(--bg-surface);
+}
+
+.waypoint-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px;
+}
+
+.waypoint-edit-message {
+  padding: 8px 12px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.waypoint-edit-message.error {
+  color: var(--accent-red);
 }
 
 .metar-result:empty {

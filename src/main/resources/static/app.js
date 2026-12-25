@@ -813,7 +813,6 @@ function initUI() {
     clearFuelBreakdown();
     clearCruiseEstTime();
     clearRouteLength();
-    clearWaypointTable();
     log(auto ? MSG.LOG_CALC_AUTO(dep, arr) : MSG.LOG_CALC_START(dep, arr));
     setStatus(MSG.STATUS_CALCULATING);
 
@@ -1404,163 +1403,124 @@ async function addEndpointAirports(data, waypointArray, printSeq) {
   }
 }
 
-function initWaypointTable() {
+const READ_ONLY_WAYPOINT_TYPES = new Set([
+  'SID_WAYPOINT',
+  'SID_TRANSITION_WAYPOINT',
+  'SID_RUNWAY_TRANSITION',
+  'STAR_WAYPOINT',
+  'STAR_TRANSITION_WAYPOINT',
+  'STAR_RUNWAY_TRANSITION',
+  'APPROACH_WAYPOINT',
+  'APPROACH_TRANSITION_WAYPOINT',
+  'PORT',
+  'LANDING_ZONE_START',
+  'LANDING_ZONE_END',
+  'LANDING_ZONE_HELIPAD'
+]);
+const EDITABLE_WAYPOINT_TYPES = new Set(['CUSTOM_POINT', 'FIX', 'INTERSECTION', 'NAV_AID']);
+let _selectedRouteWaypointIndex = null;
+let _displayedFlightplanId = null;
+let _waypointSearchSeq = 0;
+
+function initWaypointEditor() {
   const toggle = document.getElementById('waypointToggle');
   const panel = document.getElementById('waypointPanel');
-  const closeBtn = document.getElementById('waypointClose');
-  const exportBtn = document.getElementById('waypointExport');
-  if (!toggle || !panel || !closeBtn) return;
+  const close = document.getElementById('waypointClose');
+  const add = document.getElementById('waypointAdd');
+  const remove = document.getElementById('waypointDelete');
+  const backdrop = document.getElementById('waypointEditBackdrop');
+  const editClose = document.getElementById('waypointEditClose');
+  const cancel = document.getElementById('waypointEditCancel');
+  const searchButton = document.getElementById('waypointSearchButton');
+  const confirm = document.getElementById('waypointEditConfirm');
+  const searchInput = document.getElementById('waypointSearchInput');
+  if (!toggle || !panel || !close || !add || !remove || !backdrop) return;
 
-  function setOpen(open) {
+  function setPanelOpen(open) {
     panel.hidden = !open;
     toggle.classList.toggle('active', open);
     toggle.setAttribute('aria-expanded', String(open));
   }
 
-  toggle.addEventListener('click', function () { setOpen(panel.hidden); });
-  closeBtn.addEventListener('click', function () { setOpen(false); toggle.focus(); });
-  panel.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') { setOpen(false); toggle.focus(); }
+  const closeEdit = function () { backdrop.hidden = true; };
+  toggle.addEventListener('click', function () { setPanelOpen(panel.hidden); });
+  close.addEventListener('click', function () { setPanelOpen(false); toggle.focus(); });
+  panel.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') { setPanelOpen(false); toggle.focus(); }
   });
-  if (exportBtn) exportBtn.addEventListener('click', exportWaypointTable);
-}
-
-function exportWaypointTable() {
-  const table = document.getElementById('waypointTable');
-  const exportBtn = document.getElementById('waypointExport');
-  if (!table || !exportBtn || exportBtn.disabled) return;
-  if (!window.jspdf || !window.jspdf.jsPDF) {
-    showDialog('Unable to export PDF: PDF library unavailable.');
-    return;
-  }
-
-  const route = globalData.routeIcao || {};
-  const dep = route.dep || 'DEP';
-  const arr = route.arr || 'ARR';
-
-  // align: allineamento di intestazione e valori; widths in mm (totale 277)
-  const columns = [
-    { title: '#', width: 10, align: 'right' },
-    { title: 'ID', width: 24, align: 'left', bold: true },
-    { title: 'TYPE', width: 46, align: 'left' },
-    { title: 'LATITUDE', width: 27, align: 'right' },
-    { title: 'LONGITUDE', width: 27, align: 'right' },
-    { title: 'ALTITUDE', width: 23, align: 'right' },
-    { title: 'DISTANCE', width: 25, align: 'right' },
-    { title: 'BEARING', width: 21, align: 'right' },
-    { title: 'MAG. DECL.', width: 26, align: 'right' },
-    { title: 'AIRWAY', width: 48, align: 'left' }
-  ];
-
-  const rows = [];
-  table.querySelectorAll('tbody tr').forEach(function (row) {
-    const values = Array.from(row.querySelectorAll('td'), function (cell) {
-      return String(cell.textContent || '').replace(/\s+/g, ' ').trim();
-    });
-    if (values.length === columns.length) rows.push(values);
+  add.addEventListener('click', function () {
+    if (_selectedRouteWaypointIndex == null) return;
+    openWaypointEditor();
   });
-  if (rows.length === 0) return;
-
-  const { jsPDF } = window.jspdf;
-  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4', compress: true });
-
-  const pageWidth = doc.internal.pageSize.getWidth();
-  const pageHeight = doc.internal.pageSize.getHeight();
-  const margin = 10;
-  const right = pageWidth - margin;
-  const padding = 2;
-  const fontSize = 8.5;
-  const lineHeight = 3.6;
-  const bottomLimit = pageHeight - 14;
-  const generated = new Date().toLocaleString();
-
-  // Solo linee e testo nero: nessun riempimento, lo sfondo resta il bianco del foglio
-  function rule(y, weight, gray) {
-    doc.setDrawColor(gray);
-    doc.setLineWidth(weight);
-    doc.line(margin, y, right, y);
-  }
-
-  function drawCells(cells, y, isHeader) {
-    let x = margin;
-    columns.forEach(function (column, index) {
-      doc.setFont('helvetica', isHeader || column.bold ? 'bold' : 'normal');
-      doc.setFontSize(isHeader ? 7.5 : fontSize);
-      const textX = column.align === 'right' ? x + column.width - padding : x + padding;
-      doc.text(cells[index], textX, y, { align: column.align });
-      x += column.width;
-    });
-  }
-
-  // Intestazione di pagina e della tabella; restituisce la y della prima riga
-  function drawPageHeader() {
-    doc.setTextColor(0);
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(18);
-    doc.text(`${dep} \u2013 ${arr}`, margin, 16);
-
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
-    doc.text('Waypoint table', margin, 22);
-    doc.text(`${rows.length} ${rows.length === 1 ? 'point' : 'points'}`, right, 16, { align: 'right' });
-    doc.text(`Generated: ${generated}`, right, 22, { align: 'right' });
-
-    rule(26, 0.6, 0);
-    drawCells(columns.map(function (c) { return c.title; }), 31, true);
-    rule(33.5, 0.3, 0);
-    return 33.5;
-  }
-
-  let y = drawPageHeader();
-
-  rows.forEach(function (row) {
-    // I valori lunghi vanno a capo invece di essere troncati
-    const cells = row.map(function (value, index) {
-      doc.setFont('helvetica', columns[index].bold ? 'bold' : 'normal');
-      doc.setFontSize(fontSize);
-      return doc.splitTextToSize(value, columns[index].width - padding * 2);
-    });
-    const lines = Math.max.apply(null, cells.map(function (c) { return c.length; }));
-    const height = 3.4 + lines * lineHeight;
-
-    if (y + height > bottomLimit) {
-      doc.addPage();
-      y = drawPageHeader();
+  remove.addEventListener('click', deleteSelectedRouteWaypoint);
+  if (editClose) editClose.addEventListener('click', closeEdit);
+  if (cancel) cancel.addEventListener('click', closeEdit);
+  if (searchButton) searchButton.addEventListener('click', searchWaypointCandidates);
+  if (confirm) confirm.addEventListener('click', addSelectedWaypoint);
+  if (searchInput) searchInput.addEventListener('keydown', function (event) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      searchWaypointCandidates();
     }
-
-    drawCells(cells, y + 4.7, false);
-    y += height;
-    rule(y, 0.15, 190);
   });
-
-  // Numerazione finale, quando il totale delle pagine è noto
-  const pageCount = doc.getNumberOfPages();
-  for (let page = 1; page <= pageCount; page++) {
-    doc.setPage(page);
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
-    doc.setTextColor(0);
-    doc.text(`FlightMap  |  ${dep} \u2013 ${arr}`, margin, pageHeight - 7);
-    doc.text(`Page ${page} of ${pageCount}`, right, pageHeight - 7, { align: 'right' });
-  }
-
-  doc.save(`waypoints_${dep}_${arr}.pdf`);
+  const tableBody = document.getElementById('waypointTableBody');
+  if (tableBody) tableBody.addEventListener('click', function (event) {
+    const row = event.target.closest('tr[data-route-index]');
+    if (!row) return;
+    _selectedRouteWaypointIndex = Number(row.dataset.routeIndex);
+    updateWaypointTableSelection();
+  });
+  if (tableBody) tableBody.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    const row = event.target.closest('tr[data-route-index]');
+    if (!row) return;
+    event.preventDefault();
+    _selectedRouteWaypointIndex = Number(row.dataset.routeIndex);
+    updateWaypointTableSelection();
+  });
+  backdrop.addEventListener('click', function (event) {
+    if (event.target === backdrop) closeEdit();
+  });
+  backdrop.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape') backdrop.hidden = true;
+  });
+  updateWaypointTableSelection();
 }
 
-function clearWaypointTable() {
-  const body = document.getElementById('waypointTableBody');
-  const count = document.getElementById('waypointCount');
-  const empty = document.getElementById('waypointEmpty');
-  const exportBtn = document.getElementById('waypointExport');
-  if (body) body.replaceChildren();
-  if (count) count.textContent = '0 points';
-  if (empty) empty.classList.add('visible');
-  if (exportBtn) exportBtn.disabled = true;
+function getRouteWaypointPoint(waypoint) {
+  return waypoint && waypoint.point ? waypoint.point : null;
+}
+
+function isEditableWaypoint(point) {
+  return !!point
+    && EDITABLE_WAYPOINT_TYPES.has(point.mapPointType)
+    && !READ_ONLY_WAYPOINT_TYPES.has(point.mapPointType);
+}
+
+function updateWaypointTableSelection() {
+  const add = document.getElementById('waypointAdd');
+  const remove = document.getElementById('waypointDelete');
+  const routePoints = globalData.flightplan && globalData.flightplan.routeWaypoints
+    ? globalData.flightplan.routeWaypoints
+    : [];
+  const selected = _selectedRouteWaypointIndex == null
+    ? null
+    : getRouteWaypointPoint(routePoints[_selectedRouteWaypointIndex]);
+  const enabled = isEditableWaypoint(selected);
+  if (add) add.disabled = !enabled;
+  if (remove) remove.disabled = !enabled;
+  document.querySelectorAll('#waypointTableBody tr[data-route-index]').forEach(function (row) {
+    const selectedRow = Number(row.dataset.routeIndex) === _selectedRouteWaypointIndex;
+    row.classList.toggle('selected', selectedRow);
+    row.setAttribute('aria-selected', String(selectedRow));
+  });
 }
 
 function formatWaypointNumber(value, digits) {
   const number = Number(value);
-  return isFinite(number) ? number.toFixed(digits) : '\u2014';
+  return value == null || value === '' || !isFinite(number)
+    ? '\u2014'
+    : number.toFixed(digits);
 }
 
 function renderWaypointTable(data) {
@@ -1569,41 +1529,42 @@ function renderWaypointTable(data) {
   const empty = document.getElementById('waypointEmpty');
   if (!body || !data) return;
 
-  const waypoints = Array.prototype.concat(
-    data.depWaypoints || [],
-    data.routeWaypoints || [],
-    data.arrWaypoints || []
-  );
-
+  const depWaypoints = data.depWaypoints || [];
+  const routeWaypoints = data.routeWaypoints || [];
+  const arrWaypoints = data.arrWaypoints || [];
+  const allWaypoints = depWaypoints.map(function (wp) { return { wp: wp }; })
+    .concat(routeWaypoints.map(function (wp, index) { return { wp: wp, routeIndex: index }; }))
+    .concat(arrWaypoints.map(function (wp) { return { wp: wp }; }));
   body.replaceChildren();
-  waypoints.forEach(function (wp, index) {
-    const point = wp && wp.point ? wp.point : {};
+
+  allWaypoints.forEach(function (entry, index) {
+    const wp = entry.wp || {};
+    const point = wp.point || {};
     const coordinates = point.coordinates || {};
+    const row = document.createElement('tr');
+    if (entry.routeIndex != null && isEditableWaypoint(point)) {
+      row.dataset.routeIndex = entry.routeIndex;
+      row.tabIndex = 0;
+      row.setAttribute('aria-selected', String(entry.routeIndex === _selectedRouteWaypointIndex));
+    } else {
+      row.classList.add('read-only');
+      row.title = 'This waypoint is read-only.';
+    }
+
     const type = point.navAidType
       ? `${point.mapPointType || 'WAYPOINT'} / ${point.navAidType}`
       : (point.mapPointType || 'WAYPOINT');
-    const distance = wp && wp.distance != null
-      ? `${formatWaypointNumber(wp.distance, 2)} NM`
-      : '\u2014';
-    const bearing = wp && wp.bearing != null
-      ? `${formatWaypointNumber(wp.bearing, 1)}\u00B0`
-      : '\u2014';
-    const magneticDeclination = wp && wp.magneticDeclination != null
-      ? `${formatWaypointNumber(wp.magneticDeclination, 2)}\u00B0`
-      : '\u2014';
-
-    const row = document.createElement('tr');
     const values = [
       index + 1,
-      point.id != null ? point.id : '\u2014',
+      point.id == null ? '\u2014' : point.id,
       type,
       formatWaypointNumber(coordinates.latitude, 5),
       formatWaypointNumber(coordinates.longitude, 5),
-      wp && wp.altitude != null ? wp.altitude : '\u2014',
-      distance,
-      bearing,
-      magneticDeclination,
-      wp && wp.airway != null && wp.airway !== '' ? wp.airway : '\u2014'
+      wp.altitude == null ? '\u2014' : wp.altitude,
+      wp.distance == null ? '\u2014' : `${formatWaypointNumber(wp.distance, 2)} NM`,
+      wp.bearing == null ? '\u2014' : `${formatWaypointNumber(wp.bearing, 1)}\u00B0`,
+      wp.magneticDeclination == null ? '\u2014' : `${formatWaypointNumber(wp.magneticDeclination, 2)}\u00B0`,
+      wp.airway || '\u2014'
     ];
     values.forEach(function (value) {
       const cell = document.createElement('td');
@@ -1613,16 +1574,275 @@ function renderWaypointTable(data) {
     body.appendChild(row);
   });
 
-  if (count) count.textContent = `${waypoints.length} ${waypoints.length === 1 ? 'point' : 'points'}`;
-  if (empty) empty.classList.toggle('visible', waypoints.length === 0);
-  const exportBtn = document.getElementById('waypointExport');
-  if (exportBtn) exportBtn.disabled = waypoints.length === 0;
+  if (count) count.textContent = `${allWaypoints.length} ${allWaypoints.length === 1 ? 'point' : 'points'}`;
+  if (empty) empty.classList.toggle('visible', allWaypoints.length === 0);
+  updateWaypointTableSelection();
+}
+
+function openWaypointEditor() {
+  const backdrop = document.getElementById('waypointEditBackdrop');
+  const input = document.getElementById('waypointSearchInput');
+  const candidates = document.getElementById('waypointCandidates');
+  const confirm = document.getElementById('waypointEditConfirm');
+  if (!backdrop || !input || !candidates || !confirm) return;
+  input.value = '';
+  candidates.replaceChildren();
+  confirm.disabled = true;
+  confirm._selectedPoint = null;
+  setWaypointEditorMessage('', false);
+  backdrop.hidden = false;
+  input.focus();
+}
+
+function setWaypointEditorMessage(message, isError) {
+  let element = document.getElementById('waypointEditMessage');
+  const candidates = document.getElementById('waypointCandidates');
+  if (!candidates) return;
+  if (!element) {
+    element = document.createElement('div');
+    element.id = 'waypointEditMessage';
+    element.className = 'waypoint-edit-message';
+    candidates.insertAdjacentElement('beforebegin', element);
+  }
+  element.textContent = message;
+  element.classList.toggle('error', !!isError);
+  element.hidden = !message;
+}
+
+function parseCustomWaypointQuery(query) {
+  const match = query.match(/^@ADD_CUSTOM:(.*)$/i);
+  if (!match) return null;
+  const parts = match[1].split(',').map(function (part) { return part.trim(); });
+  if (parts.length !== 2 && parts.length !== 3) return { error: true };
+
+  const id = parts.length === 3 ? (parts[0] || 'CUSTOM') : 'CUSTOM';
+  const latText = parts.length === 3 ? parts[1] : parts[0];
+  const lonText = parts.length === 3 ? parts[2] : parts[1];
+  if (!latText || !lonText) return { error: true };
+  const latitude = Number(latText);
+  const longitude = Number(lonText);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)
+      || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) {
+    return { error: true };
+  }
+  return {
+    id: id,
+    coordinates: { latitude: latitude, longitude: longitude },
+    mapPointType: 'CUSTOM_POINT'
+  };
+}
+
+function normalizeWaypointCandidate(point) {
+  if (!point || point.icao) return null;
+  const coordinates = point.coordinates;
+  const normalized = {
+    id: point.id,
+    name: point.name || '',
+    coordinates: coordinates,
+    mapPointType: point.mapPointType,
+    navAidType: point.navAidType || null
+  };
+  return isEditableWaypoint(normalized) && coordinates
+    && Number.isFinite(Number(coordinates.latitude))
+    && Number.isFinite(Number(coordinates.longitude))
+    ? normalized
+    : null;
+}
+
+function selectWaypointCandidate(candidate, button) {
+  const confirm = document.getElementById('waypointEditConfirm');
+  document.querySelectorAll('.waypoint-candidate').forEach(function (item) {
+    item.classList.toggle('selected', item === button);
+    item.setAttribute('aria-selected', String(item === button));
+  });
+  if (!confirm) return;
+  confirm._selectedPoint = candidate;
+  confirm.disabled = false;
+}
+
+function renderWaypointCandidates(points) {
+  const container = document.getElementById('waypointCandidates');
+  const confirm = document.getElementById('waypointEditConfirm');
+  if (!container || !confirm) return;
+  container.replaceChildren();
+  confirm._selectedPoint = null;
+  confirm.disabled = true;
+
+  const candidates = points.map(normalizeWaypointCandidate).filter(Boolean);
+  if (candidates.length === 0) {
+    setWaypointEditorMessage('No editable MapPoints found.', false);
+    return;
+  }
+  setWaypointEditorMessage('', false);
+
+  candidates.forEach(function (candidate, index) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'waypoint-candidate';
+    button.setAttribute('role', 'option');
+    const coords = candidate.coordinates;
+    const detail = [
+      candidate.id,
+      candidate.name,
+      candidate.mapPointType,
+      candidate.navAidType,
+      `${Number(coords.latitude).toFixed(4)}, ${Number(coords.longitude).toFixed(4)}`
+    ].filter(Boolean);
+    button.textContent = detail.join(' · ');
+    button.addEventListener('click', function () {
+      selectWaypointCandidate(candidate, button);
+    });
+    container.appendChild(button);
+    if (candidates.length === 1) {
+      selectWaypointCandidate(candidate, button);
+    }
+  });
+  if (candidates.length > 1)
+    setWaypointEditorMessage('Select the point to insert from the search results.', false);
+}
+
+async function searchWaypointCandidates() {
+  const input = document.getElementById('waypointSearchInput');
+  const searchButton = document.getElementById('waypointSearchButton');
+  if (!input || !searchButton) return;
+  const candidates = document.getElementById('waypointCandidates');
+  const confirm = document.getElementById('waypointEditConfirm');
+  if (candidates) candidates.replaceChildren();
+  if (confirm) {
+    confirm._selectedPoint = null;
+    confirm.disabled = true;
+  }
+  const searchSeq = ++_waypointSearchSeq;
+  setWaypointEditorMessage('', false);
+  const query = input.value.trim();
+  if (!query) {
+    setWaypointEditorMessage('Enter an ID, name, or custom point.', true);
+    return;
+  }
+
+  const isCustomQuery = query.toUpperCase().startsWith('@ADD_CUSTOM');
+  const customPoint = parseCustomWaypointQuery(query);
+  if (isCustomQuery) {
+    if (!customPoint || customPoint.error) {
+      setWaypointEditorMessage('Invalid custom point. Use @ADD_CUSTOM:id,lat,lon or @ADD_CUSTOM:lat,lon with valid coordinates.', true);
+      return;
+    }
+    renderWaypointCandidates([customPoint]);
+    return;
+  }
+
+  searchButton.disabled = true;
+  setWaypointEditorMessage('Searching MapPoints...', false);
+  const result = await apiFetch('/points?query=' + encodeURIComponent(query));
+  if (searchSeq !== _waypointSearchSeq) return;
+  searchButton.disabled = false;
+  if (result.status === 0) {
+    console.error('[searchWaypointCandidates] Network error:', result.error);
+    setWaypointEditorMessage('MapPoint search failed because the API is unreachable.', true);
+    return;
+  }
+  if (!result.ok && result.status !== 204) {
+    console.error('[searchWaypointCandidates] HTTP error:', result.status);
+    setWaypointEditorMessage('MapPoint search failed.', true);
+    return;
+  }
+  renderWaypointCandidates(result.status === 204 || !Array.isArray(result.data) ? [] : result.data);
+}
+
+function serializeRoutePoint(waypoint) {
+  const point = getRouteWaypointPoint(waypoint);
+  return {
+    id: point.id,
+    coordinates: {
+      latitude: point.coordinates.latitude,
+      longitude: point.coordinates.longitude
+    },
+    mapPointType: point.mapPointType,
+    navAidType: point.navAidType || null
+  };
+}
+
+async function deleteSelectedRouteWaypoint() {
+  if (_selectedRouteWaypointIndex == null || !globalData.flightplan) return;
+  const routePoints = globalData.flightplan.routeWaypoints || [];
+  const selected = getRouteWaypointPoint(routePoints[_selectedRouteWaypointIndex]);
+  if (!isEditableWaypoint(selected)) return;
+  const updated = routePoints
+    .filter(function (_, index) { return index !== _selectedRouteWaypointIndex; })
+    .map(serializeRoutePoint);
+  await submitRouteWaypointEdit(updated);
+}
+
+async function addSelectedWaypoint() {
+  const confirm = document.getElementById('waypointEditConfirm');
+  const backdrop = document.getElementById('waypointEditBackdrop');
+  if (!confirm || !confirm._selectedPoint || _selectedRouteWaypointIndex == null || !globalData.flightplan) return;
+
+  const routePoints = (globalData.flightplan.routeWaypoints || []).map(serializeRoutePoint);
+  const selected = getRouteWaypointPoint(globalData.flightplan.routeWaypoints[_selectedRouteWaypointIndex]);
+  if (!isEditableWaypoint(selected)) return;
+  const point = confirm._selectedPoint;
+  routePoints.splice(_selectedRouteWaypointIndex + 1, 0, {
+    id: point.id || 'CUSTOM',
+    coordinates: point.coordinates,
+    mapPointType: point.mapPointType,
+    navAidType: point.navAidType || null
+  });
+  if (await submitRouteWaypointEdit(routePoints) && backdrop) backdrop.hidden = true;
+}
+
+async function submitRouteWaypointEdit(routePoints) {
+  if (!globalData.flightplan || !Array.isArray(routePoints)) return false;
+  const planId = globalData.flightplan.planId;
+  setFields(['waypointAdd', 'waypointDelete', 'waypointEditConfirm', 'waypointSearchButton'], false);
+  try {
+    const response = await fetch(API_BASE + '/nav/edit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ planId: planId, routePoints: routePoints })
+    });
+    if (!response.ok) {
+      console.error('[submitRouteWaypointEdit] HTTP error:', response.status);
+      showDialog(response.status === 404
+        ? 'This flight plan is no longer available. Calculate the route again.'
+        : 'Unable to update the flight plan. Check the selected waypoint and try again.');
+      return false;
+    }
+
+    const updatedFlightplan = await response.json();
+    globalData.flightplan = updatedFlightplan;
+    _selectedRouteWaypointIndex = null;
+    clearFuelBreakdown();
+    renderCruiseEstTime(updatedFlightplan.estTime);
+    printRoute(updatedFlightplan, { keepView: true });
+    renderRouteLength(updatedFlightplan.length);
+    log('Flight plan updated.');
+    return true;
+  } catch (error) {
+    console.error('[submitRouteWaypointEdit] Request failed:', error);
+    showDialog('Network error while updating the flight plan.');
+    return false;
+  } finally {
+    const confirm = document.getElementById('waypointEditConfirm');
+    const searchButton = document.getElementById('waypointSearchButton');
+    if (confirm) confirm.disabled = !confirm._selectedPoint;
+    if (searchButton) searchButton.disabled = false;
+    updateWaypointTableSelection();
+  }
 }
 
 // options.keepView = true → does not reset the map's center and zoom
 function printRoute(data, options) {
   const printSeq = ++_printRouteSeq;
-  const waypointArray = Array.prototype.concat(data.depWaypoints, data.routeWaypoints, data.arrWaypoints);
+  if (data.planId != null && data.planId !== _displayedFlightplanId) {
+    _selectedRouteWaypointIndex = null;
+    _displayedFlightplanId = data.planId;
+  }
+  const waypointArray = data.waypoints || Array.prototype.concat(
+    data.depWaypoints || [],
+    data.routeWaypoints || [],
+    data.arrWaypoints || []
+  );
   renderWaypointTable(data);
   const coordsArray = new Array();
   var point;
@@ -2136,7 +2356,7 @@ function _metarTime(o) {
 document.addEventListener('DOMContentLoaded', async function () {
   initMap();
   initUI();
-  initWaypointTable();
+  initWaypointEditor();
   initMetarWidget();
   initComboKeyNav();
   await setFlightTypeComboBox();

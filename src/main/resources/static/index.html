@@ -193,9 +193,6 @@
     <div class="metar-result" id="metarResult" aria-live="polite"></div>
   </section>
 
-  <!-- ══════════════════════════════════════════════════
-       WAYPOINT TABLE PANEL
-  ══════════════════════════════════════════════════ -->
   <section class="waypoint-panel" id="waypointPanel" aria-label="Waypoint table" hidden>
     <div class="waypoint-panel-head">
       <div>
@@ -203,7 +200,8 @@
         <div class="waypoint-count" id="waypointCount">0 points</div>
       </div>
       <div class="waypoint-actions">
-        <button class="waypoint-export" id="waypointExport" type="button" disabled>EXPORT PDF</button>
+        <button class="btn btn-secondary waypoint-action" id="waypointAdd" type="button" disabled>ADD AFTER</button>
+        <button class="btn btn-secondary waypoint-action" id="waypointDelete" type="button" disabled>DELETE</button>
         <button class="waypoint-close" id="waypointClose" title="Close" aria-label="Close waypoint table">&times;</button>
       </div>
     </div>
@@ -211,23 +209,37 @@
       <table class="waypoint-table" id="waypointTable">
         <thead>
           <tr>
-            <th>#</th>
-            <th>ID</th>
-            <th>Type</th>
-            <th>Latitude</th>
-            <th>Longitude</th>
-            <th>Altitude</th>
-            <th>Distance</th>
-            <th>Bearing</th>
-            <th>Mag. declination</th>
-            <th>Airway</th>
+            <th>#</th><th>ID</th><th>Type</th><th>Latitude</th><th>Longitude</th>
+            <th>Altitude</th><th>Distance</th><th>Bearing</th><th>Mag. declination</th><th>Airway</th>
           </tr>
         </thead>
         <tbody id="waypointTableBody"></tbody>
       </table>
-      <div class="waypoint-empty" id="waypointEmpty">No route calculated.</div>
+      <div class="waypoint-empty visible" id="waypointEmpty">No route calculated.</div>
     </div>
+    <div class="waypoint-help">Select a regular route waypoint to add a point after it or delete it. Procedure and airport points are read-only.</div>
   </section>
+
+  <div class="waypoint-edit-backdrop" id="waypointEditBackdrop" hidden>
+    <section class="waypoint-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="waypointEditTitle">
+      <div class="waypoint-edit-head">
+        <div class="section-label" id="waypointEditTitle">ADD WAYPOINT</div>
+        <button class="waypoint-close" id="waypointEditClose" type="button" aria-label="Close">&times;</button>
+      </div>
+      <label class="waypoint-edit-label" for="waypointSearchInput">MapPoint ID or name</label>
+      <div class="waypoint-search">
+        <input type="text" class="field" id="waypointSearchInput" autocomplete="off"
+          placeholder="ID, name, or @ADD_CUSTOM:id,lat,lon" />
+        <button class="btn btn-primary" id="waypointSearchButton" type="button">SEARCH</button>
+      </div>
+      <div class="waypoint-edit-hint">Custom point: @ADD_CUSTOM:id,lat,lon (id is optional; coordinates are required).</div>
+      <div class="waypoint-candidates" id="waypointCandidates" role="listbox" aria-label="Search results"></div>
+      <div class="waypoint-edit-actions">
+        <button class="btn btn-secondary" id="waypointEditCancel" type="button">CANCEL</button>
+        <button class="btn btn-primary" id="waypointEditConfirm" type="button" disabled>ADD WAYPOINT</button>
+      </div>
+    </section>
+  </div>
 
   <!-- ══════════════════════════════════════════════════
        ALERT DIALOG
@@ -247,7 +259,6 @@
 
   <!-- Leaflet JS -->
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
   <script src="app.js"></script>
 </body>
 

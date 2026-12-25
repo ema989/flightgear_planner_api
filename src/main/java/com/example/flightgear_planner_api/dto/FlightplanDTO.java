@@ -3,6 +3,8 @@ package com.example.flightgear_planner_api.dto;
 import java.util.List;
 
 public record FlightplanDTO(
+		long planId,
+
 		String from,
 		String to,
 

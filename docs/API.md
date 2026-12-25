@@ -424,11 +424,14 @@ Content-Type: `application/json`
 
 ```json
 {
+  "planId": 1,
   "from": "EDDF",
   "to": "EGLL",
   "length": 650.4,
   "estTime": 82.5,
-  "waypoints": [],
+  "depWaypoints": [],
+  "routeWaypoints": [],
+  "arrWaypoints": [],
   "xmlBase64Flightplan": "..."
 }
 ```
@@ -436,6 +439,34 @@ Content-Type: `application/json`
 `xmlBase64Flightplan` is the Base64 representation of the generated XML flight plan.
 
 **Errors:** `400 Bad Request` for unknown airports, invalid airway/algorithm values, or invalid profile values.
+
+### Edit the route waypoints of a flight plan
+
+`POST /api/v1/nav/edit`
+
+Send the plan ID and the complete, ordered replacement list for `routeWaypoints`. Departure, arrival, airport, landing-zone, SID, STAR, and approach waypoints are not part of this list and cannot be modified through this endpoint. Database points must identify an existing point by ID, type, and coordinates. For navigation aids, include `navAidType` when needed to distinguish results.
+
+```json
+{
+  "planId": 1,
+  "routePoints": [
+    {
+      "id": "FIX01",
+      "coordinates": { "latitude": 50.0, "longitude": 8.0 },
+      "mapPointType": "FIX"
+    },
+    {
+      "id": "CUSTOM",
+      "coordinates": { "latitude": 51.0, "longitude": 7.0 },
+      "mapPointType": "CUSTOM_POINT"
+    }
+  ]
+}
+```
+
+Custom points are represented as `CustomMapPoint` values with `id`, `coordinates`, and `mapPointType: "CUSTOM_POINT"`. The ID defaults to `CUSTOM` if omitted. After the edit, the response contains the updated flight plan, including recalculated waypoint data and XML.
+
+**Errors:** `400 Bad Request` for invalid points or types; `404 Not Found` when the plan ID is expired or unknown.
 
 ## Utilities
 

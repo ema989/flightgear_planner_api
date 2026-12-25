@@ -28,6 +28,7 @@ import com.example.flightgear_planner_api.air_data.entities.Coordinates;
 import com.example.flightgear_planner_api.air_data.entities.CustomMapPoint;
 import com.example.flightgear_planner_api.air_data.entities.Helipad;
 import com.example.flightgear_planner_api.air_data.entities.LandRunway;
+import com.example.flightgear_planner_api.air_data.entities.NavAid;
 import com.example.flightgear_planner_api.air_data.entities.Port;
 import com.example.flightgear_planner_api.air_data.entities.Procedure.Approach;
 import com.example.flightgear_planner_api.air_data.entities.Procedure.ProcedureWaypoint;
@@ -78,6 +79,7 @@ public class Flightplan {
             MapPointType.LANDING_ZONE_END,
             MapPointType.LANDING_ZONE_HELIPAD);
 
+    private long planId;
     private String from;
     private String fromLndZone;
     private String to;
@@ -93,6 +95,10 @@ public class Flightplan {
     private List<Waypoint> departureList;
     private List<Waypoint> routeList;
     private List<Waypoint> arriveList;
+    private int cruiseSpeedTas;
+    private int cruiseAltitudeFt;
+    private int climbRatio;
+    private int descendRatio;
 
     private Flightplan(
             String from,
@@ -122,6 +128,10 @@ public class Flightplan {
         this.departureList = departureList;
         this.routeList = routeList;
         this.arriveList = arriveList;
+    }
+
+    public long getPlanId() {
+        return planId;
     }
 
     public String getFrom() {
@@ -174,6 +184,22 @@ public class Flightplan {
 
     public List<Waypoint> getRouteList() {
         return routeList;
+    }
+
+    public int getCruiseSpeedTas() {
+        return cruiseSpeedTas;
+    }
+
+    public int getCruiseAltitudeFt() {
+        return cruiseAltitudeFt;
+    }
+
+    public int getClimbRatio() {
+        return climbRatio;
+    }
+
+    public int getDescendRatio() {
+        return descendRatio;
     }
 
     public static Builder builder(AirDataManager dataManager, NavCalculator navCalculator) {
@@ -727,6 +753,11 @@ public class Flightplan {
             Objects.requireNonNull(flightplan, "flightplan can't be null");
             Objects.requireNonNull(dataManager, "dataManager can't be null");
 
+            flightplan.cruiseSpeedTas = cruiseSpeedTas;
+            flightplan.cruiseAltitudeFt = cruiseAltitudeFt;
+            flightplan.climbRatio = climbRatio;
+            flightplan.descendRatio = descendRatio;
+
             List<Waypoint> waypointList;
             Waypoint currPoint;
             Waypoint prevPoint;
@@ -809,6 +840,68 @@ public class Flightplan {
                     currPoint.setAltitude((int) Math.round(currAltitude));
                 }
             }
+        }
+
+        public static void replaceRoutePoints(Flightplan flightplan, AirDataManager dataManager,
+                List<? extends MapPoint> routePoints) {
+            Objects.requireNonNull(flightplan, "flightplan can't be null");
+            Objects.requireNonNull(dataManager, "dataManager can't be null");
+            Objects.requireNonNull(routePoints, "routePoints can't be null");
+
+            List<Waypoint> previousRoute = flightplan.routeList;
+            boolean[] preserved = new boolean[previousRoute.size()];
+            List<Waypoint> updatedRoute = new ArrayList<>(routePoints.size());
+
+            for (MapPoint point : routePoints) {
+                Objects.requireNonNull(point, "route point can't be null");
+                if (point.getMapPointType() != MapPointType.CUSTOM_POINT
+                        && point.getMapPointType() != MapPointType.FIX
+                        && point.getMapPointType() != MapPointType.INTERSECTION
+                        && point.getMapPointType() != MapPointType.NAV_AID) {
+                    throw new IllegalArgumentException("route point type can't be edited");
+                }
+                Waypoint updatedWaypoint = new Waypoint(point);
+                for (int i = 0; i < previousRoute.size(); i++) {
+                    Waypoint previousWaypoint = previousRoute.get(i);
+                    if (!preserved[i] && samePoint(previousWaypoint.getPoint(), point)) {
+                        updatedWaypoint.setAltitude(previousWaypoint.getAltitude());
+                        preserved[i] = true;
+                        break;
+                    }
+                }
+                updatedRoute.add(updatedWaypoint);
+            }
+
+            flightplan.routeList = updatedRoute;
+            List<Waypoint> fullRoute = Stream.of(
+                    flightplan.departureList,
+                    flightplan.routeList,
+                    flightplan.arriveList)
+                    .flatMap(List::stream)
+                    .toList();
+            populateWaypoints(dataManager, fullRoute);
+
+            if (flightplan.cruiseSpeedTas > 0 && flightplan.cruiseAltitudeFt > 0) {
+                setCruiseProfile(flightplan, dataManager,
+                        flightplan.cruiseSpeedTas,
+                        flightplan.cruiseAltitudeFt,
+                        flightplan.climbRatio,
+                        flightplan.descendRatio);
+            }
+        }
+
+        private static boolean samePoint(MapPoint first, MapPoint second) {
+            if (!first.getId().equals(second.getId())
+                    || first.getMapPointType() != second.getMapPointType()
+                    || Math.abs(first.getCoordinates().getLatitude()
+                            - second.getCoordinates().getLatitude()) > 1e-6
+                    || Math.abs(first.getCoordinates().getLongitude()
+                            - second.getCoordinates().getLongitude()) > 1e-6) {
+                return false;
+            }
+            if (first instanceof NavAid firstNavAid && second instanceof NavAid secondNavAid)
+                return firstNavAid.getNavAidType() == secondNavAid.getNavAidType();
+            return true;
         }
 
         public static double getCruiseLength(Flightplan flightplan) {
@@ -896,6 +989,7 @@ public class Flightplan {
             String base64Xml = Base64.getEncoder().encodeToString(getXml(flightplan).getBytes(StandardCharsets.UTF_8));
 
             return new FlightplanDTO(
+                    flightplan.planId,
                     flightplan.from,
                     flightplan.to,
                     length == 0 ? null : length,
