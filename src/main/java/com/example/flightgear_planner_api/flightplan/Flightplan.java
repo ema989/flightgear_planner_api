@@ -833,8 +833,8 @@ public class Flightplan {
                         if ((double) altitudeRestriction > currAltitude)
                             currAltitude = (double) altitudeRestriction;
                     }
-                    if (currAltitude > cruiseAltitudeFt) {
-                        currPoint.setAltitude((int) Math.round(currAltitude));
+                    if (currAltitude > currPoint.getAltitude()) {
+                        currPoint.setAltitude(currPoint.getAltitude());
                         break;
                     }
                     currPoint.setAltitude((int) Math.round(currAltitude));
