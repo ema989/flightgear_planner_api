@@ -353,7 +353,7 @@ const SIDEBAR_FIELDS = [
   'star', 'starTrans',
   'approach', 'appTrans',
   'btnCalculate', 'btnSaveXml',
-  'speed', 'altitude', 'clbRatio', 'dscRatio',
+  'speed', 'altitude', 'clbRate', 'dscRate',
   'btnAddCruise',
   'plane', 'btnFuel',
 
@@ -754,7 +754,7 @@ function initUI() {
     return /^\d+$/.test(s) && parseInt(s, 10) > 0;
   }
 
-  function isValidRatio(v) {
+  function isValidRate(v) {
     if (!v || !v.trim()) return false;
     return /^\d+$/.test(v.trim()) && parseInt(v, 10) > 0;
   }
@@ -781,8 +781,8 @@ function initUI() {
 
   _attachCruiseFieldValidator('speed', isValidSpeed);
   _attachCruiseFieldValidator('altitude', isValidAltitude);
-  _attachCruiseFieldValidator('clbRatio', isValidRatio);
-  _attachCruiseFieldValidator('dscRatio', isValidRatio);
+  _attachCruiseFieldValidator('clbRate', isValidRate);
+  _attachCruiseFieldValidator('dscRate', isValidRate);
 
   // ── ALTITUDE FIELD ────────────────────────────────────────
 
@@ -846,7 +846,7 @@ function initUI() {
       log(MSG.LOG_CALC_OK(dep, arr, dist));
       setStatus(MSG.STATUS_ROUTE_OK);
       setField('btnSaveXml', true);
-      setFields(['speed', 'altitude', 'clbRatio', 'dscRatio'], true);
+      setFields(['speed', 'altitude', 'clbRate', 'dscRate'], true);
       setField('btnAddCruise', false);
 
     } catch (err) {
@@ -874,8 +874,8 @@ function initUI() {
       pathAlgorithm: getSidebarValue('flightPath').trim(),
       speed: getSidebarValue('speed').trim(),
       altitude: getSidebarValue('altitude').trim(),
-      climbRate: getSidebarValue('clbRatio').trim(),
-      descendRate: getSidebarValue('dscRatio').trim()
+      climbRate: getSidebarValue('clbRate').trim(),
+      descendRate: getSidebarValue('dscRate').trim()
     };
   }
 
@@ -885,8 +885,8 @@ function initUI() {
       cruiseLen: globalData.flightplan.length,
       speed: getSidebarValue('speed').trim(),
       altitude: getSidebarValue('altitude').trim(),
-      clbRatio: getSidebarValue('clbRatio').trim(),
-      dscRatio: getSidebarValue('dscRatio').trim()
+      clbRate: getSidebarValue('clbRate').trim(),
+      dscRate: getSidebarValue('dscRate').trim()
     }
   }
 
@@ -903,8 +903,8 @@ function initUI() {
   document.getElementById('btnAddCruise').addEventListener('click', async function () {
     const speed = getSidebarValue('speed');
     const altitude = getSidebarValue('altitude');
-    const clbRatio = getSidebarValue('clbRatio');
-    const dscRatio = getSidebarValue('dscRatio');
+    const clbRate = getSidebarValue('clbRate');
+    const dscRate = getSidebarValue('dscRate');
 
     if (!isValidSpeed(speed)) {
       showDialog('Invalid speed. Enter a positive number (es. 250 o 450.5).');
@@ -914,19 +914,19 @@ function initUI() {
       showDialog('Altitude non valida. Inserire un intero positivo o un livello di volo (ex. FL350).');
       return;
     }
-    if (clbRatio && !isValidRatio(clbRatio)) {
-      showDialog('Invalid Clb ratio. Enter a positive integer.');
+    if (clbRate && !isValidRate(clbRate)) {
+      showDialog('Invalid Clb rate. Enter a positive integer.');
       return;
     }
-    if (dscRatio && !isValidRatio(dscRatio)) {
-      showDialog('Invalid Dsc ratio. Enter a positive integer.');
+    if (dscRate && !isValidRate(dscRate)) {
+      showDialog('Invalid Dsc rate. Enter a positive integer.');
       return;
     }
 
     clearFuelBreakdown();
     clearCruiseEstTime();
     clearRouteLength();
-    log(MSG.LOG_CRUISE_START(speed, altitude, clbRatio, dscRatio));
+    log(MSG.LOG_CRUISE_START(speed, altitude, clbRate, dscRate));
     setStatus(MSG.STATUS_CRUISE_CALC);
 
     const requestObj = getRutePlanningData();

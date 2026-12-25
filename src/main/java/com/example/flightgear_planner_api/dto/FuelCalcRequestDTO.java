@@ -5,6 +5,6 @@ public record FuelCalcRequestDTO(
         String cruiseLen,
         String speed,
         String altitude,
-        String clbRatio,
-        String dscRatio) {
+        String clbRate,
+        String dscRate) {
 }

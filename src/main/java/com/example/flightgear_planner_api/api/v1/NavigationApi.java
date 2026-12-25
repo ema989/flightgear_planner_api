@@ -183,15 +183,15 @@ public class NavigationApi {
         }
     }
 
-    private int[] parseProfileData(String cruiseAltitude, String cruiseSpeed, String climbRatio,
-            String descendRatio) {
+    private int[] parseProfileData(String cruiseAltitude, String cruiseSpeed, String climbRate,
+            String descendRate) {
         long emptyStrings;
         int tasSpeed = 0;
         int ftAltitude = 0;
         int ftClimb = 0;
         int ftDescend = 0;
 
-        emptyStrings = List.of(cruiseSpeed, cruiseAltitude, climbRatio, descendRatio)
+        emptyStrings = List.of(cruiseSpeed, cruiseAltitude, climbRate, descendRate)
                 .stream()
                 .filter(value -> value != null && value.isBlank())
                 .count();
@@ -210,14 +210,14 @@ public class NavigationApi {
         else
             tasSpeed = FlightUtilities.parseMachToTasSpeed(cruiseSpeed, ftAltitude);
 
-        if (climbRatio.matches("^[1-9][0-9]{2,}$"))
-            ftClimb = Integer.parseInt(climbRatio);
-        else if (!climbRatio.isBlank())
+        if (climbRate.matches("^[1-9][0-9]{2,}$"))
+            ftClimb = Integer.parseInt(climbRate);
+        else if (!climbRate.isBlank())
             return new int[] {};
 
-        if (descendRatio.matches("^[1-9][0-9]{2,}$"))
-            ftDescend = Integer.parseInt(descendRatio);
-        else if (!descendRatio.isBlank())
+        if (descendRate.matches("^[1-9][0-9]{2,}$"))
+            ftDescend = Integer.parseInt(descendRate);
+        else if (!descendRate.isBlank())
             return new int[] {};
 
         return new int[] { tasSpeed, ftAltitude, ftClimb, ftDescend };
