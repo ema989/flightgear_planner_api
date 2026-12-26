@@ -147,6 +147,7 @@ This project incorporates third-party open data, public APIs, and public-domain 
 ![Screenshot of the web interface 3](docs/screenshots/web-interface-3.png)
 ![Screenshot of the web interface 4](docs/screenshots/web-interface-4.png)
 ![Screenshot of the web interface 5](docs/screenshots/web-interface-5.png)
+![Screenshot of the web interface 6](docs/screenshots/web-interface-6.png)
 ![PDF example](docs/screenshots/pdf-example.png)
 
 ## License
